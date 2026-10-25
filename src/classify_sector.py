@@ -5,12 +5,18 @@ Classifies contracts into sectors based on description keywords and awardee cont
 from __future__ import annotations
 import re
 from src.models import Sector, Contract
-from config import SECTOR_KEYWORDS
+from config import SECTOR_KEYWORDS, GENERIC_SECTOR_KEYWORDS
+
+_GENERIC = {k.lower() for k in GENERIC_SECTOR_KEYWORDS}
+_GENERIC_WEIGHT = 0.5
 
 
 def _kw_hit(kw: str, text: str) -> bool:
-    """Word-boundary keyword match — prevents 'engine' from matching 'engineering'."""
-    pattern = r"\b" + re.escape(kw.lower()) + r"\b"
+    """
+    Whole-word keyword match, tolerant of a plural "s"/"es" — prevents 'engine'
+    from matching 'engineering' while letting 'helicopter' match 'HELICOPTERS'.
+    """
+    pattern = r"\b" + re.escape(kw.lower()) + r"(?:e?s)?\b"
     return bool(re.search(pattern, text))
 
 
@@ -26,9 +32,10 @@ def classify_sector(contract: Contract) -> Sector:
         (contract.agency or "").lower(),
     ])
 
-    scores: dict[str, int] = {}
+    scores: dict[str, float] = {}
     for sector_name, keywords in SECTOR_KEYWORDS.items():
-        hits = sum(1 for kw in keywords if _kw_hit(kw, search_text))
+        hits = sum(_GENERIC_WEIGHT if kw.lower() in _GENERIC else 1.0
+                   for kw in keywords if _kw_hit(kw, search_text))
         if hits:
             scores[sector_name] = hits
 

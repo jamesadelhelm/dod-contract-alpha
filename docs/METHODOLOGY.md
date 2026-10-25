@@ -5,6 +5,7 @@ The exact rules behind every score, valuation and sizing decision. Thresholds li
 modules (`src/scoring.py`, `src/dcf.py`, `src/report.py`). This document describes the code
 as it stands, and when the two disagree, the code wins. Please fix the doc.
 
+- [Sector classification](#sector-classification)
 - [Composite score](#composite-score)
 - [Component point tables](#component-point-tables)
 - [Score caps and adjustments](#score-caps-and-adjustments)
@@ -15,6 +16,21 @@ as it stands, and when the two disagree, the code wins. Please fix the doc.
 - [Signal Strength](#signal-strength)
 - [Red flags and data checks](#red-flags-and-data-checks)
 - [Missing data](#missing-data)
+
+---
+
+## Sector classification
+
+Each contract's description (plus keywords, awardee and agency) is matched against
+`config.SECTOR_KEYWORDS`. Matching is on whole words and case-insensitive, and a
+plural "s"/"es" also matches. Each hit is one vote, except generic activity words
+(`GENERIC_SECTOR_KEYWORDS`: maintenance, sustainment, logistics, parts, fuel, engine,
+…), which count half, so a platform keyword outvotes them. "AIRCRAFT MAINTENANCE AND
+LOGISTICS SUPPORT" is Aerospace.
+
+A company's sector is the one with the most contract *value* across its awards, unless
+`TICKER_SECTOR_OVERRIDES` pins it. Sector drives the DCF growth and terminal rates, the
+DoD Stability sector points, and the risk clusters.
 
 ---
 

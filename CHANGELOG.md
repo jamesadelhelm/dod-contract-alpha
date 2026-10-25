@@ -4,6 +4,20 @@ All notable changes to the DoD Contract Intelligence Agent. Newest first.
 
 ## Unreleased
 
+### Sector classification
+- A probe of 25 realistic USAspending descriptions found 9 misclassified; all 28
+  probe cases now pass and are regression-tested. Fixes:
+  - **Plurals match:** `helicopter` ↔ HELICOPTERS, and `cybersecurity` /
+    `ammunition` are recognized.
+  - **Generic activity words count half,** so "AIRCRAFT MAINTENANCE AND LOGISTICS
+    SUPPORT" is Aerospace and "RADAR SYSTEM SUSTAINMENT" isn't Logistics.
+  - "electronic warfare" and "directed energy" moved from Infrastructure /
+    Construction to Defense Prime.
+  - Jet fuel / JP-8 / subsistence go to Logistics, not Energy / Nuclear.
+  - Added keywords for artillery, ordnance, radar, Black Hawk, JLTV and other
+    tactical vehicles, SDA layers and military construction.
+- Documented in METHODOLOGY.md.
+
 ### Curated-data freshness
 - Every `data/mock_fundamentals.json` entry now has a `curated_as_of` date, initialized
   from the last commit that touched it (`git blame`). Live runs carry it through the

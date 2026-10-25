@@ -190,74 +190,96 @@ TICKER_SECTOR_OVERRIDES = {
 }
 
 # ── Sector Keywords ───────────────────────────────────────────────────────────
+# Matched case-insensitively on whole words; a trailing "s"/"es" plural also
+# matches ("helicopter" ↔ "HELICOPTERS"). Each hit is one vote, except the generic
+# activity words in GENERIC_SECTOR_KEYWORDS, which count half — "AIRCRAFT
+# MAINTENANCE AND LOGISTICS SUPPORT" is an aerospace contract, not a logistics one.
 SECTOR_KEYWORDS = {
     "Shipbuilding": [
         "submarine", "destroyer", "carrier", "frigate", "amphibious", "shipbuilding",
-        "ship repair", "naval vessel", "DDG", "SSN", "SSBN", "LPD", "LHD", "CVN"
+        "ship repair", "ship", "naval vessel", "DDG", "SSN", "SSBN", "LPD", "LHD", "CVN",
+        "Virginia-class", "Columbia-class", "Virginia class", "Columbia class", "hull",
     ],
     "Aerospace": [
-        "aircraft", "fighter", "bomber", "helicopter", "rotorcraft", "UAV", "drone",
-        "F-35", "F-16", "B-21", "C-130", "V-22", "CH-47", "UH-60", "engine", "propulsion"
+        "aircraft", "fighter", "bomber", "helicopter", "rotorcraft", "UAV", "UAS", "drone",
+        "F-35", "F-16", "F-15", "F/A-18", "B-21", "C-130", "C-130J", "KC-135", "KC-46",
+        "V-22", "CH-47", "UH-60", "UH-60M", "Black Hawk", "Apache", "AH-64", "Chinook",
+        "airframe", "avionics", "engine", "propulsion",
     ],
     "Space": [
         "satellite", "launch vehicle", "orbit", "space", "LEO", "GEO", "GPS", "SDA",
-        "space domain", "missile warning", "SBIRS", "reconnaissance"
+        "space domain", "missile warning", "SBIRS", "reconnaissance", "Space Development Agency",
+        "transport layer", "tracking layer", "spacecraft",
     ],
     "Cybersecurity": [
-        "cyber", "endpoint", "detection", "EDR", "XDR", "zero trust", "network security",
-        "vulnerability", "DISA", "information assurance", "encryption", "SIEM"
+        "cyber", "cybersecurity", "endpoint", "detection", "EDR", "XDR", "zero trust",
+        "network security", "vulnerability", "DISA", "information assurance", "encryption", "SIEM",
+        "security operations center",
     ],
     "AI / Data / Software": [
         "artificial intelligence", "machine learning", "AI/ML", "data analytics",
         "algorithm", "predictive", "autonomous", "decision support", "software development",
-        "data exploitation", "natural language"
+        "data exploitation", "natural language",
     ],
     "Cloud / IT Services": [
-        "cloud", "enterprise IT", "help desk", "ERP", "digital transformation",
-        "IT services", "systems integration", "modernization", "C4I",
+        "cloud", "enterprise IT", "IT services", "help desk", "ERP", "digital transformation",
+        "systems integration", "modernization", "C4I",
         "command control", "communications", "network services", "telecommunications",
         "telecom", "wireless", "cellular", "broadband", "connectivity", "FirstNet",
         "managed network", "voice services", "data services",
         "VPN", "VPNS", "dedicated access", "virtual private", "network access",
         "bandwidth", "circuit", "satellite communications", "SATCOM",
-        "emergency preparedness", "priority service", "NSEP", "government communications"
+        "emergency preparedness", "priority service", "NSEP", "government communications",
     ],
     "Military Healthcare": [
         "TRICARE", "military healthcare", "DHA", "military treatment", "medical readiness",
-        "beneficiaries", "managed care", "health services", "clinical"
+        "beneficiaries", "managed care", "health services", "clinical",
     ],
     "Pharmaceutical / Biotech": [
         "vaccine", "pharmaceutical", "drug", "biological", "antiviral", "therapeutic",
-        "biodefense", "MCM", "medical countermeasure", "BARDA", "pandemic"
+        "biodefense", "MCM", "medical countermeasure", "BARDA", "pandemic",
     ],
     "Medical Devices": [
         "medical device", "diagnostic", "imaging", "laboratory", "detection instrument",
-        "mass spectrometry", "biosensor", "point of care", "CBRN", "biological threat"
+        "mass spectrometry", "biosensor", "point of care", "CBRN", "biological threat",
     ],
     "Logistics": [
         "logistics", "supply chain", "distribution", "transportation", "sustainment",
-        "maintenance", "DLA", "DLTS", "warehousing", "depot"
+        "maintenance", "DLA", "DLTS", "warehousing", "depot",
+        "jet fuel", "JP-8", "JP-5", "fuel supply", "bulk fuel", "subsistence", "prime vendor",
     ],
     "Energy / Nuclear": [
         "nuclear", "reactor", "fuel", "propulsion", "enrichment", "radiological",
-        "energy", "power generation", "NNSA"
+        "energy", "power generation", "NNSA", "naval nuclear",
     ],
     "Infrastructure / Construction": [
         "construction", "infrastructure", "hardening", "installation", "base operations",
-        "facility", "engineering", "architect", "MILCON", "directed energy", "electronic warfare",
+        "facility", "engineering", "architect", "MILCON", "military construction", "barracks",
         "remediation", "remedial", "remedial action", "remedial design",
         "environmental", "cleanup", "contamination", "groundwater",
         "hazardous waste", "FUDS", "formerly used defense", "environmental services",
         "environmental restoration", "soil", "site cleanup", "decontamination",
         "superfund", "NPL site", "operable unit", "landfill", "mine waste",
-        "demolition", "excavation", "site investigation", "property investigation"
+        "demolition", "excavation", "site investigation", "property investigation",
     ],
     "Traditional Defense Prime": [
-        "missile", "interceptor", "munition", "weapon system", "THAAD", "Patriot",
-        "Javelin", "Stinger", "cruise missile", "hypersonic", "defense system"
+        "missile", "interceptor", "munition", "ammunition", "ordnance", "artillery", "projectile",
+        "warhead", "weapon system", "weapon", "THAAD", "Patriot", "PAC-3", "Javelin", "Stinger",
+        "cruise missile", "hypersonic", "defense system", "Standard Missile", "SM-6",
+        "radar", "electronic warfare", "directed energy", "torpedo", "GMLRS", "HIMARS",
     ],
     "Industrial Components": [
         "component", "parts", "hardware", "manufacturing", "MRO", "overhaul",
-        "avionics", "electronics", "sensor"
+        "electronics", "sensor",
+        "tactical vehicle", "JLTV", "FMTV", "HEMTT", "truck",
     ],
+}
+
+# Activity words that describe *what kind of work* rather than *what it's for*;
+# they count half a vote so a platform keyword outvotes them.
+GENERIC_SECTOR_KEYWORDS = {
+    "maintenance", "sustainment", "logistics", "distribution", "transportation",
+    "component", "parts", "hardware", "manufacturing", "installation", "facility",
+    "engineering", "communications", "detection", "fuel", "energy", "engine",
+    "propulsion", "space", "ship", "weapon", "modernization", "systems integration",
 }

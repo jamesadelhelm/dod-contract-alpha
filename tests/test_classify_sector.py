@@ -57,3 +57,50 @@ class TestKeywordDescriptionPass:
         # fire on "engineering".
         c = _make_contract("Generic Corp", description="civil engineering and site design services")
         assert classify_sector(c) != Sector.AEROSPACE
+
+
+import pytest as _pytest
+
+# Realistic USAspending-style descriptions. Before weighted voting and plural
+# matching, 9 of the first 25 were misclassified (e.g. HELICOPTERS → Unclear,
+# "AIRCRAFT MAINTENANCE AND LOGISTICS" → Logistics, ELECTRONIC WARFARE →
+# Infrastructure, JET FUEL → Energy / Nuclear).
+_REALISTIC = [
+    ("F-35 LIGHTNING II LOT 18 PRODUCTION", "Aerospace"),
+    ("IGF::OT::IGF DDG 51 CLASS SHIP REPAIR AND MAINTENANCE", "Shipbuilding"),
+    ("AIRCRAFT MAINTENANCE AND LOGISTICS SUPPORT FOR KC-135", "Aerospace"),
+    ("C-130J AIRCRAFT ENGINE SUSTAINMENT", "Aerospace"),
+    ("STANDARD MISSILE-6 PRODUCTION", "Traditional Defense Prime"),
+    ("TRICARE EAST REGION MANAGED CARE SUPPORT", "Military Healthcare"),
+    ("NAVAL NUCLEAR PROPULSION REACTOR COMPONENTS", "Energy / Nuclear"),
+    ("ENTERPRISE IT SERVICES AND HELP DESK", "Cloud / IT Services"),
+    ("CYBERSECURITY OPERATIONS CENTER SUPPORT", "Cybersecurity"),
+    ("GPS III SATELLITE PRODUCTION", "Space"),
+    ("MILITARY CONSTRUCTION BARRACKS", "Infrastructure / Construction"),
+    ("COVID-19 VACCINE DOSES", "Pharmaceutical / Biotech"),
+    ("JOINT LIGHT TACTICAL VEHICLE PRODUCTION", "Industrial Components"),
+    ("155MM ARTILLERY PROJECTILE METAL PARTS", "Traditional Defense Prime"),
+    ("COLUMBIA CLASS SUBMARINE CONSTRUCTION", "Shipbuilding"),
+    ("UH-60M BLACK HAWK HELICOPTERS MULTIYEAR", "Aerospace"),
+    ("DEFENSE FUEL SUPPLY JET FUEL JP-8", "Logistics"),
+    ("SPACE DEVELOPMENT AGENCY TRANCHE 2 TRANSPORT LAYER", "Space"),
+    ("ELECTRONIC WARFARE POD UPGRADES", "Traditional Defense Prime"),
+    ("RADAR SYSTEM SUSTAINMENT", "Traditional Defense Prime"),
+    ("SUBSISTENCE PRIME VENDOR FOOD DISTRIBUTION", "Logistics"),
+    ("ARMY CONTRACTING COMMAND AWARD FOR AMMUNITION", "Traditional Defense Prime"),
+    ("ANTI-MISSILE DEFENSE INTERCEPTORS", "Traditional Defense Prime"),
+    ("ENVIRONMENTAL REMEDIATION AT FORMERLY USED DEFENSE SITES", "Infrastructure / Construction"),
+    ("CVN 79 AIRCRAFT CARRIER CONSTRUCTION", "Shipbuilding"),
+]
+
+
+@_pytest.mark.parametrize("desc, expected", _REALISTIC)
+def test_realistic_descriptions(desc, expected):
+    assert classify_sector(Contract(awardee_name="X CORP", description=desc)).value == expected
+
+
+def test_plural_matches_but_prefix_words_do_not():
+    from src.classify_sector import _kw_hit
+    assert _kw_hit("helicopter", "uh-60 helicopters")
+    assert _kw_hit("missile", "anti-missile defense")
+    assert not _kw_hit("engine", "engineering services")
