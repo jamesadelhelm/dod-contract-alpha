@@ -80,6 +80,11 @@ class DCFResult:
     # Score contribution (0-100) for integration with main scoring engine
     valuation_score: float = 50.0
 
+    # "upper"/"lower" when the reverse-DCF solve hit its search bound (−5% / 50%)
+    implied_growth_bound: str = ""
+    # Inputs needed to re-run any scenario under shifted assumptions — see revalue()
+    params: Optional[dict] = None
+
 
 # ── Main entry point ──────────────────────────────────────────────────────────
 
@@ -143,9 +148,13 @@ def run_dcf(
             )
 
     # ── FCF margin scenarios ──────────────────────────────────────────────────
+    # For profitable companies the three scenarios project owner earnings directly
+    # and differ in GROWTH only — margins stay at the (normalized) base level. The
+    # bear/bull margins below only enter the revenue-based projection used when
+    # owner earnings are unavailable or negative. A separate margin-stress case
+    # (bear growth + 25% margin compression) is computed by stress_iv().
     fcf_base = _safe(f.free_cash_flow_margin, 8.0)
     if fcf_base >= 0:
-        # Profitable: bear = 25% margin compression, bull = 25% expansion
         fcf_bear = max(fcf_base * 0.75, 2.0)
         fcf_bull = min(fcf_base * 1.25, 35.0)
     else:
@@ -167,6 +176,9 @@ def run_dcf(
 
     # ── Run scenarios ─────────────────────────────────────────────────────────
     scenarios = []
+    use_revenue_based = oe_millions is None
+    if not use_revenue_based:
+        fcf_bear = fcf_bull = fcf_base  # see note above: margins don't vary on this path
     for label, g1, g2, fcf_m in [
         ("Bear", bear_g1, bear_g2, fcf_bear),
         ("Base", base_g1, base_g2, fcf_base),
@@ -229,6 +241,7 @@ def run_dcf(
 
     # ── Implied growth rate (reverse DCF) ────────────────────────────────────
     implied_g = None
+    implied_bound = ""
     if current_price and oe_millions and oe_millions > 0 and shares_millions:
         implied_g = _reverse_dcf(
             current_price=current_price,
@@ -239,6 +252,19 @@ def run_dcf(
             fcf_margin=fcf_base,
             net_debt_millions=net_debt,
         )
+        if implied_g is not None:
+            if implied_g >= _REVERSE_DCF_HI - 0.1:
+                implied_bound = "upper"
+                caveats.append(
+                    f"Reverse DCF hit its {_REVERSE_DCF_HI:.0f}%/yr search ceiling — the price implies "
+                    "growth at or above that for a decade; treat as 'not justifiable on cash flows'."
+                )
+            elif implied_g <= _REVERSE_DCF_LO + 0.1:
+                implied_bound = "lower"
+                caveats.append(
+                    f"Reverse DCF hit its {_REVERSE_DCF_LO:.0f}%/yr search floor — the price implies "
+                    "a sustained revenue decline at least that steep."
+                )
 
     # ── Verdict ───────────────────────────────────────────────────────────────
     mos_base = base_s.margin_of_safety_pct
@@ -266,7 +292,93 @@ def run_dcf(
         data_quality=data_quality,
         caveats=caveats,
         valuation_score=val_score,
+        implied_growth_bound=implied_bound,
+        params={
+            "base_earnings": oe_millions,
+            "base_revenue": rev,
+            "use_revenue_based": use_revenue_based,
+            "growth": {"bear": (bear_g1, bear_g2), "base": (base_g1, base_g2), "bull": (bull_g1, bull_g2)},
+            "fcf_margin": {"bear": fcf_bear, "base": fcf_base, "bull": fcf_bull},
+            "terminal_growth": terminal_g,
+            "discount_rate": wacc,
+            "shares_millions": shares_millions,
+            "net_debt_millions": net_debt,
+            "current_price": current_price,
+        },
     )
+
+
+# ── Re-valuation under shifted assumptions ────────────────────────────────────
+
+def revalue(
+    params: Optional[dict],
+    scenario: str = "base",
+    wacc_delta: float = 0.0,
+    tg_delta: float = 0.0,
+    margin_mult: float = 1.0,
+) -> Optional[float]:
+    """
+    Equity intrinsic value per share for one scenario of a completed DCF, re-run
+    with the discount rate shifted by `wacc_delta` pp, terminal growth by
+    `tg_delta` pp, and/or owner earnings scaled by `margin_mult` (e.g. 0.75 =
+    25% FCF-margin compression). Uses exactly the same math as run_dcf(), so
+    sensitivity tables match the headline IVs instead of approximating them.
+    """
+    if not params or not params.get("shares_millions"):
+        return None
+    g1, g2 = params["growth"][scenario]
+    base_earnings = params["base_earnings"]
+    fcf_margin = params["fcf_margin"][scenario]
+    if base_earnings is not None:
+        base_earnings = base_earnings * margin_mult
+    else:
+        fcf_margin = fcf_margin * margin_mult
+    _, iv_per_share, _ = _dcf_calc(
+        base_earnings=base_earnings,
+        base_revenue=params["base_revenue"],
+        growth_yr1_5=g1,
+        growth_yr6_10=g2,
+        terminal_growth=params["terminal_growth"] + tg_delta,
+        fcf_margin=fcf_margin,
+        discount_rate=params["discount_rate"] + wacc_delta,
+        shares_millions=params["shares_millions"],
+        current_price=None,
+        use_revenue_based=params["use_revenue_based"],
+    )
+    if iv_per_share is None:
+        return None
+    return round(iv_per_share - (params["net_debt_millions"] or 0) / params["shares_millions"], 2)
+
+
+def stress_iv(params: Optional[dict]) -> Optional[float]:
+    """Bear-case growth AND a 25% FCF-margin compression — the 'both go wrong' case."""
+    return revalue(params, "bear", margin_mult=0.75)
+
+
+def rate_rise_to_break(params: Optional[dict], scenario: str = "bear", max_pp: float = 5.0) -> Optional[float]:
+    """
+    Smallest discount-rate increase (pp) at which `scenario`'s IV falls to the
+    current price. None if the scenario is already below the price, or if it
+    stays above it even at +max_pp.
+    """
+    if not params or not params.get("current_price"):
+        return None
+    price = params["current_price"]
+    iv0 = revalue(params, scenario)
+    if iv0 is None or iv0 < price:
+        return None
+    iv_max = revalue(params, scenario, wacc_delta=max_pp)
+    if iv_max is not None and iv_max >= price:
+        return None
+    lo, hi = 0.0, max_pp
+    for _ in range(40):
+        mid = (lo + hi) / 2
+        iv = revalue(params, scenario, wacc_delta=mid)
+        if iv is not None and iv >= price:
+            lo = mid
+        else:
+            hi = mid
+    return round(hi, 2)
 
 
 # ── Owner earnings ────────────────────────────────────────────────────────────
@@ -557,6 +669,8 @@ def _dcf_calc(
 
 # ── Reverse DCF ───────────────────────────────────────────────────────────────
 
+_REVERSE_DCF_LO, _REVERSE_DCF_HI = -5.0, 50.0  # search bounds, %/yr
+
 def _reverse_dcf(
     current_price: float,
     base_earnings: float,
@@ -579,7 +693,7 @@ def _reverse_dcf(
     # Target is enterprise value (equity market cap + net debt)
     target_iv = current_price * shares_millions + (net_debt_millions or 0)
 
-    lo, hi = -5.0, 50.0
+    lo, hi = _REVERSE_DCF_LO, _REVERSE_DCF_HI
     for _ in range(50):
         mid = (lo + hi) / 2.0
         iv_total, _, _ = _dcf_calc(

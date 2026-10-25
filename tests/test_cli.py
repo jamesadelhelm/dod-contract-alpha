@@ -1,0 +1,86 @@
+"""
+Command-line interface: argument validation, --tickers, --portfolio PATH, and
+the console ranking table.
+"""
+import json
+import subprocess
+import sys
+from pathlib import Path
+
+import pytest
+
+import main as main_module
+
+REPO_ROOT = Path(__file__).resolve().parent.parent
+
+
+def _run(*args):
+    return subprocess.run([sys.executable, "main.py", *args], cwd=REPO_ROOT,
+                          capture_output=True, text=True, timeout=60)
+
+
+class TestArgumentValidation:
+    @pytest.mark.parametrize("argv", [
+        ["--top", "0"],
+        ["--days", "-5"],
+        ["--min-score", "-1"],
+        ["--watch", "--watch-interval", "5"],
+        ["--portfolio-size", "0"],
+        ["--brief", "--no-report"],
+        ["--tickers", " , "],
+    ])
+    def test_rejects_bad_values(self, argv):
+        with pytest.raises(SystemExit) as exc:
+            main_module.parse_args(argv)
+        assert exc.value.code == 2
+
+    def test_tickers_are_normalized(self):
+        assert main_module.parse_args(["--tickers", "gd, hii ,LDOS"]).tickers == ["GD", "HII", "LDOS"]
+
+    def test_optional_path_flags(self):
+        args = main_module.parse_args(["--json", "--csv", "out.csv"])
+        assert args.json == "" and args.csv == "out.csv"
+        assert main_module.parse_args([]).json is None
+
+    def test_version(self, capsys):
+        with pytest.raises(SystemExit):
+            main_module.parse_args(["--version"])
+        assert main_module.__version__ in capsys.readouterr().out
+
+    def test_help_lists_examples(self):
+        assert "examples:" in main_module.build_parser().format_help()
+
+
+class TestTickerFilter:
+    def test_only_requested_tickers_are_shown(self):
+        r = _run("--source", "mock", "--no-live", "--no-report", "--tickers", "GD,HII,ZZZZ")
+        assert r.returncode == 0, r.stderr
+        table = r.stdout.split("[4/4] Results", 1)[1]
+        rows = [l for l in table.splitlines() if l[:3].strip().isdigit()]
+        assert {l.split()[1] for l in rows} == {"GD", "HII"}
+        assert "no contracts in this run for ZZZZ" in r.stdout
+
+
+class TestPortfolio:
+    def test_load_strips_comments_and_normalizes(self, tmp_path):
+        p = tmp_path / "pf.json"
+        p.write_text(json.dumps({"_comment": "x", "gd": {"shares": 1, "cost_basis": 100}}))
+        assert set(main_module._load_portfolio(p, explicit=True)) == {"GD"}
+
+    def test_missing_explicit_file_warns(self, tmp_path, capsys):
+        assert main_module._load_portfolio(tmp_path / "nope.json", explicit=True) == {}
+        assert "not found" in capsys.readouterr().out
+
+    def test_holding_outside_contract_universe_still_gets_a_price(self, tmp_path):
+        # BA has curated fundamentals but no contract in the bundled sample data.
+        p = tmp_path / "pf.json"
+        p.write_text(json.dumps({
+            "GD": {"shares": 10, "cost_basis": 250.0, "thesis_verdict": "Potentially Attractive"},
+            "BA": {"shares": 5, "cost_basis": 150.0},
+        }))
+        r = _run("--source", "mock", "--no-live", "--no-report", "--portfolio", str(p))
+        assert r.returncode == 0, r.stderr
+        review = r.stdout.split("PORTFOLIO REVIEW", 1)[1]
+        ba_row = next(l for l in review.splitlines() if l.startswith("BA "))
+        assert "$195.00" in ba_row                # current price filled in (mock BA price)
+        assert "not in this run" in ba_row        # but not scored

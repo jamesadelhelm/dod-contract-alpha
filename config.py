@@ -20,6 +20,13 @@ REPORTS_DIR.mkdir(exist_ok=True)
 DOD_CONTRACTS_URL = "https://www.defense.gov/News/Contracts/"
 USASPENDING_API_BASE = "https://api.usaspending.gov/api/v2"
 
+# SEC EDGAR requires every request to declare who is making it ("Name contact@domain").
+# Generic or placeholder agents can be throttled or blocked, so set your own:
+#   export DOD_AGENT_SEC_USER_AGENT="Jane Analyst jane@example.org"
+SEC_USER_AGENT = os.environ.get(
+    "DOD_AGENT_SEC_USER_AGENT", "dod-contract-research-agent research@example.com"
+)
+
 # ── Scoring Weights ───────────────────────────────────────────────────────────
 SCORE_WEIGHTS = {
     "buffett_quality": 0.25,

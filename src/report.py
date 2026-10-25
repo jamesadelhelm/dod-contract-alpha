@@ -6,6 +6,7 @@ from __future__ import annotations
 from datetime import datetime
 from typing import List, Dict, Optional
 from src.models import CompanyScore, Contract, Verdict, Sector, SpecialistTierStatus, MacroContext
+from config import VERDICT_THRESHOLDS, SCORE_WEIGHTS
 
 
 VERDICT_EMOJI = {
@@ -18,52 +19,154 @@ VERDICT_EMOJI = {
     Verdict.IGNORE: "🔴",
 }
 
-# ── Position sizing constants ─────────────────────────────────────────────────
-_DOGE_CLUSTER     = {"BAH", "LDOS", "SAIC", "ACN", "CACI", "AMTM", "PLTR"}
-_AEROSPACE_CLUSTER = {"LMT", "NOC", "GE", "TXT", "RTX", "BA", "HII", "AVAV"}
-_DOGE_CAP_PCT     = 10.0
-_AEROSPACE_CAP_PCT = 15.0
+# ── Position sizing ───────────────────────────────────────────────────────────
+# All capital-deployment guidance (tier, size, action label, cluster caps) is
+# computed once by apply_allocations() and stored on each CompanyScore, so every
+# report section — and --brief, and the JSON export — shows the same numbers.
+
+PA_PLUS = {Verdict.STRONG_CANDIDATE, Verdict.POTENTIALLY_ATTRACTIVE, Verdict.RESEARCH_FURTHER}
 _BASE_POSITION_PCT = 6.0  # full-conviction PA+ max per name
+
+# Correlated-risk clusters. Membership is by sector, plus explicit tickers whose
+# sector label can drift run to run with contract-description wording.
+RISK_CLUSTERS = {
+    "Federal IT / Consulting (DOGE risk)": {
+        "cap_pct": 10.0,
+        "sectors": {Sector.AI_DATA_SOFTWARE, Sector.CLOUD_IT_SERVICES, Sector.CONSULTING_SERVICES},
+        "tickers": {"BAH", "LDOS", "SAIC", "ACN", "CACI", "AMTM", "PLTR", "PSN"},
+    },
+    "Defense Primes / Aerospace / Shipbuilding": {
+        "cap_pct": 15.0,
+        "sectors": {Sector.AEROSPACE, Sector.TRADITIONAL_DEFENSE_PRIME, Sector.SHIPBUILDING},
+        "tickers": {"LMT", "NOC", "GD", "GE", "TXT", "RTX", "BA", "HII", "LHX", "AVAV"},
+    },
+}
+
+
+def risk_cluster(s: CompanyScore) -> Optional[str]:
+    """Name of the correlated-risk cluster this company belongs to, if any."""
+    for name, c in RISK_CLUSTERS.items():
+        if s.ticker in c["tickers"] or s.sector in c["sectors"]:
+            return name
+    return None
+
+
+def _is_pa_plus(s: CompanyScore) -> bool:
+    return s.verdict in PA_PLUS
+
+
+def _is_overvalued(s: CompanyScore) -> bool:
+    """True when scoring raised the post-DCF overvaluation flag (base MoS < −30%)."""
+    return any("overvalued at" in fl.lower() or "dcf:" in fl.lower() for fl in (s.red_flags or []))
+
+
+def _iv_at(s: CompanyScore, scenario: str = "base", wacc_delta: float = 0.0, tg_delta: float = 0.0) -> Optional[float]:
+    """This company's DCF intrinsic value re-run under shifted assumptions (dcf.revalue)."""
+    from src.dcf import revalue
+    params = getattr(s.dcf, "params", None) if s.dcf else None
+    return revalue(params, scenario, wacc_delta=wacc_delta, tg_delta=tg_delta)
+
+
+def deployment_tier(s: CompanyScore) -> str:
+    """
+    Capital-deployment tier for a PA+ name:
+      "tier1" — Highest Conviction: bear-case MoS ≥ 0 (downside protected)
+      "tier2" — Research Priority: positive base-case MoS, negative bear-case MoS
+      "wait"  — quality qualifies but the price doesn't: trades at/above base-case IV
+      ""      — not a PA+ name
+    """
+    if not _is_pa_plus(s):
+        return ""
+    if _is_overvalued(s):
+        return "wait"
+    base = s.dcf.margin_of_safety_base if s.dcf else None
+    bear = s.dcf.bear_mos if s.dcf else None
+    if base is not None and base <= 0:
+        return "wait"
+    if bear is not None and bear >= 0:
+        return "tier1"
+    return "tier2"
+
+
+def _bear_band(bear_mos: Optional[float]) -> tuple[float, str, str]:
+    """(fraction of a full position, action label, sizing rationale) by bear-case MoS."""
+    if bear_mos is None:
+        return 0.5, "Start 50%", "50% — no bear-case IV available"
+    if bear_mos >= 0:
+        return 1.0, "BUY", "Full — bear case confirms MoS"
+    if bear_mos >= -15:
+        return 0.75, "Start 75%", "75% — mild tail risk"
+    if bear_mos >= -30:
+        return 0.5, "Start 50%", "50% — elevated tail risk"
+    return 0.25, "Speculative 25%", "25% — survive the bear scenario"
+
+
+def _days_to_earnings(f) -> Optional[int]:
+    from datetime import datetime as _dt
+    if f and getattr(f, "next_earnings_date", None):
+        try:
+            return (_dt.strptime(f.next_earnings_date, "%Y-%m-%d") - _dt.now()).days
+        except Exception:
+            return None
+    return None
 
 
 def _compute_position_size(s: CompanyScore, f=None) -> tuple[float, str]:
-    """Return (size_pct, sizing_rationale) for a single company.
-    Base 6% per PA+ name, scaled by bear-case MoS severity.
-    Auto-halved when earnings are within 21 days (binary event risk)."""
-    from datetime import datetime as _dt
-    is_pa_plus = s.verdict in (
-        Verdict.STRONG_CANDIDATE, Verdict.POTENTIALLY_ATTRACTIVE, Verdict.RESEARCH_FURTHER
-    )
-    b_mos = s.dcf.bear_mos if s.dcf else None
-    is_overvalued = any(
-        "overvalued at" in fstr.lower() or "dcf:" in fstr.lower()
-        for fstr in (s.red_flags or [])
-    )
-    if not is_pa_plus or is_overvalued:
+    """
+    Uncapped (size_pct, rationale) for one company. Base 6% per Tier 1/Tier 2 PA+
+    name, scaled by bear-case MoS severity; auto-halved when earnings are within
+    21 days (binary event risk). Cluster caps are applied by apply_allocations().
+    """
+    if deployment_tier(s) not in ("tier1", "tier2"):
         return 0.0, ""
-    if b_mos is None:
-        size_pct, rationale = 3.0, "Half-size (no bear MoS data)"
-    elif b_mos > 0:
-        size_pct, rationale = 6.0, "Full — bear case confirms MoS"
-    elif b_mos >= -15:
-        size_pct, rationale = 4.5, "75% — mild tail risk"
-    elif b_mos >= -30:
-        size_pct, rationale = 3.0, "50% — elevated tail risk"
-    else:
-        size_pct, rationale = 1.5, "25% — survive the bear scenario"
+    frac, _, rationale = _bear_band(s.dcf.bear_mos if s.dcf else None)
+    size_pct = _BASE_POSITION_PCT * frac
 
     # Halve sizing within 21 days of earnings — binary event risk (beat/miss) can
     # gap the stock ±10% regardless of thesis quality.
-    if f and getattr(f, "next_earnings_date", None):
-        try:
-            days_out = (_dt.strptime(f.next_earnings_date, "%Y-%m-%d") - _dt.now()).days
-            if 0 < days_out <= 21:
-                size_pct = round(size_pct * 0.5, 1)
-                rationale = f"{rationale} → halved (earnings in {days_out}d ⚠️)"
-        except Exception:
-            pass
+    days_out = _days_to_earnings(f)
+    if days_out is not None and 0 < days_out <= 21:
+        size_pct = round(size_pct * 0.5, 1)
+        rationale = f"{rationale} → halved (earnings in {days_out}d ⚠️)"
 
     return size_pct, rationale
+
+
+def action_label(s: CompanyScore) -> str:
+    """Plain-language action for any scored company (uses its deployment tier)."""
+    tier = deployment_tier(s)
+    if tier in ("tier1", "tier2"):
+        return _bear_band(s.dcf.bear_mos if s.dcf else None)[1]
+    if tier == "wait" or s.verdict == Verdict.HIGH_QUALITY_BUT_EXPENSIVE:
+        return "Wait for entry"
+    if s.verdict == Verdict.WATCHLIST:
+        return "Monitor"
+    return "Pass"
+
+
+def apply_allocations(ranked_scores: List[CompanyScore], fundamentals_map: Optional[Dict] = None) -> None:
+    """
+    Compute tier, position size, action and rationale for every company and store
+    them on the CompanyScore. Cluster caps are *enforced*: when the members of a
+    correlated-risk cluster together exceed its cap, each is scaled down
+    proportionally so the totals in the report are the totals you'd actually hold.
+    Idempotent — safe to call more than once.
+    """
+    fmap = fundamentals_map or {}
+    for s in ranked_scores:
+        s.deployment_tier = deployment_tier(s)
+        s.position_size_pct, s.position_rationale = _compute_position_size(s, fmap.get(s.ticker))
+        s.action = action_label(s)
+
+    for name, c in RISK_CLUSTERS.items():
+        members = [s for s in ranked_scores if s.position_size_pct > 0 and risk_cluster(s) == name]
+        total = sum(s.position_size_pct for s in members)
+        if total > c["cap_pct"]:
+            scale = c["cap_pct"] / total
+            for s in members:
+                s.position_size_pct = round(s.position_size_pct * scale, 1)
+                s.position_rationale += f" → scaled ×{scale:.2f} to fit {c['cap_pct']:.0f}% cluster cap"
+
 
 SCORE_BAR_CHARS = 20
 
@@ -196,6 +299,16 @@ def _compute_conviction_score(
     return pts, label
 
 
+def _fmt_implied_growth(d, decimals: int = 0) -> str:
+    """Reverse-DCF growth, marked ≥/≤ when the solver hit its search bound."""
+    g = getattr(d, "implied_growth_rate", None) if d else None
+    if g is None:
+        return "—"
+    bound = getattr(d, "implied_growth_bound", "")
+    prefix = "≥" if bound == "upper" else ("≤" if bound == "lower" else "")
+    return f"{prefix}{g:.{decimals}f}%/yr"
+
+
 def _score_trend(ticker: str, current_score: float, history: dict) -> str:
     """Return a trend arrow based on rolling history: ↑ / ↓ / → / (empty)."""
     entries = (history or {}).get(ticker, [])
@@ -227,7 +340,11 @@ def _generate_changes_section(ranked_scores, last_scores, fundamentals_map, scor
     new_entries = []
     _COMP_LABELS = {"bq": "Buffett", "gv": "Graham", "ds": "DoD",
                     "mq": "Mgmt", "cc": "Catalyst", "bs": "BalSheet"}
-    _COMP_WEIGHTS = {"bq": 0.25, "gv": 0.20, "ds": 0.20, "mq": 0.15, "cc": 0.10, "bs": 0.10}
+    _COMP_WEIGHTS = {
+        "bq": SCORE_WEIGHTS["buffett_quality"], "gv": SCORE_WEIGHTS["graham_value"],
+        "ds": SCORE_WEIGHTS["dod_stability"], "mq": SCORE_WEIGHTS["management"],
+        "cc": SCORE_WEIGHTS["contract_catalyst"], "bs": SCORE_WEIGHTS["balance_sheet"],
+    }
 
     for s in ranked_scores:
         prev = last_scores.get(s.ticker)
@@ -404,16 +521,17 @@ def _what_would_change(
     PA+ threshold = 68. Points to flip = final_score − 68.
     Component raw-score drop to flip = (points_to_flip) / weight.
     """
-    PA_PLUS_FLOOR  = 68.0
+    PA_PLUS_FLOOR  = VERDICT_THRESHOLDS["potentially_attractive"]
     points_to_flip = s.final_score - PA_PLUS_FLOOR
+    w = SCORE_WEIGHTS
 
     weights = {
-        "Buffett Quality": (s.buffett_quality.raw,   0.25),
-        "Graham Value":    (s.graham_value.raw,       0.20),
-        "DoD Stability":   (s.dod_stability.raw,      0.20),
-        "Management":      (s.management.raw,         0.15),
-        "Contract Catalyst":(s.contract_catalyst.raw, 0.10),
-        "Balance Sheet":   (s.balance_sheet.raw,      0.10),
+        "Buffett Quality": (s.buffett_quality.raw,    w["buffett_quality"]),
+        "Graham Value":    (s.graham_value.raw,       w["graham_value"]),
+        "DoD Stability":   (s.dod_stability.raw,      w["dod_stability"]),
+        "Management":      (s.management.raw,         w["management"]),
+        "Contract Catalyst":(s.contract_catalyst.raw, w["contract_catalyst"]),
+        "Balance Sheet":   (s.balance_sheet.raw,      w["balance_sheet"]),
     }
 
     rows = []
@@ -426,7 +544,7 @@ def _what_would_change(
     lines = [
         "#### What Would Change My Mind",
         "",
-        f"*Current score: **{s.final_score:.1f}** — needs to drop **{points_to_flip:.1f} pts** to fall below PA+ threshold (68).*",
+        f"*Current score: **{s.final_score:.1f}** — needs to drop **{points_to_flip:.1f} pts** to fall below PA+ threshold ({PA_PLUS_FLOOR:.0f}).*",
         "",
         "| Component | Raw Score | Weight | Raw-pts Drop Needed | Fragility |",
         "|-----------|----------:|-------:|--------------------:|:---------:|",
@@ -516,20 +634,20 @@ def _what_would_change(
 
     # DCF bear MoS scenario (always worth including for PA+ names)
     if s.dcf and s.dcf.bear_mos is not None and macro and macro.rate_delta_pp is not None:
-        sensitivity = 0.70 / (0.09 - 0.025)  # ~10.8x
-        rate_to_break_shield = None
-        if s.dcf.bear_mos > 0:
-            # At what additional rate rise does bear MoS flip negative?
-            # sensitivity is pct-IV-drop per pp-WACC. bear_mos is %. So:
-            # rate_to_break (pp) = bear_mos_pct / sensitivity_pct_per_pp
-            rate_to_break = s.dcf.bear_mos / sensitivity  # pp of 10-yr rise
-            total_yield = (macro.ten_year_yield or 4.5) + rate_to_break
-            scenarios.append(
-                f"📈 **Rate spike**: Bear MoS is currently 🛡️ +{s.dcf.bear_mos:.0f}%. "
-                f"A rate rise of +{rate_to_break:.2f}pp (10-yr reaching ~{total_yield:.2f}%) "
-                f"would erase the bear-case downside protection. "
-                "If yield approaches this level, reduce to 75% sizing and re-run."
-            )
+        from src.dcf import rate_rise_to_break
+        if s.dcf.bear_mos >= 0:
+            # Exact: smallest discount-rate rise at which the bear IV meets the price.
+            rate_to_break = rate_rise_to_break(getattr(s.dcf, "params", None), "bear")
+            # DCF rates are relative to the baseline Rf; any move already in the live
+            # yield is part of the gap.
+            if rate_to_break is not None:
+                total_yield = macro.dcf_baseline_rf + rate_to_break
+                scenarios.append(
+                    f"📈 **Rate spike**: Bear MoS is currently 🛡️ {s.dcf.bear_mos:+.0f}%. "
+                    f"A discount-rate rise of +{rate_to_break:.2f}pp (10-yr ≈ {total_yield:.2f}%) "
+                    f"would erase the bear-case downside protection. "
+                    "If yields approach this level, reduce to 75% sizing and re-run."
+                )
         elif s.dcf.bear_mos < -10:
             scenarios.append(
                 f"⚠️ **Rate sensitivity**: Bear MoS is {s.dcf.bear_mos:.0f}%. At current rates "
@@ -548,11 +666,31 @@ def _what_would_change(
         lines.append("")
 
     lines += [
-        "> *Exit rule: If any ❌ scenario materializes AND the PA+ verdict flips to Watchlist on the*",
-        "> *next full run, execute the REDUCE signal from the Changes Since Last Run section.*",
+        "> *Exit rule: if a scenario above materializes AND the PA+ verdict flips to Watchlist on the*",
+        "> *next live run, execute the REDUCE signal from the Changes Since Last Run section.*",
         "",
     ]
     return lines
+
+
+def _calibrate_macro_impact(macro: Optional[MacroContext], ranked_scores: List[CompanyScore]) -> None:
+    """
+    Replace MacroContext.iv_impact_pct (a one-size rule of thumb set at fetch time)
+    with the median exact IV change across this run's companies, re-running each
+    DCF at the live rate delta. Keeps the summary number consistent with the
+    per-company rate-adjusted IVs shown in the report.
+    """
+    if macro is None or macro.rate_delta_pp is None:
+        return
+    import statistics
+    impacts = []
+    for s in ranked_scores:
+        if s.dcf and s.dcf.base_iv and s.dcf.base_iv > 0:
+            adj = _iv_at(s, wacc_delta=macro.rate_delta_pp)
+            if adj is not None:
+                impacts.append((adj / s.dcf.base_iv - 1) * 100)
+    if impacts:
+        macro.iv_impact_pct = round(statistics.median(impacts), 1)
 
 
 def _generate_macro_context_section(
@@ -565,8 +703,8 @@ def _generate_macro_context_section(
     and its impact on all DCF intrinsic values shown in this report.
 
     The DCF uses base WACC = 9%, which implies Rf ≈ 4.5% (beta~1, ERP~4.5%).
-    When the 10-yr yield deviates from 4.5%, intrinsic values shift:
-      +1pp WACC → -10.8% IV (terminal value dominates a 10-yr DCF at 9%/2.5%).
+    When the 10-yr yield deviates from that baseline, each PA+ name's DCF is
+    re-run with its discount rate shifted by the same amount (dcf.revalue).
     """
     lines = ["## Macro Context", ""]
 
@@ -597,7 +735,7 @@ def _generate_macro_context_section(
         lines += [
             f"| Indicator | Live | DCF Baseline | Δ |",
             f"|-----------|-----:|-------------:|--:|",
-            f"| 10-yr Treasury Yield (Rf proxy) | **{yield_str}** | 4.50% | {delta_str} |",
+            f"| 10-yr Treasury Yield (Rf proxy) | **{yield_str}** | {macro.dcf_baseline_rf:.2f}% | {delta_str} |",
             f"| 3-mo T-Bill | {tbill_str} | — | — |",
             f"| DoD Budget FY2026 | ${macro.defense_budget_bn:.0f}B | — | +{macro.defense_budget_growth_pct:.1f}% YoY |",
             "",
@@ -607,8 +745,9 @@ def _generate_macro_context_section(
             impact = macro.iv_impact_pct or 0.0
             if abs(impact) < 1.0:
                 impact_msg = (
-                    f"10-yr yield ({macro.ten_year_yield:.2f}%) is within **1pp of DCF baseline (4.5%)**. "
-                    "DCF intrinsic values are essentially at-rate — no material adjustment needed."
+                    f"10-yr yield ({macro.ten_year_yield:.2f}%) is close to the DCF baseline "
+                    f"({macro.dcf_baseline_rf:.2f}%) — rate-adjusted IVs are within ~1% of those shown. "
+                    "No material adjustment needed."
                 )
             elif impact > 0:
                 impact_msg = (
@@ -618,7 +757,7 @@ def _generate_macro_context_section(
                 )
             else:
                 impact_msg = (
-                    f"10-yr yield ({macro.ten_year_yield:.2f}%) is **{macro.rate_delta_pp:+.2f}pp above DCF baseline (4.5%)**. "
+                    f"10-yr yield ({macro.ten_year_yield:.2f}%) is **{macro.rate_delta_pp:+.2f}pp above DCF baseline ({macro.dcf_baseline_rf:.2f}%)**. "
                     f"Higher rates → DCF intrinsic values are approximately **{abs(impact):.1f}% lower** than shown. "
                     f"Apply a mental haircut to IVs below."
                 )
@@ -634,12 +773,12 @@ def _generate_macro_context_section(
             ]
             if pa_plus and abs(impact) >= 1.0:
                 lines.append(
-                    f"> **Rate-adjusted intrinsic values** ({macro.rate_delta_pp:+.2f}pp rate delta, "
-                    f"~{impact:.1f}% IV impact):"
+                    f"> **Rate-adjusted intrinsic values** (each DCF re-run with the discount rate "
+                    f"{macro.rate_delta_pp:+.2f}pp; median impact {impact:+.1f}%):"
                 )
                 for s in pa_plus:
-                    adj_base = s.dcf.base_iv * (1 + impact / 100)
-                    adj_bear = (s.dcf.bear_iv * (1 + impact / 100)) if s.dcf.bear_iv else None
+                    adj_base = _iv_at(s, wacc_delta=macro.rate_delta_pp) or s.dcf.base_iv * (1 + impact / 100)
+                    adj_bear = _iv_at(s, "bear", wacc_delta=macro.rate_delta_pp) if s.dcf.bear_iv else None
                     f_m = (fundamentals_map or {}).get(s.ticker)
                     cur = f_m.current_price if f_m and f_m.current_price else None
                     cur_str = f" vs ${cur:.0f} now" if cur else ""
@@ -665,6 +804,44 @@ def _generate_macro_context_section(
     return lines
 
 
+PA_PLUS_VERDICT_VALUES = {"Strong Candidate", "Research Further", "Potentially Attractive"}
+
+
+def assess_position(pos: dict, s: Optional[CompanyScore]) -> tuple[str, Optional[str]]:
+    """
+    Thesis-intact check for one held position (an entry from data/portfolio.json)
+    against this run's score. Shared by the console portfolio review and the
+    report's Portfolio Review section so the two can never disagree.
+
+    Returns (status_label, alert_text). alert_text is None when no action is needed.
+    """
+    if s is None:
+        return "— not in this run", None
+    t_verd  = pos.get("thesis_verdict", "")
+    t_score = pos.get("thesis_score")
+    t_bear  = pos.get("thesis_bear_mos")
+    cur_v    = s.verdict.value
+    cur_bear = s.dcf.bear_mos if s.dcf else None
+    was_pa   = t_verd in PA_PLUS_VERDICT_VALUES
+    now_pa   = cur_v in PA_PLUS_VERDICT_VALUES
+    bear_flipped = (
+        t_bear is not None and cur_bear is not None
+        and (t_bear > 0) != (cur_bear > 0)
+    )
+    if was_pa and cur_v == "Ignore":
+        return "🔴 SELL — verdict collapsed", "verdict collapsed from PA+ to Ignore — thesis broken; exit."
+    if was_pa and not now_pa:
+        return f"🟠 REDUCE — now {cur_v}", f"downgraded from PA+ to {cur_v} — trim to half; re-evaluate next run."
+    if bear_flipped and was_pa:
+        return "⚠️ REVIEW — bear MoS sign flip", (
+            f"bear MoS flipped {t_bear:+.0f}% → {cur_bear:+.0f}% — re-examine the thesis."
+        )
+    if t_score is not None and s.final_score < t_score - 3:
+        drop = t_score - s.final_score
+        return f"⚠️ WATCH — score −{drop:.1f}", f"score has declined {drop:.1f} pts since entry."
+    return "✅ Thesis intact", None
+
+
 def _generate_portfolio_section(
     portfolio: dict,
     ranked_scores: List[CompanyScore],
@@ -677,7 +854,6 @@ def _generate_portfolio_section(
     if not portfolio:
         return []
 
-    _PA_PLUS = {"Strong Candidate", "Research Further", "Potentially Attractive"}
     score_map = {s.ticker: s for s in ranked_scores}
 
     lines = [
@@ -697,9 +873,6 @@ def _generate_portfolio_section(
     for ticker, pos in portfolio.items():
         cost   = pos.get("cost_basis", 0.0)
         shares = pos.get("shares", 0)
-        t_verd = pos.get("thesis_verdict", "")
-        t_score = pos.get("thesis_score")
-        t_bear  = pos.get("thesis_bear_mos")
 
         s = score_map.get(ticker)
         f = (fundamentals_map or {}).get(ticker)
@@ -720,40 +893,17 @@ def _generate_portfolio_section(
         else:
             pnl_str = pnlp_str = "—"
 
+        status, alert = assess_position(pos, s)
+        if alert:
+            alerts.append(f"{status.split(' ', 1)[0]} **{ticker}** — {alert}")
         if s:
-            cur_v    = s.verdict.value
-            cur_scr  = s.final_score
             cur_bear = s.dcf.bear_mos if s.dcf else None
-            was_pa   = t_verd in _PA_PLUS
-            now_pa   = cur_v in _PA_PLUS
-            bear_flipped = (
-                t_bear is not None and cur_bear is not None
-                and (t_bear > 0) != (cur_bear > 0)
-            )
-            score_decay = t_score is not None and cur_scr < t_score - 3
-
-            if was_pa and cur_v == "Ignore":
-                status = "🔴 SELL"
-                alerts.append(f"🔴 **SELL {ticker}** — verdict collapsed from PA+ to Ignore.")
-            elif was_pa and not now_pa:
-                status = f"🟠 REDUCE → {cur_v}"
-                alerts.append(f"🟠 **REDUCE {ticker}** — downgraded from PA+ to {cur_v}.")
-            elif bear_flipped and was_pa:
-                status = "⚠️ REVIEW (bear flip)"
-                alerts.append(f"⚠️ **REVIEW {ticker}** — bear MoS sign flipped: thesis must be re-examined.")
-            elif score_decay:
-                status = f"⚠️ WATCH (score −{t_score - cur_scr:.1f})"
-                alerts.append(f"⚠️ **WATCH {ticker}** — score has declined {t_score - cur_scr:.1f} pts since entry.")
-            else:
-                status = "✅ Intact"
-
-            scr_str  = f"{cur_scr:.1f}"
+            scr_str  = f"{s.final_score:.1f}"
             bear_str = (
                 f"🛡️ +{cur_bear:.0f}%" if cur_bear and cur_bear > 0
                 else (f"{cur_bear:.0f}%" if cur_bear is not None else "—")
             )
         else:
-            status = "— (not in run)"
             scr_str = bear_str = "—"
 
         lines.append(
@@ -788,6 +938,17 @@ def _generate_portfolio_section(
         "---", "",
     ]
     return lines
+
+
+def _shield_at_live_rate(s: CompanyScore, f, delta_pp: float) -> str:
+    """One-line verdict: does the bear IV still cover the price at the live rate?"""
+    bear_adj = _iv_at(s, "bear", wacc_delta=delta_pp)
+    cur = f.current_price if f else None
+    if bear_adj is None or not cur:
+        return "Verify bear IV holds at current rates."
+    if bear_adj >= cur:
+        return f"Bear IV at the live rate ${bear_adj:.0f} ≥ ${cur:.0f} — shield intact."
+    return f"Bear IV at the live rate ${bear_adj:.0f} < ${cur:.0f} — no bear-case shield at today's rates."
 
 
 def _conviction_checklist(
@@ -903,8 +1064,7 @@ def _conviction_checklist(
             status, detail = "⚠️", (
                 f"10-yr yield {macro.ten_year_yield:.2f}% is **{delta:+.2f}pp above DCF baseline** — "
                 f"rate-adjusted IVs are ~{abs(impact):.1f}% lower than shown. "
-                + ("Bear IV still positive — shield intact." if s.dcf and s.dcf.bear_mos is not None and s.dcf.bear_mos + impact > 0
-                   else "Verify bear IV holds at current rates.")
+                + _shield_at_live_rate(s, f, delta)
             )
             if abs(impact) >= 5:
                 warnings += 1
@@ -960,19 +1120,30 @@ def _conviction_checklist(
     lines.append("")
 
     fails    = sum(1 for _, st, _ in checks if st == "❌")
-    hard_go  = fails == 0 and warnings == 0
-    soft_go  = fails == 0 and warnings > 0
+    unknown  = [label for label, st, _ in checks if st == "—"]
+    hard_go  = fails == 0 and warnings == 0 and not unknown
+    soft_go  = fails == 0 and (warnings > 0 or unknown)
 
-    if hard_go:
+    if size_pct <= 0:
+        lines.append(
+            "**⏳ Not Deployable at This Price** — the checks above are for reference; the price "
+            "is at or above base-case intrinsic value, so the sizing framework allocates 0%."
+        )
+    elif hard_go:
         lines.append(
             f"**✅ Ready to Deploy** — All checks clear. "
             f"Execute at up to **{size_pct:.1f}%** per Capital Deployment guidance."
         )
     elif soft_go:
+        parts = []
+        if warnings:
+            parts.append(f"{warnings} caution(s) flagged")
+        if unknown:
+            parts.append(f"{len(unknown)} check(s) could not be run ({', '.join(unknown).lower()})")
         lines.append(
-            f"**⚠️ Conditional Deploy** — {warnings} caution(s) flagged. "
-            f"Review highlighted items before executing. If comfortable, proceed at "
-            f"**{size_pct:.1f}%** (or reduce 50% until cautions resolved)."
+            f"**⚠️ Conditional Deploy** — {'; '.join(parts)}. "
+            f"Resolve or verify these manually before executing. If comfortable, proceed at "
+            f"**{size_pct:.1f}%** (or reduce 50% until resolved)."
         )
     else:
         lines.append(
@@ -984,119 +1155,100 @@ def _conviction_checklist(
     return lines
 
 
-def _estimate_graham_upgrade_price(s: CompanyScore, f) -> Optional[float]:
+def _graham_raw_at_price(f, mult: float) -> Optional[float]:
     """
-    For a Watchlist name, estimate the stock price at which its score would cross the
-    PA+ threshold (68). Only Graham Value (weight 20%) is price-sensitive in the short run;
-    returns the target price or None when no upgrade is achievable via price alone.
+    Graham Value raw score if the share price were `mult` × today's, holding the
+    business (EPS, FCF, book value, dividend, EBITDA, net debt) constant.
     """
     from src.scoring import score_graham_value
-    import copy, dataclasses
+
+    f_dict = {field: getattr(f, field, None) for field in f.__dataclass_fields__}
+    # Earnings, book and FCF per share are unchanged, so price multiples scale
+    # with price and yields scale inversely.
+    if f.pe_ratio is not None and f.pe_ratio > 0:
+        f_dict["pe_ratio"] = f.pe_ratio * mult
+    if f.forward_pe is not None and f.forward_pe > 0:
+        f_dict["forward_pe"] = f.forward_pe * mult
+    if f.price_to_book is not None and f.price_to_book > 0:
+        f_dict["price_to_book"] = f.price_to_book * mult
+    if f.fcf_yield is not None and f.fcf_yield > 0:
+        f_dict["fcf_yield"] = f.fcf_yield / mult
+    if f.dividend_yield is not None and f.dividend_yield > 0:
+        f_dict["dividend_yield"] = f.dividend_yield / mult
+    # EV = equity + net debt: only the equity portion moves with the share price.
+    if f.ev_ebitda is not None and f.ev_ebitda > 0:
+        mc, nd = f.market_cap_millions, f.net_debt_millions
+        if mc and mc > 0 and nd is not None and mc + nd > 0:
+            f_dict["ev_ebitda"] = f.ev_ebitda * (mc * mult + nd) / (mc + nd)
+        else:
+            f_dict["ev_ebitda"] = f.ev_ebitda * mult
+    try:
+        raw, _, _ = score_graham_value(f.__class__(**f_dict))
+        return raw
+    except Exception:
+        return None
+
+
+def _score_cap_applied(s: CompanyScore) -> bool:
+    """True when a hard cap (DoD concentration, balance sheet) fixed the final score."""
+    return any("score capped at" in fl.lower() for fl in (s.red_flags or []))
+
+
+def _estimate_graham_upgrade_price(s: CompanyScore, f) -> Optional[tuple[float, float]]:
+    """
+    For a Watchlist name, estimate the stock price at which its score would cross the
+    PA+ threshold. Only Graham Value is price-sensitive in the short run. Scans
+    price drops of 1–50%. Returns (target_price, projected_score), or None when no
+    drop in that range gets there (quality components are the bottleneck, or a
+    hard score cap makes PA+ unreachable).
+    """
+    threshold = VERDICT_THRESHOLDS["potentially_attractive"]
+    weight = SCORE_WEIGHTS["graham_value"]
 
     if f is None or f.current_price is None or f.current_price <= 0:
         return None
+    if _score_cap_applied(s):
+        return None
 
-    score_gap = 68.0 - s.final_score
+    score_gap = threshold - s.final_score
     if score_gap <= 0:
         return None
-
-    # Graham weight is 20%: need graham_raw to increase by score_gap / 0.20
-    graham_raw_needed_gain = score_gap / 0.20
-    if graham_raw_needed_gain > 60:  # can't gain that much from Graham alone
+    if score_gap / weight > 100 - s.graham_value.raw:  # can't gain that much from Graham alone
         return None
 
-    cur_price = f.current_price
-
-    # Binary-search price: try multipliers from 0.50 to 0.99 in fine steps
-    for mult_10 in range(99, 49, -1):
-        mult = mult_10 / 100.0
-        new_price = cur_price * mult
-
-        # Build a modified fundamentals copy with price-adjusted multiples
-        f_dict = {field: getattr(f, field, None) for field in f.__dataclass_fields__}
-
-        # Scale P/E proportionally (EPS unchanged)
-        if f.pe_ratio is not None and f.pe_ratio > 0:
-            f_dict["pe_ratio"] = f.pe_ratio * mult
-        # Scale Forward P/E proportionally
-        if f.forward_pe is not None and f.forward_pe > 0:
-            f_dict["forward_pe"] = f.forward_pe * mult
-        # FCF yield increases as price drops (FCF/share unchanged)
-        if f.fcf_yield is not None and f.fcf_yield > 0:
-            f_dict["fcf_yield"] = f.fcf_yield / mult
-        # P/B decreases proportionally (book value unchanged)
-        if f.price_to_book is not None and f.price_to_book > 0:
-            f_dict["price_to_book"] = f.price_to_book * mult
-        # EV/EBITDA: approximate — equity portion of EV changes, debt stays
-        # Use: new_ev_ebitda ≈ ev_ebitda × mult if fully equity-financed (conservative)
-        if f.ev_ebitda is not None and f.ev_ebitda > 0:
-            f_dict["ev_ebitda"] = f.ev_ebitda * mult
-
-        try:
-            f_copy = f.__class__(**f_dict)
-            new_graham_raw, _, _ = score_graham_value(f_copy)
-        except Exception:
+    for mult_100 in range(99, 49, -1):
+        mult = mult_100 / 100.0
+        new_raw = _graham_raw_at_price(f, mult)
+        if new_raw is None:
             continue
-
-        # Estimate new total score: replace Graham contribution
-        graham_gain = new_graham_raw - s.graham_value.raw
-        projected_score = s.final_score + graham_gain * 0.20
-
-        if projected_score >= 68.0:
-            return new_price
-
+        projected = s.final_score + (new_raw - s.graham_value.raw) * weight
+        if projected >= threshold:
+            return f.current_price * mult, projected
     return None
 
 
 def _estimate_graham_expansion_price(s: CompanyScore, f) -> Optional[float]:
     """
     For a PA+ name, estimate the stock price at which a rally would compress
-    Graham Value enough to flip the verdict below the PA+ threshold (68).
-
-    Mirrors _estimate_graham_upgrade_price but scans upward (multiple expansion
-    compresses P/E, FCF yield, P/B, EV/EBITDA) instead of downward.
+    Graham Value enough to flip the verdict below the PA+ threshold. Mirrors
+    _estimate_graham_upgrade_price but scans upward (1–150% rally).
     """
-    from src.scoring import score_graham_value
+    threshold = VERDICT_THRESHOLDS["potentially_attractive"]
+    weight = SCORE_WEIGHTS["graham_value"]
 
     if f is None or f.current_price is None or f.current_price <= 0:
         return None
-
-    score_gap = s.final_score - 68.0
-    if score_gap <= 0:
+    if s.final_score - threshold <= 0:
         return None
 
-    cur_price = f.current_price
-
-    # Binary-search-style scan: try multipliers from 1.01x to 2.50x rally
-    for mult_10 in range(101, 251):
-        mult = mult_10 / 100.0
-        new_price = cur_price * mult
-
-        f_dict = {field: getattr(f, field, None) for field in f.__dataclass_fields__}
-
-        if f.pe_ratio is not None and f.pe_ratio > 0:
-            f_dict["pe_ratio"] = f.pe_ratio * mult
-        if f.forward_pe is not None and f.forward_pe > 0:
-            f_dict["forward_pe"] = f.forward_pe * mult
-        if f.fcf_yield is not None and f.fcf_yield > 0:
-            f_dict["fcf_yield"] = f.fcf_yield / mult
-        if f.price_to_book is not None and f.price_to_book > 0:
-            f_dict["price_to_book"] = f.price_to_book * mult
-        if f.ev_ebitda is not None and f.ev_ebitda > 0:
-            f_dict["ev_ebitda"] = f.ev_ebitda * mult
-
-        try:
-            f_copy = f.__class__(**f_dict)
-            new_graham_raw, _, _ = score_graham_value(f_copy)
-        except Exception:
+    for mult_100 in range(101, 251):
+        mult = mult_100 / 100.0
+        new_raw = _graham_raw_at_price(f, mult)
+        if new_raw is None:
             continue
-
-        graham_delta = new_graham_raw - s.graham_value.raw
-        projected_score = s.final_score + graham_delta * 0.20
-
-        if projected_score < 68.0:
-            return new_price
-
+        projected = s.final_score + (new_raw - s.graham_value.raw) * weight
+        if projected < threshold:
+            return f.current_price * mult
     return None
 
 
@@ -1110,38 +1262,38 @@ def _generate_watchlist_upgrade_targets(
     Answers: 'If LMT drops to $X, would it become a PA+ name?'
     Only renders when price-only upgrades are achievable; shows a note otherwise.
     """
+    threshold = VERDICT_THRESHOLDS["potentially_attractive"]
     near_threshold = [
         s for s in ranked_scores
-        if s.verdict == Verdict.WATCHLIST and 58 <= s.final_score <= 67
+        if s.verdict == Verdict.WATCHLIST and VERDICT_THRESHOLDS["watchlist"] <= s.final_score < threshold
     ]
     if not near_threshold:
         return []
 
     candidates = []
     quality_bottleneck = []
+    capped = []
     for s in near_threshold:
         f = (fundamentals_map or {}).get(s.ticker)
         if f is None or f.current_price is None:
             continue
-
-        upgrade_price = _estimate_graham_upgrade_price(s, f)
-        if upgrade_price is None:
-            quality_bottleneck.append(s.ticker)
+        if _score_cap_applied(s):
+            capped.append(s.ticker)
             continue
 
+        est = _estimate_graham_upgrade_price(s, f)
+        if est is None:
+            quality_bottleneck.append(s.ticker)
+            continue
+        upgrade_price, projected = est
         gap_pct = (upgrade_price / f.current_price - 1) * 100  # negative = needs to fall
-        # Only show if a plausible drop (10%–55%) achieves the upgrade
-        if gap_pct > -10 or gap_pct < -55:
-            quality_bottleneck.append(s.ticker)
-            continue
-
         base_iv = s.dcf.base_iv if s.dcf else None
-        candidates.append((s, f, upgrade_price, gap_pct, base_iv))
+        candidates.append((s, f, upgrade_price, gap_pct, base_iv, projected))
 
     lines = [
         "### 1c. Watchlist — Price-to-Upgrade Targets",
         "",
-        "> At what price would these Watchlist names cross the PA+ threshold (score ≥ 68)?",
+        f"> At what price would these Watchlist names cross the PA+ threshold (score ≥ {threshold:.0f})?",
         "> Estimate uses Graham Value sensitivity to price (P/E, FCF yield, P/B, EV/EBITDA).",
         "> Quality components (Buffett, DoD Stability, Management) are assumed unchanged.",
         "",
@@ -1152,13 +1304,12 @@ def _generate_watchlist_upgrade_targets(
             "| Ticker | Now | Upgrade Price | Drop Needed | Base IV | Score Now | Est. Score at Target |",
             "|--------|----:|--------------:|:-----------:|--------:|----------:|---------------------:|",
         ]
-        for s, f, upgrade_price, gap_pct, base_iv in sorted(candidates, key=lambda x: -x[3]):
+        for s, f, upgrade_price, gap_pct, base_iv, projected in sorted(candidates, key=lambda x: -x[3]):
             price_str   = f"${f.current_price:.0f}"
             upgrade_str = f"${upgrade_price:.0f}"
-            gap_str     = f"{gap_pct:.0f}%"
+            gap_str     = f"{gap_pct:.0f}%" + (" (close)" if gap_pct > -10 else "")
             biv_str     = f"${base_iv:.0f}" if base_iv else "—"
-            gap_gain    = 68.0 - s.final_score
-            est_score   = f"~{s.final_score + gap_gain:.0f}"
+            est_score   = f"~{projected:.1f}"
             lines.append(
                 f"| {s.ticker} | {price_str} | {upgrade_str} | {gap_str} | {biv_str} "
                 f"| {s.final_score:.1f} | {est_score} |"
@@ -1171,12 +1322,17 @@ def _generate_watchlist_upgrade_targets(
         ]
 
     if quality_bottleneck:
-        note = (
+        lines.append(
             f"> **{', '.join(quality_bottleneck)}**: Watchlist due to quality/stability gaps — "
-            "a price drop alone cannot push these to PA+. Requires DoD revenue expansion, "
+            "even a 50% price drop would not push these to PA+. Requires DoD revenue expansion, "
             "FCF margin improvement, or a material contract win to improve non-Graham components."
         )
-        lines.append(note)
+    if capped:
+        lines.append(
+            f"> **{', '.join(capped)}**: score is held down by a hard cap (DoD revenue concentration "
+            "or balance-sheet rule — see Red Flags). No price makes these PA+ until the capped "
+            "condition changes."
+        )
 
     lines.append("")
     return lines
@@ -1193,7 +1349,6 @@ def _generate_sector_allocation(
     """
     from collections import defaultdict as _dd
 
-    PA_PLUS = {Verdict.STRONG_CANDIDATE, Verdict.POTENTIALLY_ATTRACTIVE, Verdict.RESEARCH_FURTHER}
     sector_weights: dict = _dd(float)
     sector_tickers: dict = _dd(list)
     blocked: list = []
@@ -1202,8 +1357,7 @@ def _generate_sector_allocation(
     for s in ranked_scores:
         if s.verdict not in PA_PLUS:
             continue
-        f = (fundamentals_map or {}).get(s.ticker)
-        size_pct, _ = _compute_position_size(s, f)
+        size_pct = s.position_size_pct
         if size_pct == 0:
             blocked.append(s.ticker)
             continue
@@ -1234,8 +1388,8 @@ def _generate_sector_allocation(
 
     if blocked:
         lines.append("")
-        lines.append(f"> ⚠️ Sizing blocked (overvaluation flags active): **{', '.join(blocked)}** — "
-                     "score qualifies but DCF shows stock above intrinsic value. Wait for a pullback.")
+        lines.append(f"> ⚠️ No allocation: **{', '.join(blocked)}** — "
+                     "score qualifies but the price is at or above base-case intrinsic value. Wait for a pullback.")
 
     lines += ["", ""]
     return lines
@@ -1253,26 +1407,20 @@ def _generate_pa_buy_priority(
     Shows current price vs. bear IV entry target, market pessimism premium, action label.
     Only rendered when 2+ PA+ names are present (single-name screen doesn't need comparison).
     """
-    PA_PLUS = {Verdict.STRONG_CANDIDATE, Verdict.POTENTIALLY_ATTRACTIVE, Verdict.RESEARCH_FURTHER}
-    pa_names = [
-        s for s in ranked_scores if s.verdict in PA_PLUS
-        and not any("overvalued at" in fl.lower() or "dcf:" in fl.lower()
-                    for fl in (s.red_flags or []))
-    ]
+    pa_names = [s for s in ranked_scores if s.deployment_tier in ("tier1", "tier2")]
 
     if len(pa_names) < 2:
         return []
 
     def _priority_key(s):
-        b = s.dcf.bear_mos if s.dcf else None
-        return (0 if (b is not None and b > 0) else 1, -s.final_score)
+        return (0 if s.deployment_tier == "tier1" else 1, -s.final_score)
 
     sorted_pa = sorted(pa_names, key=_priority_key)
 
     lines = [
         "### 1b. Buy Priority — Which PA+ Name Do I Buy First?",
         "",
-        "> **Priority order:** names with bear-case downside protection (🛡 bear MoS > 0) ranked first, then by score.",
+        "> **Priority order:** names with bear-case downside protection (🛡 bear MoS ≥ 0) ranked first, then by score.",
         "> **Gap to entry:** how far current price must fall to reach bear IV. +ve (🟢) = bear IV above price — no pullback needed.",
         "> **Mkt vs Base:** reverse-DCF implied growth minus our base-case growth. Negative = market more pessimistic than us.",
         "",
@@ -1284,7 +1432,7 @@ def _generate_pa_buy_priority(
 
     for i, s in enumerate(sorted_pa):
         f = (fundamentals_map or {}).get(s.ticker)
-        sz, _ = _compute_position_size(s, f)
+        sz = s.position_size_pct
 
         bear_mos  = s.dcf.bear_mos if s.dcf else None
         bear_iv   = s.dcf.bear_iv  if s.dcf else None
@@ -1293,7 +1441,7 @@ def _generate_pa_buy_priority(
         cur_price = f.current_price if f and f.current_price else None
 
         bear_mos_str = (
-            f"🛡️ +{bear_mos:.0f}%" if bear_mos is not None and bear_mos > 0
+            f"🛡️ +{bear_mos:.0f}%" if bear_mos is not None and bear_mos >= 0
             else (f"{bear_mos:.0f}%" if bear_mos is not None else "—")
         )
         price_str   = f"${cur_price:.0f}" if cur_price else "—"
@@ -1311,17 +1459,7 @@ def _generate_pa_buy_priority(
         )
 
         sz_str = f"{sz:.1f}%" if sz > 0 else "—"
-
-        if bear_mos is not None and bear_mos > 0:
-            action = "**BUY**"
-        elif bear_mos is not None and bear_mos >= -15:
-            action = "Start 75%"
-        elif bear_mos is not None and bear_mos >= -30:
-            action = "Start 50%"
-        elif bear_mos is not None:
-            action = "25% only"
-        else:
-            action = "—"
+        action = f"**{s.action}**" if s.action == "BUY" else s.action
 
         rank_str = rank_labels[i] if i < len(rank_labels) else f"#{i+1}"
         lines.append(
@@ -1339,10 +1477,10 @@ def _generate_pa_buy_priority(
     top_base_g   = top.dcf.base_growth if top.dcf else None
 
     reasoning = []
-    if top_bear_mos is not None and top_bear_mos > 0:
+    if top.deployment_tier == "tier1" and top_bear_mos is not None:
         reasoning.append(
             f"🥇 **{top.ticker}** is the highest-priority entry — the bear DCF scenario still "
-            f"yields +{top_bear_mos:.0f}% margin of safety. No pullback required before initiating."
+            f"yields {top_bear_mos:+.0f}% margin of safety. No pullback required before initiating."
         )
     else:
         reasoning.append(
@@ -1356,27 +1494,18 @@ def _generate_pa_buy_priority(
         )
     if len(sorted_pa) >= 2:
         second = sorted_pa[1]
-        sz2, _ = _compute_position_size(second, (fundamentals_map or {}).get(second.ticker))
         reasoning.append(
-            f"🥈 **{second.ticker}** is the second entry — deploy at **{sz2:.0f}%** alongside {top.ticker}."
+            f"🥈 **{second.ticker}** is the second entry — deploy at **{second.position_size_pct:.1f}%** alongside {top.ticker}."
         )
 
     lines.append("**Deployment reasoning:**\n")
     for r in reasoning:
         lines.append(f"> {r}")
 
-    cluster_warnings = []
-    all_pa_tickers = {s.ticker for s in sorted_pa}
-    if all_pa_tickers & _DOGE_CLUSTER:
-        cluster_warnings.append(
-            f"⚠️ Federal IT cluster risk: {', '.join(sorted(all_pa_tickers & _DOGE_CLUSTER))} — combined cap {_DOGE_CAP_PCT:.0f}%"
-        )
-    if all_pa_tickers & _AEROSPACE_CLUSTER:
-        cluster_warnings.append(
-            f"⚠️ Aerospace/Defense cluster: {', '.join(sorted(all_pa_tickers & _AEROSPACE_CLUSTER))} — combined cap {_AEROSPACE_CAP_PCT:.0f}%"
-        )
-    for cw in cluster_warnings:
-        lines.append(f">\n> {cw}")
+    for name, c in RISK_CLUSTERS.items():
+        members = sorted(s.ticker for s in sorted_pa if risk_cluster(s) == name)
+        if len(members) >= 2:
+            lines.append(f">\n> ⚠️ {name} cluster: {', '.join(members)} — combined cap {c['cap_pct']:.0f}%")
 
     lines.append("")
     return lines
@@ -1471,17 +1600,13 @@ def _generate_tier2_entry_targets(
 
     This is the most actionable output for a patient, price-disciplined fund manager.
     """
-    PA_PLUS = {Verdict.STRONG_CANDIDATE, Verdict.POTENTIALLY_ATTRACTIVE, Verdict.RESEARCH_FURTHER}
-
     tier2 = [
         s for s in ranked_scores
-        if s.verdict in PA_PLUS
+        if s.deployment_tier == "tier2"
         and s.dcf
         and s.dcf.bear_mos is not None
-        and s.dcf.bear_mos < 0
         and s.dcf.bear_iv is not None
-        and not any("overvalued at" in fl.lower() or "dcf:" in fl.lower()
-                    for fl in (s.red_flags or []))
+        and s.dcf.bear_iv > 0
     ]
 
     if not tier2:
@@ -1540,6 +1665,14 @@ def _generate_tier2_entry_targets(
     return lines
 
 
+def _shorten(text: str, limit: int = 160) -> str:
+    """Trim to `limit` chars at a word boundary, with an ellipsis."""
+    text = " ".join(text.split())
+    if len(text) <= limit:
+        return text
+    return text[:limit].rsplit(" ", 1)[0].rstrip(",;:—-") + "…"
+
+
 def _generate_brief_report(
     ranked_scores: List[CompanyScore],
     all_contracts: List[Contract],
@@ -1548,214 +1681,152 @@ def _generate_brief_report(
     macro_context = None,
     score_history: Dict = None,
     data_source_note: Optional[str] = None,
+    live: bool = True,
 ) -> str:
     """
     Condensed executive summary — 1-page PM-ready format.
-    Includes: macro context, Action Summary, PA+ thesis+signal+R/R, key risks.
-    Omits: DCF detail, full contract tables, Section 3-11 analysis.
+    Includes: provenance, situation summary, actionable-names table, one-line thesis
+    + top risks for each PA+ name. Omits DCF detail, Sections 3–11, contract tables.
     """
-    run_date = run_date or datetime.now().strftime("%Y-%m-%d %H:%M UTC")
+    run_date = run_date or datetime.now().astimezone().strftime("%Y-%m-%d %H:%M %Z")
+    n_scored = len(ranked_scores)
     lines = [
-        f"# DoD Contract Intelligence — Executive Summary",
-        f"*{run_date} | --brief mode | Full report: `python main.py` without --brief*",
+        "# DoD Contract Intelligence — Executive Summary",
+        f"*{run_date} · {len(all_contracts)} contracts · {n_scored} public companies scored · "
+        f"fundamentals: {'live (yfinance)' if live else 'offline mock data'}*",
         "",
     ]
     if data_source_note:
         lines += [f"> 🔶 **DATA SOURCE FALLBACK:** {data_source_note}", ""]
 
-    # Macro context box (compact)
-    if macro_context and macro_context.ten_year_yield is not None:
+    # Macro context (compact)
+    if macro_context and macro_context.ten_year_yield is not None and macro_context.rate_delta_pp is not None:
         rf = macro_context.ten_year_yield
-        delta = rf - 4.5
-        delta_str = f"{delta:+.2f}pp vs 4.5% baseline"
-        direction = "above" if delta > 0 else "below"
+        delta = macro_context.rate_delta_pp
+        impact = macro_context.iv_impact_pct or 0.0
         lines += [
-            f"> **Rates:** 10-yr {rf:.2f}% ({delta_str}) — IVs are ~{abs(delta)*10:.1f}% "
-            f"{'lower' if delta > 0 else 'higher'} than baseline.",
+            f"> **Rates:** 10-yr {rf:.2f}% ({delta:+.2f}pp vs {macro_context.dcf_baseline_rf:.2f}% DCF baseline) — "
+            f"intrinsic values are ~{abs(impact):.1f}% {'lower' if delta > 0 else 'higher'} at today's rates.",
             "",
         ]
 
-    # PA+ action table (compact)
-    pa_plus = [s for s in ranked_scores if s.verdict in (
-        Verdict.STRONG_CANDIDATE, Verdict.POTENTIALLY_ATTRACTIVE, Verdict.RESEARCH_FURTHER
-    )]
+    lines += ["## Situation", ""]
+    for part in _executive_summary_lines(ranked_scores, macro_context):
+        if not part.startswith("⚡") and not part.startswith("✅ **Rate"):  # rates already shown above
+            lines += [f"- {part.strip()}"]
+    lines.append("")
+
+    # Names worth a PM's attention: PA+, expensive-quality and Watchlist.
+    shown_verdicts = PA_PLUS | {Verdict.HIGH_QUALITY_BUT_EXPENSIVE, Verdict.WATCHLIST}
+    shown = [s for s in ranked_scores if s.verdict in shown_verdicts]
+    rest = [s for s in ranked_scores if s.verdict not in shown_verdicts]
     lines += [
         "## Actionable Names",
         "",
-        "| Ticker | Score | Price | Bear MoS | Signal | Action |",
-        "|--------|------:|------:|---------:|:------:|--------|",
+        "| Ticker | Score | Price | Base MoS | Bear MoS | Signal | Action |",
+        "|--------|------:|------:|---------:|---------:|:------:|--------|",
     ]
-    for s in ranked_scores:
+    for s in shown:
         f_ctx = (fundamentals_map or {}).get(s.ticker)
         price_str = f"${f_ctx.current_price:.0f}" if f_ctx and f_ctx.current_price else "—"
-        if s.dcf and s.dcf.bear_mos is not None:
-            bm = s.dcf.bear_mos
-            if bm >= 0:
-                bear_str = f"🛡️ +{bm:.0f}%"
-            else:
-                bear_str = f"{bm:+.0f}%"
+        d = s.dcf
+        base_str = f"{d.margin_of_safety_base:+.0f}%" if d and d.margin_of_safety_base is not None else "—"
+        if d and d.bear_mos is not None:
+            bear_str = f"🛡️ {d.bear_mos:+.0f}%" if s.deployment_tier == "tier1" else f"{d.bear_mos:+.0f}%"
         else:
             bear_str = "—"
-
-        signal_str = f"{s.signal_strength}/10"
-
-        # Action label
-        if s.verdict in (Verdict.STRONG_CANDIDATE, Verdict.POTENTIALLY_ATTRACTIVE, Verdict.RESEARCH_FURTHER):
-            if s.dcf and s.dcf.bear_mos is not None:
-                bm = s.dcf.bear_mos
-                if bm >= 0:
-                    action = "**BUY**"
-                elif bm >= -15:
-                    action = "Start 75%"
-                elif bm >= -30:
-                    action = "Start 50%"
-                else:
-                    action = "25% only"
-            else:
-                action = "Research"
-        elif s.verdict == Verdict.WATCHLIST:
-            action = "Monitor"
-        elif s.verdict == Verdict.HIGH_QUALITY_BUT_EXPENSIVE:
-            action = "Wait for entry"
-        else:
-            action = "Pass"
-
+        action = f"**{s.action}**" if s.action == "BUY" else s.action
+        if s.position_size_pct > 0:
+            action += f" ({s.position_size_pct:.1f}%)"
         lines.append(
-            f"| {s.ticker} | {s.final_score:.1f} | {price_str} | {bear_str} | {signal_str} | {action} |"
+            f"| {s.ticker} | {s.final_score:.1f} | {price_str} | {base_str} | {bear_str} "
+            f"| {s.signal_strength}/10 | {action} |"
         )
+    if not shown:
+        lines.append("| — | | | | | | No PA+, expensive-quality or Watchlist names this run |")
     lines.append("")
+    lines += [
+        "*Base/Bear MoS = DCF margin of safety in the base/bear case · 🛡️ = protected even in the bear "
+        "case · Signal = 0–10 conviction · sizes are % of an equity portfolio.*",
+        "",
+    ]
+    if rest:
+        lines += [f"*Not shown — Low Conviction / Ignore ({len(rest)}): {', '.join(s.ticker for s in rest)}.*", ""]
 
     # One-line thesis per PA+ name
+    pa_plus = [s for s in ranked_scores if _is_pa_plus(s)]
     if pa_plus:
         lines += ["## Investment Thesis (PA+ names)", ""]
         for s in pa_plus:
             f_ctx = (fundamentals_map or {}).get(s.ticker)
-            # Reproduce one-liner from deep dive
             parts = []
             if f_ctx and f_ctx.current_price and s.dcf and s.dcf.base_iv:
-                cur = f_ctx.current_price
-                base_iv = s.dcf.base_iv
-                mos = s.dcf.margin_of_safety_base
-                parts.append(f"${cur:.0f} → IV ${base_iv:.0f} ({mos:+.0f}%)")
+                parts.append(f"${f_ctx.current_price:.0f} → base IV ${s.dcf.base_iv:.0f} "
+                             f"({s.dcf.margin_of_safety_base:+.0f}%)")
             if f_ctx:
                 moat = (getattr(f_ctx, "moat_rating", None) or "").strip()
                 dod = f_ctx.dod_revenue_pct
                 bl = f_ctx.backlog_to_revenue
                 if moat and moat != "None" and dod:
-                    bl_str = f", {bl:.1f}× BL" if bl else ""
-                    parts.append(f"{moat}-moat, {dod:.0f}% DoD{bl_str}")
+                    bl_str = f", {bl:.1f}× backlog" if bl else ""
+                    parts.append(f"{moat} moat, {dod:.0f}% DoD{bl_str}")
             if s.dcf and s.dcf.bear_mos is not None:
                 bm = s.dcf.bear_mos
-                parts.append(f"🛡️ Bear +{bm:.0f}%" if bm >= 0 else f"Bear {bm:.0f}%")
-            if parts:
-                lines.append(f"**{s.ticker}** ({s.company_name}): {' | '.join(parts)}")
-                # Key risk (first red flag if any)
-                if s.red_flags:
-                    lines.append(f"  ⚠️ *Top risk: {s.red_flags[0][:120]}*")
-                lines.append("")
+                parts.append(f"🛡️ bear {bm:+.0f}%" if bm >= 0 else f"bear {bm:+.0f}%")
+            parts.append(f"→ **{s.action}**" + (f" {s.position_size_pct:.1f}%" if s.position_size_pct > 0 else ""))
+            lines.append(f"**{s.ticker}** ({s.company_name}): {' | '.join(parts)}")
+            for flag in (s.red_flags or [])[:2]:
+                lines.append(f"  - ⚠️ *{_shorten(flag)}*")
+            lines.append("")
 
     lines += [
         "---",
-        f"*Full report: `python main.py` | Brief mode omits DCF detail, Sections 3-11, contract tables.*",
+        "*Full report (DCF detail, red flags, deep dives, contract tables): run without `--brief`.*",
         "*Not investment advice. Verify all figures against source filings before acting.*",
     ]
     return "\n".join(lines)
 
 
-def generate_report(
-    ranked_scores: List[CompanyScore],
-    private_contracts: List[Contract],
-    all_contracts: List[Contract],
-    run_date: str = None,
-    live: bool = True,
-    fundamentals_map: Dict = None,
-    last_scores: Dict = None,
-    score_history: Dict = None,
-    macro_context: Optional[MacroContext] = None,
-    portfolio: Dict = None,
-    portfolio_size: Optional[float] = None,
-    brief: bool = False,
-    data_source_note: Optional[str] = None,
-) -> str:
-    # Store authoritative signal_strength (history-aware) on each CompanyScore so all
-    # sections — including --brief mode, which returns before the full-report body
-    # below — can reference s.signal_strength rather than recomputing inline or
-    # silently showing the dataclass default of 0.
-    for s in ranked_scores:
-        f_ctx_ss = (fundamentals_map or {}).get(s.ticker)
-        s.signal_strength, _ = _compute_conviction_score(s, f_ctx_ss, score_history or {})
+def _executive_summary_lines(ranked_scores: List[CompanyScore], macro_context: Optional[MacroContext]) -> List[str]:
+    """Situation-summary bullets shared by the full report and --brief."""
+    # Pre-compute tiers for executive summary (from apply_allocations above)
+    _pa_plus    = [s for s in ranked_scores if _is_pa_plus(s)]
+    _tier1_ex   = [s for s in _pa_plus if s.deployment_tier == "tier1"]
+    _tier2_ex   = [s for s in _pa_plus if s.deployment_tier == "tier2"]
+    _blocked_ex = [s for s in _pa_plus if s.deployment_tier == "wait"]
 
-    if brief:
-        return _generate_brief_report(
-            ranked_scores=ranked_scores,
-            all_contracts=all_contracts,
-            run_date=run_date,
-            fundamentals_map=fundamentals_map,
-            macro_context=macro_context,
-            score_history=score_history,
-            data_source_note=data_source_note,
-        )
-    run_date = run_date or datetime.now().strftime("%Y-%m-%d %H:%M UTC")
-
-    lines = []
-
-    # ── Header ────────────────────────────────────────────────────────────────
-    unmatched_value = sum(c.contract_value for c in private_contracts if c.contract_value)
-    unmatched_str = f"${unmatched_value:.0f}M" if unmatched_value else "$0M"
-
-    strong   = [s for s in ranked_scores if s.verdict in (Verdict.STRONG_CANDIDATE, Verdict.RESEARCH_FURTHER)]
-    attract  = [s for s in ranked_scores if s.verdict == Verdict.POTENTIALLY_ATTRACTIVE]
-    expensive= [s for s in ranked_scores if s.verdict == Verdict.HIGH_QUALITY_BUT_EXPENSIVE]
-    watchlist= [s for s in ranked_scores if s.verdict == Verdict.WATCHLIST]
-
-    # Pre-compute tiers for executive summary
-    _pa_plus = [s for s in ranked_scores if s.verdict in (
-        Verdict.STRONG_CANDIDATE, Verdict.POTENTIALLY_ATTRACTIVE, Verdict.RESEARCH_FURTHER
-    )]
-    _is_not_overvalued = lambda s: not any(
-        "overvalued at" in f.lower() or "dcf:" in f.lower() for f in (s.red_flags or [])
-    )
-    # Tier 1: bear MoS >= 0 (downside protection confirmed) AND not overvalued
-    _tier1_ex = [s for s in _pa_plus
-                 if s.dcf and s.dcf.bear_mos is not None and s.dcf.bear_mos >= 0
-                 and _is_not_overvalued(s)]
-    # Tier 2: PA+ and not overvalued but bear MoS negative (tail risk present)
-    _tier2_ex = [s for s in _pa_plus if s not in _tier1_ex and _is_not_overvalued(s)]
-    # Blocked: PA+ verdict but overvalued by DCF
-    _blocked_ex = [s for s in _pa_plus if not _is_not_overvalued(s)]
-
-    _deploy_rows_ex = [(s, *_compute_position_size(s, (fundamentals_map or {}).get(s.ticker))) for s in ranked_scores]
-    _total_pct_ex   = sum(pct for _, pct, _ in _deploy_rows_ex if pct > 0)
-    _cash_pct_ex    = 100.0 - _total_pct_ex
+    _total_pct_ex = sum(s.position_size_pct for s in ranked_scores)
+    _cash_pct_ex  = 100.0 - _total_pct_ex
 
     # ── Build enhanced executive summary ─────────────────────────────────────
     exec_lines = []
 
     # Macro environment note
-    if macro_context and macro_context.ten_year_yield is not None:
-        dcf_rf = 4.5
-        delta = macro_context.ten_year_yield - dcf_rf
+    if macro_context and macro_context.ten_year_yield is not None and macro_context.rate_delta_pp is not None:
+        delta  = macro_context.rate_delta_pp
+        impact = macro_context.iv_impact_pct or 0.0
+        base_rf = macro_context.dcf_baseline_rf
         if abs(delta) > 0.5:
             direction = "above" if delta > 0 else "below"
+            consequence = (
+                f"intrinsic values are ~{abs(impact):.0f}% lower at today's rates than stated."
+                if delta > 0 else
+                f"stated intrinsic values are conservative — ~{abs(impact):.0f}% higher at today's rates."
+            )
             exec_lines.append(
                 f"⚡ **Rate environment:** 10-yr yield {macro_context.ten_year_yield:.2f}% "
-                f"is {abs(delta):.2f}pp {direction} DCF baseline (4.50%) — "
-                + ("intrinsic values are ~{:.0f}% lower than stated.".format(abs(delta) * 10)
-                   if delta > 0 else "intrinsic values may be slightly optimistic.")
+                f"is {abs(delta):.2f}pp {direction} the DCF baseline ({base_rf:.2f}%) — {consequence}"
             )
         else:
             exec_lines.append(
                 f"✅ **Rate environment:** 10-yr yield {macro_context.ten_year_yield:.2f}% "
-                f"≈ DCF baseline (+{delta:+.2f}pp) — intrinsic values are valid as stated."
+                f"≈ DCF baseline ({delta:+.2f}pp) — intrinsic values are valid as stated."
             )
 
     # PA+ landscape
     if _tier1_ex:
         shield_names = ", ".join(
-            f"**{s.ticker}** ({'+' if (s.dcf.bear_mos or 0) >= 0 else ''}"
-            f"{s.dcf.bear_mos:.0f}% bear MoS)"
-            if s.dcf else f"**{s.ticker}**"
-            for s in _tier1_ex
+            f"**{s.ticker}** ({s.dcf.bear_mos:+.0f}% bear MoS)" for s in _tier1_ex
         )
         top = _tier1_ex[0]
         exec_lines.append(
@@ -1772,29 +1843,32 @@ def generate_report(
                 )
 
     if _tier2_ex:
-        tail_names = ", ".join(
-            f"**{s.ticker}** (score {s.final_score:.0f}, base "
-            f"+{s.dcf.margin_of_safety_base:.0f}%, bear {s.dcf.bear_mos:.0f}%)"
-            if s.dcf and s.dcf.bear_mos is not None else f"**{s.ticker}** (score {s.final_score:.0f})"
-            for s in _tier2_ex
-        )
+        def _t2_desc(s):
+            d = s.dcf
+            if d and d.margin_of_safety_base is not None and d.bear_mos is not None:
+                return (f"**{s.ticker}** (score {s.final_score:.0f}, base "
+                        f"{d.margin_of_safety_base:+.0f}%, bear {d.bear_mos:+.0f}%)")
+            return f"**{s.ticker}** (score {s.final_score:.0f})"
         exec_lines.append(
             f"🟡 **Starter positions ({len(_tier2_ex)} name{'s' if len(_tier2_ex)>1 else ''}):** "
-            f"{tail_names} — good quality, size to bear-case risk."
+            f"{', '.join(_t2_desc(s) for s in _tier2_ex)} — good quality, size to bear-case risk."
         )
 
     if _blocked_ex:
-        blocked_str = ", ".join(f"**{s.ticker}**" for s in _blocked_ex)
+        def _blocked_desc(s):
+            mos = s.dcf.margin_of_safety_base if s.dcf else None
+            return f"**{s.ticker}** ({mos:+.0f}% vs base IV)" if mos is not None else f"**{s.ticker}**"
         exec_lines.append(
-            f"⚠️ **Quality above price:** {blocked_str} score PA+ but DCF shows overvaluation — "
-            "wait for a pullback before sizing up."
+            f"⏳ **Quality above price:** {', '.join(_blocked_desc(s) for s in _blocked_ex)} score PA+ "
+            "but trade at or above base-case intrinsic value — no allocation until the price offers a margin of safety."
         )
 
     if not _pa_plus:
         exec_lines.append("**No Potentially Attractive names in this batch — hold cash and wait.**")
 
     # Near-threshold watchlist note
-    _near_wl = [s for s in ranked_scores if s.verdict == Verdict.WATCHLIST and s.final_score >= 63]
+    _pa_floor = VERDICT_THRESHOLDS["potentially_attractive"]
+    _near_wl = [s for s in ranked_scores if s.verdict == Verdict.WATCHLIST and s.final_score >= _pa_floor - 5]
     if _near_wl:
         near_str = ", ".join(f"**{s.ticker}** ({s.final_score:.0f})" for s in _near_wl)
         exec_lines.append(
@@ -1811,6 +1885,79 @@ def generate_report(
            "Diversified deployment across conviction names." if _cash_pct_ex < 50 else
            "Moderate deployment; reserve cash for watchlist upgrades.")
     )
+
+    return exec_lines
+
+
+def annotate_scores(
+    ranked_scores: List[CompanyScore],
+    fundamentals_map: Optional[Dict] = None,
+    score_history: Optional[Dict] = None,
+) -> None:
+    """
+    Store the authoritative Signal Strength (history-aware) and capital-deployment
+    guidance on each CompanyScore, so the console, JSON/CSV exports, --brief and
+    every report section read the same values instead of recomputing them (or
+    showing the dataclass defaults). Idempotent.
+    """
+    for s in ranked_scores:
+        f_ctx = (fundamentals_map or {}).get(s.ticker)
+        s.signal_strength, _ = _compute_conviction_score(s, f_ctx, score_history or {})
+    apply_allocations(ranked_scores, fundamentals_map)
+
+
+def generate_report(
+    ranked_scores: List[CompanyScore],
+    private_contracts: List[Contract],
+    all_contracts: List[Contract],
+    run_date: str = None,
+    live: bool = True,
+    fundamentals_map: Dict = None,
+    last_scores: Dict = None,
+    score_history: Dict = None,
+    macro_context: Optional[MacroContext] = None,
+    portfolio: Dict = None,
+    portfolio_size: Optional[float] = None,
+    brief: bool = False,
+    data_source_note: Optional[str] = None,
+    tracking_note: Optional[str] = None,
+    universe_scores: Optional[List[CompanyScore]] = None,
+    lookback_days: Optional[int] = None,
+) -> str:
+    """
+    Render the markdown report. `ranked_scores` is what to display (after any
+    filters); `universe_scores` is the full scored universe, used for checks that
+    must not depend on display filters (the Portfolio Review).
+    """
+    if any(not s.action for s in ranked_scores):  # not yet annotated by the caller
+        annotate_scores(ranked_scores, fundamentals_map, score_history)
+    _calibrate_macro_impact(macro_context, ranked_scores)
+
+    if brief:
+        return _generate_brief_report(
+            ranked_scores=ranked_scores,
+            all_contracts=all_contracts,
+            run_date=run_date,
+            fundamentals_map=fundamentals_map,
+            macro_context=macro_context,
+            score_history=score_history,
+            data_source_note=data_source_note,
+            live=live,
+        )
+    run_date = run_date or datetime.now().astimezone().strftime("%Y-%m-%d %H:%M %Z")
+
+    lines = []
+
+    # ── Header ────────────────────────────────────────────────────────────────
+    unmatched_value = sum(c.contract_value for c in private_contracts if c.contract_value)
+    unmatched_str = f"${unmatched_value:.0f}M" if unmatched_value else "$0M"
+
+    strong   = [s for s in ranked_scores if s.verdict in (Verdict.STRONG_CANDIDATE, Verdict.RESEARCH_FURTHER)]
+    attract  = [s for s in ranked_scores if s.verdict == Verdict.POTENTIALLY_ATTRACTIVE]
+    expensive= [s for s in ranked_scores if s.verdict == Verdict.HIGH_QUALITY_BUT_EXPENSIVE]
+    watchlist= [s for s in ranked_scores if s.verdict == Verdict.WATCHLIST]
+
+    exec_lines = _executive_summary_lines(ranked_scores, macro_context)
 
     lines += [
         "# DoD Contract Intelligence Report",
@@ -1840,7 +1987,7 @@ def generate_report(
 
     # ── Portfolio Review (if positions present) ───────────────────────────────
     if portfolio:
-        lines += _generate_portfolio_section(portfolio, ranked_scores, fundamentals_map or {})
+        lines += _generate_portfolio_section(portfolio, universe_scores or ranked_scores, fundamentals_map or {})
 
     lines += [
         "## Executive Summary",
@@ -1856,7 +2003,15 @@ def generate_report(
         "## Changes Since Last Run",
         "",
     ]
-    lines += _generate_changes_section(ranked_scores, last_scores, fundamentals_map, score_history)
+    if tracking_note:
+        lines += [
+            f"*Change tracking is off for this run — {tracking_note}. Score deltas, trends and "
+            "SELL/REDUCE signals only compare live runs with earlier live runs, and this run "
+            "was not saved to history.*",
+            "",
+        ]
+    else:
+        lines += _generate_changes_section(ranked_scores, last_scores, fundamentals_map, score_history)
     lines += ["---", ""]
 
     # ── 1. Action Summary ─────────────────────────────────────────────────────
@@ -1917,28 +2072,18 @@ def generate_report(
     ]
 
     # ── Portfolio-level sector concentration warning ───────────────────────────
-    # Group actionable names (Potentially Attractive + Watchlist) by sector risk bucket
-    # to alert investors to hidden concentration risk.
+    # Group actionable names (PA+ / expensive / Watchlist) by correlated-risk
+    # cluster — the same clusters whose caps the sizing table enforces.
     from collections import defaultdict
     actionable = [s for s in ranked_scores if s.verdict in (
-        Verdict.STRONG_CANDIDATE, Verdict.POTENTIALLY_ATTRACTIVE,
+        Verdict.STRONG_CANDIDATE, Verdict.POTENTIALLY_ATTRACTIVE, Verdict.RESEARCH_FURTHER,
         Verdict.HIGH_QUALITY_BUT_EXPENSIVE, Verdict.WATCHLIST
     )]
-    # Map sectors to risk buckets
-    _DOGE_RISK_SECTORS = {
-        "AI / Data / Software", "Cloud / IT Services", "Consulting / Services"
-    }
-    _AEROSPACE_SECTORS = {"Aerospace", "Traditional Defense Prime"}
-    _HEALTHCARE_SECTORS = {"Military Healthcare"}
     bucket_names = defaultdict(list)
     for s in actionable:
-        sec = s.sector.value
-        if sec in _DOGE_RISK_SECTORS:
-            bucket_names["Federal IT / Consulting (DOGE risk)"].append(s.ticker)
-        elif sec in _AEROSPACE_SECTORS:
-            bucket_names["Aerospace / Defense Prime"].append(s.ticker)
-        elif sec in _HEALTHCARE_SECTORS:
-            bucket_names["Military Healthcare"].append(s.ticker)
+        cluster = risk_cluster(s) or ("Military Healthcare" if s.sector == Sector.MILITARY_HEALTHCARE else None)
+        if cluster:
+            bucket_names[cluster].append(s.ticker)
     concentration_notes = []
     for bucket, tickers in bucket_names.items():
         if len(tickers) >= 3:
@@ -1984,62 +2129,55 @@ def generate_report(
         lines.append("")
 
     # ── Signal tiers for capital deployment ────────────────────────────────────
-    # Organize actionable names by conviction level based on composite score,
-    # base MoS, and bear-case MoS. Not investment advice — organizes signals.
-    tier1 = []  # PA+ with positive bear MoS
-    tier2 = []  # PA+ with negative bear MoS (moderate tail risk)
-    tier3 = []  # Watchlist with positive base MoS
-    tier4 = []  # Watchlist/PA with overvaluation flag (wait for entry)
-    for s in ranked_scores:
-        is_pa_plus = s.verdict in (Verdict.STRONG_CANDIDATE, Verdict.POTENTIALLY_ATTRACTIVE, Verdict.RESEARCH_FURTHER)
-        is_watchlist = s.verdict == Verdict.WATCHLIST
-        b_mos = s.dcf.bear_mos if s.dcf else None
-        base_mos = s.dcf.margin_of_safety_base if s.dcf else None
-        is_overvalued = any("overvalued at" in f.lower() or "dcf:" in f.lower() for f in (s.red_flags or []))
-        # Only flag as "Wait for Entry" if quality is Watchlist+; Low Conviction/Ignore
-        # with high DCF multiples isn't a "wait for entry" — it's just a pass.
-        is_quality_enough = s.verdict not in (Verdict.LOW_CONVICTION, Verdict.IGNORE)
-        if is_overvalued and is_quality_enough:
-            tier4.append(s.ticker)
-        elif is_pa_plus and b_mos is not None and b_mos > 0:
-            tier1.append(s.ticker)
-        elif is_pa_plus:
-            tier2.append(s.ticker)
-        elif is_watchlist and base_mos is not None and base_mos > 5:
-            tier3.append(s.ticker)
+    # Organize actionable names by conviction level (see deployment_tier()).
+    # Not investment advice — organizes signals.
+    tier1 = [s.ticker for s in ranked_scores if s.deployment_tier == "tier1"]
+    tier2 = [s.ticker for s in ranked_scores if s.deployment_tier == "tier2"]
+    # Watchlist with a real base-case discount — quality is the gap, not price
+    tier3 = [s.ticker for s in ranked_scores
+             if s.verdict == Verdict.WATCHLIST and s.dcf and s.dcf.margin_of_safety_base is not None
+             and s.dcf.margin_of_safety_base > 5]
+    # Quality is there but the price isn't. Low Conviction/Ignore names that are
+    # expensive aren't "waiting for entry" — they're a pass.
+    tier4 = [s.ticker for s in ranked_scores
+             if s.deployment_tier == "wait"
+             or (s.verdict in (Verdict.WATCHLIST, Verdict.HIGH_QUALITY_BUT_EXPENSIVE) and _is_overvalued(s))
+             or s.verdict == Verdict.HIGH_QUALITY_BUT_EXPENSIVE]
 
     if tier1 or tier2 or tier3 or tier4:
         lines.append("**Signal tiers (based on composite score + DCF MoS):**")
         if tier1:
-            lines.append(f"- 🟢 **Highest Conviction** — positive bear-case MoS: {', '.join(tier1)}")
+            lines.append(f"- 🟢 **Highest Conviction** — PA+, bear-case MoS ≥ 0: {', '.join(tier1)}")
         if tier2:
-            lines.append(f"- 🟡 **Research Priority** — positive base MoS, tail risk in bear case: {', '.join(tier2)}")
+            lines.append(f"- 🟡 **Research Priority** — PA+, positive base MoS, tail risk in bear case: {', '.join(tier2)}")
         if tier3:
-            lines.append(f"- 🔵 **Monitor** — Watchlist quality with positive base MoS: {', '.join(tier3)}")
+            lines.append(f"- 🔵 **Monitor** — Watchlist quality with base MoS > 5%: {', '.join(tier3)}")
         if tier4:
-            lines.append(f"- ⏳ **Wait for Entry** — overvalued at current price: {', '.join(tier4)}")
+            lines.append(f"- ⏳ **Wait for Entry** — quality qualifies, price doesn't: {', '.join(dict.fromkeys(tier4))}")
         lines.append("")
 
-        # Watchlist buy triggers: show the price at which each overvalued/watchlist
-        # name would cross into PA+ territory (base MoS ≥ 0 → base IV = entry trigger).
-        watchlist_triggers = []
+        # Fair-value entry prices: the base-case IV is the price at which the base
+        # DCF shows a margin of safety ≥ 0. It is NOT a PA+ trigger — the composite
+        # score decides that (see 1c for price-to-upgrade estimates).
+        fair_value_rows = []
         for s in ranked_scores:
-            is_watchlist_q = s.verdict in (Verdict.WATCHLIST, Verdict.HIGH_QUALITY_BUT_EXPENSIVE)
-            is_overval = any("overvalued at" in f.lower() or "dcf:" in f.lower() for f in (s.red_flags or []))
-            if (is_watchlist_q or is_overval) and s.dcf and s.dcf.base_iv:
-                f_wt = (fundamentals_map or {}).get(s.ticker)
-                cur = f_wt.current_price if f_wt and f_wt.current_price else None
+            if s.verdict not in (Verdict.WATCHLIST, Verdict.HIGH_QUALITY_BUT_EXPENSIVE) and s.deployment_tier != "wait":
+                continue
+            if not (s.dcf and s.dcf.base_iv and s.dcf.base_iv > 0):
+                continue
+            f_wt = (fundamentals_map or {}).get(s.ticker)
+            cur = f_wt.current_price if f_wt and f_wt.current_price else None
+            if cur and cur > s.dcf.base_iv:
+                gap_str = f" — ${cur:.0f} now; needs to fall {(cur - s.dcf.base_iv) / cur * 100:.0f}%"
+            elif cur:
+                gap_str = f" — already {(s.dcf.base_iv - cur) / cur * 100:.0f}% below; the score, not the price, is the gap"
+            else:
                 gap_str = ""
-                if cur and cur > s.dcf.base_iv:
-                    gap_pct = (cur - s.dcf.base_iv) / cur * 100
-                    gap_str = f" — {gap_pct:.0f}% above trigger"
-                watchlist_triggers.append(
-                    f"**{s.ticker}**: buy below **${s.dcf.base_iv:.0f}** (base IV){gap_str}"
-                )
-        if watchlist_triggers:
-            lines.append("**Watchlist buy triggers** (price at which name enters PA+ territory):")
-            for wt in watchlist_triggers:
-                lines.append(f"- {wt}")
+            fair_value_rows.append(f"**{s.ticker}**: base IV **${s.dcf.base_iv:.0f}**{gap_str}")
+        if fair_value_rows:
+            lines.append("**Fair-value entry prices** (base-case DCF intrinsic value — below this the base case shows a margin of safety):")
+            for row in fair_value_rows:
+                lines.append(f"- {row}")
             lines.append("")
 
         lines += [
@@ -2049,41 +2187,23 @@ def generate_report(
         ]
 
     # ── Capital Deployment Guidance ───────────────────────────────────────────
-    # Convert signal tiers into a concrete position sizing table.
-    # Base: 6% per PA+ name, scaled by bear-MoS severity.
-    # Cluster caps prevent correlated exposure from exceeding concentration limits.
+    # Sizes come from apply_allocations(): 6% per Tier 1/Tier 2 name scaled by
+    # bear-MoS severity, halved near earnings, with cluster caps enforced.
     deployable_rows = []
     for s in ranked_scores:
+        if s.position_size_pct <= 0:
+            continue
         f_ds = (fundamentals_map or {}).get(s.ticker)
-        size_pct, rationale = _compute_position_size(s, f_ds)
-        if size_pct > 0:
-            b_mos = s.dcf.bear_mos if s.dcf else None
-            bear_iv = s.dcf.bear_iv if s.dcf else None
-            cur_price = f_ds.current_price if f_ds and f_ds.current_price else None
-            tier_label = (
-                "🟢 Highest Conviction" if (b_mos is not None and b_mos > 0)
-                else "🟡 Research Priority"
-            )
-            bmos_str = (f"🛡️ {b_mos:+.0f}%" if b_mos > 0 else f"{b_mos:+.0f}%") if b_mos is not None else "—"
-            # Entry target: bear IV is the price at which downside scenario breaks even.
-            # For Highest Conviction (positive bear MoS), bear IV > current price — already safe.
-            # For Research Priority, bear IV < current price — shows where bear case breaks even.
-            if bear_iv is not None and bear_iv > 0:
-                entry_str = f"${bear_iv:.0f} (bear IV)"
-            else:
-                entry_str = "—"
-            # Explicit action label: removes ambiguity about what to do right now.
-            if b_mos is not None and b_mos > 0:
-                action_str = "**BUY**"
-            elif b_mos is not None and b_mos >= -15:
-                action_str = "Start 75%"
-            elif b_mos is not None and b_mos >= -30:
-                action_str = "Start 50%"
-            elif b_mos is not None:
-                action_str = "Speculative 25%"
-            else:
-                action_str = "—"
-            deployable_rows.append((s.ticker, tier_label, bmos_str, entry_str, action_str, rationale, size_pct, cur_price))
+        b_mos = s.dcf.bear_mos if s.dcf else None
+        bear_iv = s.dcf.bear_iv if s.dcf else None
+        cur_price = f_ds.current_price if f_ds and f_ds.current_price else None
+        tier_label = "🟢 Highest Conviction" if s.deployment_tier == "tier1" else "🟡 Research Priority"
+        bmos_str = (f"🛡️ {b_mos:+.0f}%" if b_mos >= 0 else f"{b_mos:+.0f}%") if b_mos is not None else "—"
+        # Entry target: bear IV is the price at which the downside scenario breaks even.
+        entry_str = f"${bear_iv:.0f} (bear IV)" if bear_iv is not None and bear_iv > 0 else "—"
+        action_str = f"**{s.action}**" if s.action == "BUY" else s.action
+        deployable_rows.append((s.ticker, tier_label, bmos_str, entry_str, action_str,
+                                s.position_rationale, s.position_size_pct, cur_price))
 
     if deployable_rows:
         total_pct = sum(r[6] for r in deployable_rows)
@@ -2108,48 +2228,39 @@ def generate_report(
             if portfolio_size and portfolio_size > 0:
                 dollar_amt = portfolio_size * size_pct / 100.0
                 if cur_price and cur_price > 0:
-                    n_shares = int(dollar_amt / cur_price)
-                    shares_str = f"{n_shares:,}"
+                    shares_str = f"{int(dollar_amt / cur_price):,}"
                 else:
                     shares_str = "—"
                 row += f" ${dollar_amt:,.0f} | {shares_str} |"
             lines.append(row)
 
-        lines += [
-            "",
-            f"**Actionable weight: {total_pct:.1f}%** ({f'${portfolio_size * total_pct / 100:,.0f} of ${portfolio_size:,.0f}' if portfolio_size else ''})"
-            f"&nbsp;|&nbsp; **Hold cash: {cash_pct:.1f}%**"
-            + (f" (${portfolio_size * cash_pct / 100:,.0f})" if portfolio_size else ""),
-            "",
-        ]
+        weight_str = f"**Actionable weight: {total_pct:.1f}%**"
+        cash_str = f"**Hold cash: {cash_pct:.1f}%**"
+        if portfolio_size:
+            weight_str += f" (${portfolio_size * total_pct / 100:,.0f} of ${portfolio_size:,.0f})"
+            cash_str += f" (${portfolio_size * cash_pct / 100:,.0f})"
+        lines += ["", f"{weight_str}&nbsp;|&nbsp; {cash_str}", ""]
 
-        # Cluster cap reporting (size_pct is index 6 now — after action_str was added at index 4)
-        doge_pct  = sum(r[6] for r in deployable_rows if r[0] in _DOGE_CLUSTER)
-        aero_pct  = sum(r[6] for r in deployable_rows if r[0] in _AEROSPACE_CLUSTER)
-        doge_tickers = [r[0] for r in deployable_rows if r[0] in _DOGE_CLUSTER]
-        aero_tickers = [r[0] for r in deployable_rows if r[0] in _AEROSPACE_CLUSTER]
+        # Cluster cap reporting — caps are enforced in apply_allocations()
         cluster_lines = []
-        if doge_tickers:
-            flag = "⚠️ EXCEEDS CAP — scale back proportionally" if doge_pct > _DOGE_CAP_PCT else "✅"
-            comp_str = " + ".join(f"{t} {next(r[6] for r in deployable_rows if r[0]==t):.1f}%" for t in doge_tickers)
-            cluster_lines.append(
-                f"- Federal IT / DOGE risk (cap {_DOGE_CAP_PCT:.0f}%): "
-                f"{comp_str} = {doge_pct:.1f}% {flag}"
-            )
-        if aero_tickers:
-            flag = "⚠️ EXCEEDS CAP — scale back proportionally" if aero_pct > _AEROSPACE_CAP_PCT else "✅"
-            comp_str = " + ".join(f"{t} {next(r[6] for r in deployable_rows if r[0]==t):.1f}%" for t in aero_tickers)
-            cluster_lines.append(
-                f"- Aerospace / Defense Prime (cap {_AEROSPACE_CAP_PCT:.0f}%): "
-                f"{comp_str} = {aero_pct:.1f}% {flag}"
-            )
+        for name, c in RISK_CLUSTERS.items():
+            members = [s for s in ranked_scores if s.position_size_pct > 0 and risk_cluster(s) == name]
+            if not members:
+                continue
+            total_c = sum(s.position_size_pct for s in members)
+            scaled = any("cluster cap" in s.position_rationale for s in members)
+            comp_str = " + ".join(f"{s.ticker} {s.position_size_pct:.1f}%" for s in members)
+            flag = "⚠️ scaled down to the cap" if scaled else "✅"
+            cluster_lines.append(f"- {name} (cap {c['cap_pct']:.0f}%): {comp_str} = {total_c:.1f}% {flag}")
         if cluster_lines:
             lines.append("Cluster concentration caps:")
             lines += cluster_lines
             lines.append("")
 
         lines += [
-            "> Sizing: 6% max per PA+ name. Scaled by bear-MoS: >0% → full, ≥−15% → 75%, ≥−30% → 50%, <−30% → 25%.",
+            "> Sizing: 6% max per PA+ name trading below base IV. Scaled by bear-MoS: ≥0% → full, ≥−15% → 75%, "
+            "≥−30% → 50%, <−30% → 25%; halved within 21 days of earnings; correlated clusters capped.",
+            "> PA+ names at or above base-case intrinsic value get no allocation (⏳ Wait for Entry).",
             "> High cash weight is correct discipline when conviction names are scarce — avoid forcing capital into inferior positions.",
             "> This is a sizing framework, not investment advice. Verify 10-K before any capital deployment.",
             "",
@@ -2285,7 +2396,7 @@ def generate_report(
             bull  = f"${d.bull_iv:.0f}"  if d.bull_iv  is not None else "—"
             mos   = f"{d.margin_of_safety_base:+.0f}%" if d.margin_of_safety_base is not None else "—"
             bmos  = (f"🛡️ {d.bear_mos:+.0f}%" if d.bear_mos > 0 else f"{d.bear_mos:+.0f}%") if d.bear_mos is not None else "—"
-            impl  = f"{d.implied_growth_rate:.0f}%/yr" if d.implied_growth_rate is not None else "—"
+            impl  = _fmt_implied_growth(d)
             rate  = f"{d.discount_rate_base:.1f}%"
             verd  = d.verdict[:30] if d.verdict else "—"
         else:
@@ -2294,107 +2405,71 @@ def generate_report(
             f"| {s.ticker} | {price_str} | {bear} | {base} | {bull} | {bmos} | {mos} | {impl} | {rate} | {verd} |"
         )
 
-    # ── WACC sensitivity table for PA+ names ────────────────────────────────
-    # Approximation: dIV/IV ≈ -TV_pct / (WACC - terminal_g) per +1% WACC
-    # Terminal value = ~70% of total IV for a 10-yr DCF with 3% terminal growth.
+    # ── WACC / terminal-growth sensitivity for PA+ names ─────────────────────
+    # Exact re-runs of each company's own DCF (dcf.revalue), not a rule of thumb.
     pa_plus_dcf = [
         s for s in ranked_scores
-        if s.verdict in (Verdict.STRONG_CANDIDATE, Verdict.POTENTIALLY_ATTRACTIVE, Verdict.RESEARCH_FURTHER)
-        and s.dcf and s.dcf.base_iv is not None and s.dcf.base_iv > 0
+        if _is_pa_plus(s) and s.dcf and s.dcf.base_iv is not None and s.dcf.base_iv > 0
+        and getattr(s.dcf, "params", None)
     ]
     if pa_plus_dcf:
-        tg_est = 0.03
-        tv_pct = 0.70
-
-        def _wacc_adj_iv(base_iv, wacc_pct, delta_pp):
-            wacc = wacc_pct / 100.0
-            if wacc <= tg_est:
-                return base_iv
-            iv_drop = tv_pct / (wacc - tg_est) * (delta_pp / 100.0)
-            return base_iv * (1 - iv_drop)
-
         rows = []
         for s in pa_plus_dcf:
             d = s.dcf
             f_c = (fundamentals_map or {}).get(s.ticker)
             cur = f_c.current_price if f_c else None
-            if d.discount_rate_base and d.base_iv:
-                iv_05  = _wacc_adj_iv(d.base_iv, d.discount_rate_base, 0.5)
-                iv_10  = _wacc_adj_iv(d.base_iv, d.discount_rate_base, 1.0)
-                iv_15  = _wacc_adj_iv(d.base_iv, d.discount_rate_base, 1.5)
-                # Shield survives at +1pp? (bear IV at +1pp still > current price)
-                if d.bear_iv is not None and cur:
-                    bear_adj = _wacc_adj_iv(d.bear_iv, d.discount_rate_base, 1.0)
-                    shield_str = "✅" if bear_adj > cur else "❌"
-                else:
-                    shield_str = "—"
-                rows.append((s.ticker, d.discount_rate_base, d.base_iv, iv_05, iv_10, iv_15, shield_str))
+            iv_05 = _iv_at(s, wacc_delta=0.5)
+            iv_10 = _iv_at(s, wacc_delta=1.0)
+            iv_15 = _iv_at(s, wacc_delta=1.5)
+            bear_adj = _iv_at(s, "bear", wacc_delta=1.0)
+            if bear_adj is not None and cur:
+                shield_str = "✅" if bear_adj >= cur else "❌"
+            else:
+                shield_str = "—"
+            rows.append((s.ticker, d.discount_rate_base, d.base_iv, iv_05, iv_10, iv_15, shield_str))
 
-        if rows:
-            lines += [
-                "",
-                "**2c. WACC Sensitivity — PA+ Names**",
-                "",
-                "> A +1pp rise in the discount rate reduces intrinsic value by ~{:.0f}–{:.0f}% "
-                "(terminal value sensitivity). Does the bear-case shield survive a rate spike?".format(
-                    min(tv_pct / (r[1]/100 - tg_est) * 1 for r in rows if r[1]/100 > tg_est),
-                    max(tv_pct / (r[1]/100 - tg_est) * 1 for r in rows if r[1]/100 > tg_est),
-                ),
-                "",
-                "| Ticker | WACC | Base IV | +0.5pp | +1.0pp | +1.5pp | 🛡️ Survives +1pp? |",
-                "|--------|:----:|--------:|-------:|-------:|-------:|:-----------------:|",
-            ]
-            for ticker, wacc, base_iv, iv05, iv10, iv15, shield in rows:
-                lines.append(
-                    f"| {ticker} | {wacc:.1f}% | ${base_iv:.0f} | ${iv05:.0f} | ${iv10:.0f} | ${iv15:.0f} | {shield} |"
-                )
-            lines.append("")
-
-            # Terminal growth sensitivity — the other half of DCF sensitivity
-            # dIV/IV ≈ (TV_pct / (WACC - tg_base)) * (dtg / WACC - tg)
-            # Simplified: IV(tg) ≈ base_iv * (WACC - tg_base) / (WACC - tg_new)
-            lines += [
-                "**Terminal Growth Sensitivity — PA+ Names**",
-                "",
-                "> Terminal growth rate drives 60–80% of intrinsic value in a 10-yr DCF.",
-                "> Stress-test: how does base IV change if the long-run growth assumption is wrong?",
-                "> Default terminal rate: 2.5–3.5% (sector-adjusted). Sensitivity shows IV at ±0.5pp.",
-                "",
-                "| Ticker | Term Rate | Base IV | −0.5pp TG | −1.0pp TG | +0.5pp TG |",
-                "|--------|:---------:|--------:|----------:|----------:|----------:|",
-            ]
-            for s_tg in pa_plus_dcf:
-                d = s_tg.dcf
-                if not d.discount_rate_base or not d.base_iv:
-                    continue
-                wacc = d.discount_rate_base / 100.0
-                tg_base = 0.03  # default; in practice sector-specific but we use 3% for sensitivity
-                def _tg_adj_iv(base_iv, wacc_f, tg_b, dtg):
-                    new_tg = tg_b + dtg
-                    if wacc_f <= new_tg or wacc_f <= tg_b:
-                        return base_iv
-                    # Gordon growth terminal value adjustment: TV ∝ 1/(WACC - tg)
-                    tv_frac = tv_pct  # same 70% TV fraction
-                    non_tv = (1 - tv_frac)
-                    # Scale only the terminal value portion
-                    tv_base = base_iv * tv_frac
-                    tv_new  = tv_base * (wacc_f - tg_b) / (wacc_f - new_tg)
-                    return base_iv * non_tv + tv_new
-                iv_m05 = _tg_adj_iv(d.base_iv, wacc, tg_base, -0.005)
-                iv_m10 = _tg_adj_iv(d.base_iv, wacc, tg_base, -0.010)
-                iv_p05 = _tg_adj_iv(d.base_iv, wacc, tg_base, +0.005)
-                lines.append(
-                    f"| {s_tg.ticker} | {tg_base*100:.1f}% | ${d.base_iv:.0f} "
-                    f"| ${iv_m05:.0f} | ${iv_m10:.0f} | ${iv_p05:.0f} |"
-                )
-            lines.append("")
+        drops = [(1 - r[4] / r[2]) * 100 for r in rows if r[4] is not None and r[2]]
+        drop_range = f"~{min(drops):.0f}–{max(drops):.0f}%" if drops else "materially"
+        _fmt_iv = lambda v: f"${v:.0f}" if v is not None else "—"
+        lines += [
+            "",
+            "### 2c. Rate & Terminal-Growth Sensitivity — PA+ Names",
+            "",
+            f"> A +1pp rise in the discount rate cuts base-case intrinsic value by {drop_range} for these names "
+            "(each row re-runs that company's DCF). Does the bear-case shield survive a +1pp rate spike?",
+            "",
+            "| Ticker | WACC | Base IV | +0.5pp | +1.0pp | +1.5pp | 🛡️ Bear ≥ price at +1pp? |",
+            "|--------|:----:|--------:|-------:|-------:|-------:|:------------------------:|",
+        ]
+        for ticker, wacc, base_iv, iv05, iv10, iv15, shield in rows:
             lines.append(
-                "> **Reading:** If the long-run industry growth rate settles 1pp lower than assumed, "
-                "intrinsic value falls proportionally to how much WACC − TG compresses. "
-                "Names with WACC close to TG are most sensitive. Use reverse DCF "
-                "(Section 2b) to check what growth rate the current price already implies."
+                f"| {ticker} | {wacc:.1f}% | ${base_iv:.0f} | {_fmt_iv(iv05)} | {_fmt_iv(iv10)} | {_fmt_iv(iv15)} | {shield} |"
             )
-            lines.append("")
+        lines.append("")
+
+        lines += [
+            "**Terminal Growth Sensitivity — PA+ Names**",
+            "",
+            "> Terminal value is typically 60–80% of intrinsic value in a 10-yr DCF.",
+            "> Stress-test: how does base IV change if the long-run growth assumption is wrong?",
+            "",
+            "| Ticker | Term Rate | Base IV | −0.5pp TG | −1.0pp TG | +0.5pp TG |",
+            "|--------|:---------:|--------:|----------:|----------:|----------:|",
+        ]
+        for s_tg in pa_plus_dcf:
+            d = s_tg.dcf
+            tg = d.terminal_growth if d.terminal_growth is not None else d.params.get("terminal_growth")
+            lines.append(
+                f"| {s_tg.ticker} | {tg:.1f}% | ${d.base_iv:.0f} "
+                f"| {_fmt_iv(_iv_at(s_tg, tg_delta=-0.5))} | {_fmt_iv(_iv_at(s_tg, tg_delta=-1.0))} "
+                f"| {_fmt_iv(_iv_at(s_tg, tg_delta=0.5))} |"
+            )
+        lines.append("")
+        lines.append(
+            "> **Reading:** names whose discount rate sits close to their terminal growth rate are the most "
+            "sensitive. Use the reverse DCF (Section 2b) to check what growth the current price already implies."
+        )
+        lines.append("")
 
     lines += ["", "---", ""]
 
@@ -2532,24 +2607,31 @@ def generate_report(
     # ── 6. Government Funding Durability ──────────────────────────────────────
     import datetime as _dt_mod
     _today = _dt_mod.date.today()
-    _fy_start_month = 10  # DoD FY starts Oct 1
-    _fy_start = (
-        _dt_mod.date(_today.year, _fy_start_month, 1) if _today.month >= _fy_start_month
-        else _dt_mod.date(_today.year - 1, _fy_start_month, 1)
-    )
-    _days_elapsed = (_today - _fy_start).days or 1
-    _annualize = 365.0 / _days_elapsed  # scale YTD contracts to annual run rate
+    if lookback_days:
+        # Rolling --days window: annualize over that window, not the fiscal year.
+        _window_start = _today - _dt_mod.timedelta(days=lookback_days)
+        _window_label = f"last {lookback_days} days"
+    else:
+        _fy_start_month = 10  # DoD FY starts Oct 1
+        _window_start = (
+            _dt_mod.date(_today.year, _fy_start_month, 1) if _today.month >= _fy_start_month
+            else _dt_mod.date(_today.year - 1, _fy_start_month, 1)
+        )
+        _window_label = "fiscal year to date"
+    _days_elapsed = (_today - _window_start).days or 1
+    _annualize = 365.0 / _days_elapsed  # scale window contracts to an annual run rate
 
     lines += [
         "## 6. Government Funding Durability",
         "",
-        f"> **YTD contract velocity** ({_fy_start} → {_today}): new FY contract awards captured in "
-        "the 1,000-contract sample vs. historical DoD revenue run-rate. 📈 accelerating / "
-        "➡️ on-track (±15%) / 📉 below run-rate. **Note:** Large primes (GD, LMT, NOC) have "
-        "hundreds of contracts/yr — the 1,000-award sample captures only their largest awards, "
-        "understating their true activity. This metric is most reliable for specialist/mid-cap names.",
+        f"> **Contract velocity** ({_window_label}, {_window_start} → {_today}): contract awards in this "
+        f"run's {len(all_contracts):,}-award sample, annualized, vs. the historical DoD revenue run-rate. "
+        "📈 accelerating / ➡️ on-track (±15%) / 📉 below run-rate. **Note:** large primes (GD, LMT, NOC) "
+        "win hundreds of awards a year and the sample keeps only the largest, so their velocity is "
+        "understated. Most reliable for specialist/mid-cap names. Award amounts can span several years "
+        "of work, so treat a single large award as a signal to check, not a forecast.",
         "",
-        "| Ticker | DoD Rev% | Gov Rev% | Backlog/Rev | Moat | Sole Source | YTD Contracts | Velocity | DoD Stability |",
+        "| Ticker | DoD Rev% | Gov Rev% | Backlog/Rev | Moat | Sole Source | Window Awards | Velocity | DoD Stability |",
         "|--------|:--------:|:--------:|:-----------:|:----:|:-----------:|:-------------:|:--------:|:-------------:|",
     ]
     for s in ranked_scores:
@@ -2562,7 +2644,7 @@ def generate_report(
         gov_pct  = f"{f.government_revenue_pct:.0f}%" if f.government_revenue_pct is not None else "—"
         bl       = f"{f.backlog_to_revenue:.1f}x"     if f.backlog_to_revenue else "—"
 
-        # YTD contract velocity — contract_value is already in millions
+        # Contract velocity over the fetch window — contract_value is already in millions
         ytd_total_m = sum(
             getattr(c, "contract_value", 0) or 0 for c in s.recent_contracts
         )
@@ -2656,7 +2738,7 @@ def generate_report(
             # Build thesis components
             parts = []
             if base_iv and base_mos is not None:
-                parts.append(f"${cur:.0f} → base IV ${base_iv:.0f} ({base_mos:+.0f}% upside)")
+                parts.append(f"${cur:.0f} → base IV ${base_iv:.0f} ({base_mos:+.0f}% {'upside' if base_mos >= 0 else 'downside'})")
             if moat_str and dod_pct is not None:
                 bl_str = f", {bl:.1f}× backlog" if bl else ""
                 parts.append(f"{moat_str}, {dod_pct:.0f}% DoD revenue{bl_str}")
@@ -2812,19 +2894,28 @@ def generate_report(
                 "| Scenario | Rev Growth Yr1–5 | IV/Share | MoS vs Price |",
                 "|----------|:----------------:|:--------:|:------------:|",
             ]
+            cur_dd = f_ctx.current_price if f_ctx and f_ctx.current_price else None
+            stress = getattr(d, "stress_iv", None)
+            stress_mos = ((stress - cur_dd) / cur_dd * 100) if stress is not None and stress >= 0 and cur_dd else None
             for label, g, iv, mos in [
                 ("🐻 Bear", d.bear_growth, d.bear_iv, d.bear_mos),
                 ("📊 Base", d.base_growth, d.base_iv, d.margin_of_safety_base),
                 ("🐂 Bull", d.bull_growth, d.bull_iv, d.bull_mos),
+                ("🧯 Stress (bear + margin −25%)", d.bear_growth, stress, stress_mos),
             ]:
                 g_str  = f"{g:.0f}%/yr" if g  is not None else "—"
                 iv_str = f"${iv:.2f}"   if iv is not None else "—"
                 mos_str= f"{mos:+.1f}%" if mos is not None else "—"
                 lines.append(f"| {label} | {g_str} | {iv_str} | {mos_str} |")
             lines.append("")
+            lines.append(
+                "*Scenarios vary revenue growth at the normalized FCF margin; the stress row also "
+                "compresses that margin by 25% — what happens if growth AND margins disappoint.*"
+            )
+            lines.append("")
             if d.implied_growth_rate is not None:
                 lines.append(
-                    f"*Reverse DCF: current price implies **{d.implied_growth_rate:.1f}%/yr** growth "
+                    f"*Reverse DCF: current price implies **{_fmt_implied_growth(d, 1)}** growth "
                     f"for 10 years at {d.discount_rate_base:.1f}% discount rate.*"
                 )
                 lines.append("")
@@ -2950,7 +3041,7 @@ def generate_report(
                         f"actual YoY revenue growth is {actual_growth:+.1f}%. "
                         f"The stock prices in near-stagnation — if the business merely sustains "
                         f"at {base_g:.0f}%/yr (base case), intrinsic value is "
-                        f"${d.base_iv:.0f}/share (+{d.margin_of_safety_base:.0f}% MoS)."
+                        f"${d.base_iv:.0f}/share ({d.margin_of_safety_base:+.0f}% MoS)."
                     )
                 elif implied < base_g - 2:
                     key_sigs.append(
@@ -2960,8 +3051,9 @@ def generate_report(
             if d.bear_mos is not None:
                 if d.bear_mos > 0:
                     key_sigs.append(
-                        f"🛡️ **Bear-case downside protection confirmed**: even in the downside scenario "
-                        f"({d.bear_growth:.0f}%/yr growth), intrinsic value exceeds the current price "
+                        f"🛡️ **Bear-case downside protection confirmed**: even in the downside scenario"
+                        + (f" ({d.bear_growth:.0f}%/yr growth)" if d.bear_growth is not None else "")
+                        + ", intrinsic value exceeds the current price "
                         f"by {d.bear_mos:.0f}%. This is the strongest class of entry signal."
                     )
                 elif d.bear_mos > -20:
@@ -2990,11 +3082,15 @@ def generate_report(
                         "past 6 months — management reducing exposure; warrants scrutiny."
                     )
 
-            f_ksd = (fundamentals_map or {}).get(s.ticker)
-            sz, sz_logic = _compute_position_size(s, f_ksd)
-            if sz > 0:
+            if s.position_size_pct > 0:
                 key_sigs.append(
-                    f"Recommended weight: **{sz:.1f}%** of portfolio — {sz_logic}."
+                    f"Recommended weight: **{s.position_size_pct:.1f}%** of portfolio — {s.position_rationale}."
+                )
+            elif s.deployment_tier == "wait":
+                key_sigs.append(
+                    "⏳ **No allocation** — the price is at or above base-case intrinsic value. "
+                    f"Fair-value entry: ${s.dcf.base_iv:.0f} (base IV)." if s.dcf.base_iv
+                    else "⏳ **No allocation** — the price is at or above base-case intrinsic value."
                 )
             if key_sigs:
                 lines += ["#### Key Signals", ""]
@@ -3004,8 +3100,7 @@ def generate_report(
 
             # Pre-deployment conviction checklist — only for PA+ names
             f_chk = (fundamentals_map or {}).get(s.ticker)
-            sz_chk, _ = _compute_position_size(s, f_chk)
-            lines += _conviction_checklist(s, f_chk, sz_chk, macro=macro_context)
+            lines += _conviction_checklist(s, f_chk, s.position_size_pct, macro=macro_context)
 
             # What would change my mind — thesis-break scenario analysis
             lines += _what_would_change(s, f_chk, macro=macro_context)
@@ -3134,14 +3229,19 @@ def generate_report(
         f"> **{len(private_contracts)} contracts totaling {unmatched_str} could not be matched to a public ticker.**",
         "> Review below — some may be resolvable by adding entries to `data/ticker_map.yaml`.",
         "",
+    ]
+    private_sorted = sorted(private_contracts, key=lambda c: c.contract_value or 0, reverse=True)
+    lines += _open_collapsible(len(private_sorted), "unmatched awards")
+    lines += [
         "| Awardee | Parent (if known) | Value | Sector |",
         "|---------|-------------------|------:|--------|",
     ]
-    for c in private_contracts:
+    for c in private_sorted:
         parent = c.parent_company or "—"
         lines.append(
             f"| {c.awardee_name[:40]} | {parent[:30]} | {_fmt_millions(c.contract_value)} | {c.sector.value} |"
         )
+    lines += _close_collapsible(len(private_sorted))
     lines += ["", "---", ""]
 
     # ── 9. Contract Awards ────────────────────────────────────────────────────
@@ -3150,6 +3250,9 @@ def generate_report(
         "",
         "All contracts analyzed, sorted by value.",
         "",
+    ]
+    lines += _open_collapsible(len(all_contracts), "contract awards")
+    lines += [
         "| Awardee | Ticker | Value | Type | Branch | Sector |",
         "|---------|--------|------:|------|--------|--------|",
     ]
@@ -3159,11 +3262,12 @@ def generate_report(
             f"| {c.awardee_name[:35]} | {ticker_str} | {_fmt_millions(c.contract_value)} "
             f"| {c.contract_type.value} | {(c.branch or c.agency or '')[:25]} | {c.sector.value} |"
         )
+    lines += _close_collapsible(len(all_contracts))
     lines += ["", "---", ""]
 
     # ── 10. Sector Peer Comparison ────────────────────────────────────────────
     lines += [
-        "## 10. Sector Peer Comparison",
+        "## 10. Sector Valuation vs. Peer Median",
         "",
         "> Premium/discount vs. the median of peers in the same sector appearing in this analysis.",
         "> Only sectors with ≥2 companies are shown.",
@@ -3236,6 +3340,8 @@ def generate_report(
             "**Fundamentals:** Offline mock mode — all figures are static estimates.",
             "Run `python main.py` (without `--no-live`) to fetch real-time data from yfinance.",
         ]
+
+    lines += ["## 11. Data Quality & Limitations", ""]
 
     # ── Per-company data completeness breakdown ───────────────────────────────
     # Helps users prioritize which entries to improve in mock_fundamentals.json.
@@ -3336,7 +3442,7 @@ def generate_report(
             lines.append("")
 
     lines += [
-        "## 11. Data Quality & Limitations",
+        "### Known Limitations",
         "",
         "| Issue | Detail |",
         "|-------|--------|",
@@ -3395,10 +3501,67 @@ def generate_report(
         f"*DoD Contract Intelligence Agent v1.0 | {run_date}*",
     ]
 
-    return "\n".join(lines)
+    return "\n".join(_insert_toc(lines))
+
+
+_COLLAPSE_ROWS = 25  # tables longer than this render inside a collapsible <details> block
+
+
+def _open_collapsible(n_rows: int, what: str) -> List[str]:
+    if n_rows <= _COLLAPSE_ROWS:
+        return []
+    # The blank line after <summary> is required for markdown tables to render inside.
+    return [f"<details><summary>Show all {n_rows} {what}</summary>", ""]
+
+
+def _close_collapsible(n_rows: int) -> List[str]:
+    return ["", "</details>"] if n_rows > _COLLAPSE_ROWS else []
+
+
+def _slug(heading: str, seen: Dict[str, int]) -> str:
+    """GitHub/VS Code-style heading anchor (github-slugger rules, incl. -1/-2 dedup)."""
+    import re
+    slug = re.sub(r"[^\w\- ]", "", heading.strip().lower()).replace(" ", "-")
+    n = seen.get(slug, 0)
+    seen[slug] = n + 1
+    return slug if n == 0 else f"{slug}-{n}"
+
+
+def _insert_toc(lines: List[str]) -> List[str]:
+    """
+    Insert a linked table of contents (all `##` sections, plus a jump list of the
+    company deep dives) just above the first section of the report.
+    """
+    seen: Dict[str, int] = {}
+    sections, deep_dives = [], []
+    in_deep_dives = False
+    for line in lines:
+        if line.startswith("## "):
+            title = line[3:]
+            sections.append((title, _slug(title, seen)))
+            in_deep_dives = title.startswith("7. Company Deep Dives")
+        elif line.startswith("### ") or line.startswith("#### ") or line.startswith("# "):
+            title = line.lstrip("#").strip()
+            anchor = _slug(title, seen)
+            if in_deep_dives and line.startswith("### "):
+                ticker = title.split(" — ", 1)[0].split(" ")[-1]
+                deep_dives.append((ticker, anchor))
+    if not sections:
+        return lines
+
+    toc = ["## Contents", ""]
+    for title, anchor in sections:
+        toc.append(f"- [{title}](#{anchor})")
+        if title.startswith("7. Company Deep Dives") and deep_dives:
+            toc.append("  - " + " · ".join(f"[{t}](#{a})" for t, a in deep_dives))
+    toc += ["", "---", ""]
+
+    first = next(i for i, l in enumerate(lines) if l.startswith("## "))
+    return lines[:first] + toc + lines[first:]
 
 
 def save_report(content: str, path: str) -> None:
+    from pathlib import Path
+    Path(path).parent.mkdir(parents=True, exist_ok=True)
     with open(path, "w") as f:
         f.write(content)
-    print(f"Report saved → {path}")

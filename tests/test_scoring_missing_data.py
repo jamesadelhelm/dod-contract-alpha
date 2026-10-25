@@ -1,0 +1,101 @@
+"""
+Scoring accuracy fixes:
+  * Missing leverage data no longer scores as "no debt" (BA, with negative EBITDA
+    and large net debt, used to earn the full 30/30 Debt/EBITDA points).
+  * Contract duration parses the year instead of substring-matching "203".
+  * Documented red flags (customer concentration, negative interest coverage,
+    current ratio < 1, IDIQ funding, high leverage) actually reach Red Flags.
+  * Curated overlay fields the README promises for live runs are applied.
+"""
+from src.fundamentals import _overlay
+from src.models import CompanyFundamentals, Contract, Sector
+from src.scoring import (
+    _completion_year, score_balance_sheet, score_company, score_dod_stability, score_management,
+)
+
+
+def _f(**kw):
+    return CompanyFundamentals(ticker="TEST", **kw)
+
+
+class TestLeverageMissingData:
+    def test_undefined_debt_ebitda_with_net_debt_is_penalized(self):
+        score, explanation, flags = score_balance_sheet(_f(debt_ebitda=None, net_debt_millions=40_000.0,
+                                                           annual_revenue_millions=70_000.0))
+        assert "(+3)" in explanation
+        assert any("Debt/EBITDA undefined" in fl for fl in flags)
+
+    def test_net_cash_with_no_debt_ebitda_gets_full_marks(self):
+        _, explanation, _ = score_balance_sheet(_f(debt_ebitda=None, net_debt_millions=-500.0,
+                                                   annual_revenue_millions=2_000.0))
+        assert "No net debt" in explanation and "(+30)" in explanation
+
+    def test_fully_missing_leverage_is_neutral_not_best(self):
+        missing, _, _ = score_balance_sheet(_f())
+        clean, _, _ = score_balance_sheet(_f(debt_ebitda=0.2, net_debt_millions=-100.0,
+                                             annual_revenue_millions=1_000.0))
+        assert missing < clean
+
+    def test_management_debt_discipline_missing_is_neutral(self):
+        _, explanation, _ = score_management(_f())
+        assert "Debt discipline N/A (+5" in explanation
+
+    def test_management_uses_whichever_ratio_is_known(self):
+        _, explanation, _ = score_management(_f(debt_equity=0.3))
+        assert "Debt discipline (+10)" in explanation
+
+
+class TestCompletionYear:
+    def test_parses_common_formats(self):
+        assert _completion_year("2035-12-31") == 2035
+        assert _completion_year("December 2041") == 2041
+        assert _completion_year(None) is None
+        assert _completion_year("N/A") is None
+
+    def test_2040s_count_as_long_duration(self):
+        c = Contract(awardee_name="X", contract_value=100.0, completion_date="2042-09-30")
+        _, explanation, _ = score_dod_stability(_f(dod_revenue_pct=80.0), [c], Sector.SHIPBUILDING)
+        assert "Long-duration contract visibility (+15)" in explanation
+
+
+class TestRedFlagsSurface:
+    def _contracts(self, n=3, branch="NAVY", **kw):
+        return [Contract(awardee_name="Test", ticker="TEST", contract_value=50.0, branch=branch, **kw)
+                for _ in range(n)]
+
+    def test_single_customer_concentration_reaches_red_flags(self):
+        s = score_company("TEST", "Test", self._contracts(), f=_f(dod_revenue_pct=80.0),
+                          sector=Sector.SHIPBUILDING)
+        assert any("Single-customer concentration" in fl for fl in s.red_flags)
+
+    def test_negative_interest_coverage_reaches_red_flags(self):
+        s = score_company("TEST", "Test", self._contracts(1), f=_f(interest_coverage=-2.0),
+                          sector=Sector.AEROSPACE)
+        assert any("Interest coverage negative" in fl for fl in s.red_flags)
+
+    def test_low_current_ratio_reaches_red_flags(self):
+        s = score_company("TEST", "Test", self._contracts(1), f=_f(current_ratio=0.8),
+                          sector=Sector.AEROSPACE)
+        assert any("Current ratio below 1.0" in fl for fl in s.red_flags)
+
+    def test_idiq_underfunding_reaches_red_flags(self):
+        c = [Contract(awardee_name="Test", ticker="TEST", contract_value=500.0, funded_amount=20.0, is_idiq=True)]
+        s = score_company("TEST", "Test", c, f=_f(), sector=Sector.AEROSPACE)
+        assert any("IDIQ contract" in fl for fl in s.red_flags)
+
+
+class TestOverlayFields:
+    def test_growth_anchors_fill_when_yfinance_missing(self):
+        f = _f(revenue_cagr_3yr=None, revenue_growth_forward=None)
+        _overlay(f, {"revenue_cagr_3yr": 6.5, "revenue_growth_forward": 4.0})
+        assert f.revenue_cagr_3yr == 6.5 and f.revenue_growth_forward == 4.0
+
+    def test_live_growth_anchor_wins_when_present(self):
+        f = _f(revenue_cagr_3yr=8.0)
+        _overlay(f, {"revenue_cagr_3yr": 6.5})
+        assert f.revenue_cagr_3yr == 8.0
+
+    def test_curated_share_change_overrides_yfinance(self):
+        f = _f(shares_chg_1yr_pct=12.0)  # e.g. inflated by acquisition share issuance
+        _overlay(f, {"shares_chg_1yr_pct": -2.5})
+        assert f.shares_chg_1yr_pct == -2.5

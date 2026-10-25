@@ -1,0 +1,87 @@
+"""
+Report navigation and structure: table of contents, heading order, and
+collapsible long tables. Runs the real mock pipeline end to end.
+"""
+import re
+import subprocess
+import sys
+from pathlib import Path
+
+import pytest
+
+from src.report import _insert_toc, _slug
+
+REPO_ROOT = Path(__file__).resolve().parent.parent
+
+
+@pytest.fixture(scope="module")
+def report(tmp_path_factory):
+    out = tmp_path_factory.mktemp("report") / "r.md"
+    result = subprocess.run(
+        [sys.executable, "main.py", "--source", "mock", "--no-live", "--output", str(out)],
+        cwd=REPO_ROOT, capture_output=True, text=True, timeout=60,
+    )
+    assert result.returncode == 0, result.stderr
+    return out.read_text()
+
+
+def _all_anchors(markdown: str) -> set:
+    seen, anchors = {}, set()
+    for line in markdown.splitlines():
+        m = re.match(r"^(#{1,6}) (.*)$", line)
+        if m:
+            anchors.add(_slug(m.group(2), seen))
+    return anchors
+
+
+class TestTableOfContents:
+    def test_contents_section_present_near_top(self, report):
+        assert report.index("## Contents") < report.index("## Executive Summary")
+
+    def test_every_toc_link_resolves_to_a_heading(self, report):
+        toc = report.split("## Contents", 1)[1].split("\n---", 1)[0]
+        links = re.findall(r"\]\(#([^)]+)\)", toc)
+        assert len(links) > 10
+        anchors = _all_anchors(report)
+        missing = [l for l in links if l not in anchors]
+        assert not missing, f"TOC links with no matching heading: {missing}"
+
+    def test_deep_dive_jump_list(self, report):
+        toc = report.split("## Contents", 1)[1].split("\n---", 1)[0]
+        assert "[HII](#" in toc and "[GD](#" in toc
+
+    def test_slug_matches_github_rules(self):
+        seen = {}
+        assert _slug("1. Action Summary", seen) == "1-action-summary"
+        assert _slug("🟡 HII — Huntington Ingalls Industries", seen) == "-hii--huntington-ingalls-industries"
+        assert _slug("Score Breakdown", seen) == "score-breakdown"
+        assert _slug("Score Breakdown", seen) == "score-breakdown-1"
+
+    def test_no_sections_is_noop(self):
+        assert _insert_toc(["just text"]) == ["just text"]
+
+
+class TestSectionOrder:
+    def test_section_11_header_precedes_its_tables(self, report):
+        assert report.index("## 11. Data Quality") < report.index("### Data Completeness by Company")
+
+    def test_numbered_sections_in_order(self, report):
+        positions = [report.index(f"## {n}. ") for n in range(1, 12)]
+        assert positions == sorted(positions)
+
+    def test_peer_sections_have_distinct_titles(self, report):
+        # 1d keeps "Sector Peer Comparison"; Section 10 is the peer-median view
+        assert report.count("Sector Peer Comparison") == 1
+        assert "## 10. Sector Valuation vs. Peer Median" in report
+
+
+class TestCollapsibleTables:
+    def test_short_tables_are_not_collapsed(self, report):
+        # 21 mock contracts < 25-row threshold
+        assert "<details>" not in report.split("## 9. Contract Awards", 1)[1].split("## 10.", 1)[0]
+
+    def test_long_tables_collapse(self):
+        from src.report import _close_collapsible, _open_collapsible
+        assert _open_collapsible(1000, "contract awards")[0].startswith("<details><summary>Show all 1000")
+        assert _close_collapsible(1000)[-1] == "</details>"
+        assert _open_collapsible(5, "x") == [] and _close_collapsible(5) == []

@@ -15,7 +15,7 @@ Scoring is fully deterministic and transparent.
 
 from __future__ import annotations
 from typing import List, Tuple, Optional
-from src.dcf import run_dcf as _run_dcf
+from src.dcf import run_dcf as _run_dcf, stress_iv as _stress_iv
 from src.models import (
     Contract, CompanyFundamentals, ComponentScore, CompanyScore,
     ContractType, Sector, Verdict, SpecialistProfile, SpecialistTierStatus
@@ -44,6 +44,16 @@ _COMPLETENESS_FIELDS = [
 def _compute_data_completeness(f) -> float:
     populated = sum(1 for field in _COMPLETENESS_FIELDS if getattr(f, field, None) is not None)
     return round(populated / len(_COMPLETENESS_FIELDS) * 100)
+
+
+def _completion_year(date) -> Optional[int]:
+    """Four-digit year from a completion date string ('2035-12-31', 'December 2035', …)."""
+    import re
+    m = re.search(r"\b(19|20)\d{2}\b", str(date or ""))
+    return int(m.group(0)) if m else None
+
+
+_LONG_DURATION_YEAR = 2030  # performance running into the 2030s+ = multi-year visibility
 
 
 def _score_bracket(value: float, brackets: list) -> float:
@@ -444,7 +454,8 @@ def score_dod_stability(
     points += ss_pts
 
     # Multi-year / long-duration contracts — 15 pts
-    long_contracts = [c for c in contracts if c.completion_date and "203" in str(c.completion_date)]
+    long_contracts = [c for c in contracts
+                      if (_completion_year(c.completion_date) or 0) >= _LONG_DURATION_YEAR]
     if long_contracts:
         points += 15
         details.append(f"Long-duration contract visibility (+15)")
@@ -626,19 +637,31 @@ def score_management(f: CompanyFundamentals) -> Tuple[float, str, List[str]]:
             details.append(f"Net insider selling {net_buy_pct:.0f}% of held shares 6m (+0)")
 
     # Debt discipline — 10 pts
-    de = _safe(f.debt_equity)
-    debt_ebitda = _safe(f.debt_ebitda)
-    if de <= 0.5 or debt_ebitda <= 1.5:
-        d_pts = 10
-    elif de <= 1.0 or debt_ebitda <= 2.5:
-        d_pts = 7
-    elif de <= 2.0 or debt_ebitda <= 3.5:
-        d_pts = 4
+    # Only known metrics count: a missing ratio used to read as 0.0 and earn full marks.
+    de = f.debt_equity
+    debt_ebitda = f.debt_ebitda
+
+    def _under(limit_de, limit_ebitda):
+        return ((de is not None and de <= limit_de)
+                or (debt_ebitda is not None and debt_ebitda <= limit_ebitda))
+
+    if de is None and debt_ebitda is None:
+        d_pts = 5
+        details.append("Debt discipline N/A (+5, neutral)")
     else:
-        d_pts = 1
-        flags.append(f"High leverage (D/E {de:.1f}x, Debt/EBITDA {debt_ebitda:.1f}x)")
+        if _under(0.5, 1.5):
+            d_pts = 10
+        elif _under(1.0, 2.5):
+            d_pts = 7
+        elif _under(2.0, 3.5):
+            d_pts = 4
+        else:
+            d_pts = 1
+            de_s = f"{de:.1f}x" if de is not None else "n/a"
+            ebitda_s = f"{debt_ebitda:.1f}x" if debt_ebitda is not None else "n/a"
+            flags.append(f"High leverage (D/E {de_s}, Debt/EBITDA {ebitda_s})")
+        details.append(f"Debt discipline (+{d_pts:.0f})")
     points += d_pts
-    details.append(f"Debt discipline (+{d_pts:.0f})")
 
     score = _clamp(points)
     explanation = (
@@ -723,6 +746,9 @@ def score_contract_catalyst(
     elif best.contract_type == ContractType.OPTION_EXERCISE:
         ct_pts = 10
         details.append("Option exercise — incumbent validated (+10)")
+    elif best.contract_type in (ContractType.DELIVERY_ORDER, ContractType.TASK_ORDER):
+        ct_pts = 9
+        details.append(f"{best.contract_type.value} — funded order on an existing vehicle (+9)")
     elif best.contract_type == ContractType.MODIFICATION:
         ct_pts = 7
         details.append("Contract modification (+7)")
@@ -748,12 +774,13 @@ def score_contract_catalyst(
     details.append(f"Contract/Mkt Cap {val_to_mc:.2f}% (+{mc_pts:.0f})")
 
     # Long-duration / multi-year signal — 15 pts
-    if best.completion_date and any(yr in str(best.completion_date) for yr in ["203", "204"]):
+    end_year = _completion_year(best.completion_date)
+    if end_year is not None and end_year >= _LONG_DURATION_YEAR:
         dur_pts = 15
-        details.append("Long-duration (2030+) contract (+15)")
-    elif best.completion_date and "202" in str(best.completion_date):
+        details.append(f"Long-duration ({end_year}) contract (+15)")
+    elif end_year is not None:
         dur_pts = 6
-        details.append("Near-term contract (+6)")
+        details.append(f"Near-term contract (ends {end_year}) (+6)")
     else:
         dur_pts = 4
         details.append("Duration unknown (+4)")
@@ -807,22 +834,40 @@ def score_balance_sheet(f: CompanyFundamentals) -> Tuple[float, str, List[str]]:
         details.append("Current ratio N/A (+0)")
 
     # Net debt / EBITDA — 30 pts
+    # Missing Debt/EBITDA must not score as "no debt": yfinance leaves it empty both
+    # when data is missing and when EBITDA ≤ 0 (e.g. a loss-making, heavily indebted
+    # company), which previously earned the full 30 pts.
     de = _safe(f.debt_ebitda)
-    if de <= 0.5:
+    net_debt_known = f.net_debt_millions
+    if f.debt_ebitda is not None:
+        if de <= 0.5:
+            dd_pts = 30
+        elif de <= 1.5:
+            dd_pts = 24
+        elif de <= 2.5:
+            dd_pts = 16
+        elif de <= 3.5:
+            dd_pts = 8
+        elif de <= 5.0:
+            dd_pts = 3
+        else:
+            dd_pts = 0
+            flags.append(f"Debt/EBITDA of {de:.1f}x is very high")
+        details.append(f"Debt/EBITDA {de:.1f}x (+{dd_pts:.0f})")
+    elif net_debt_known is not None and net_debt_known <= 0:
         dd_pts = 30
-    elif de <= 1.5:
-        dd_pts = 24
-    elif de <= 2.5:
-        dd_pts = 16
-    elif de <= 3.5:
-        dd_pts = 8
-    elif de <= 5.0:
+        details.append("No net debt — Debt/EBITDA not meaningful (+30)")
+    elif net_debt_known is not None:
         dd_pts = 3
+        details.append(f"Debt/EBITDA undefined with ${net_debt_known:.0f}M net debt (+3)")
+        flags.append(
+            f"Debt/EBITDA undefined (EBITDA ≤ 0 or unavailable) while carrying "
+            f"${net_debt_known:.0f}M net debt — leverage cannot be serviced from operating earnings"
+        )
     else:
-        dd_pts = 0
-        flags.append(f"Debt/EBITDA of {de:.1f}x is very high")
+        dd_pts = 12
+        details.append("Debt/EBITDA N/A (+12, neutral)")
     points += dd_pts
-    details.append(f"Debt/EBITDA {de:.1f}x (+{dd_pts:.0f})")
 
     # Interest coverage — 25 pts
     ic = f.interest_coverage
@@ -863,7 +908,10 @@ def score_balance_sheet(f: CompanyFundamentals) -> Tuple[float, str, List[str]]:
     rev = _safe(f.annual_revenue_millions, 1)
     nd_ratio = net_debt / rev if rev > 0 else 0
 
-    if nd_ratio < -0.05:  # net cash
+    if f.net_debt_millions is None:
+        nd_pts = 8
+        details.append("Net debt N/A (+8, neutral)")
+    elif nd_ratio < -0.05:  # net cash
         nd_pts = 20
         details.append(f"Net cash position (${abs(net_debt):.0f}M) (+20)")
     elif nd_ratio < 0.10:
@@ -1089,6 +1137,20 @@ def _validate_fundamentals(f: CompanyFundamentals) -> List[str]:
 
 # ── Top-level: score a company ────────────────────────────────────────────────
 
+# Component flags are informational notes; these keywords promote a flag to the
+# report's Red Flags section. Every red flag documented in the README must match one.
+_RED_FLAG_KEYWORDS = [
+    "score capped", "capped at", "dangerous", "dilution", "negative fcf",
+    "negative roe", "contracting", "consensus", "short interest",
+    "destroying", "binary catalyst", "distressed", "dcf:", "overvalued at",
+    "bear case", "data check", "doge/efficiency", "program concentration",
+    "dividend payout", "dividend yield",
+    # Previously documented but never surfaced:
+    "single-customer concentration", "current ratio below", "interest coverage negative",
+    "debt/ebitda of", "debt/ebitda undefined", "idiq contract", "high net debt",
+]
+
+
 def _is_low_confidence(contracts, ticker: str, threshold: float) -> bool:
     """Flag low ticker confidence only when >25% of total contract value comes
     from low-confidence matches. A single low-confidence contract among dozens
@@ -1312,8 +1374,13 @@ def score_company(
             base_growth=dcf_full.base.revenue_growth_yr1_5 if dcf_full.base else None,
             bull_growth=dcf_full.bull.revenue_growth_yr1_5 if dcf_full.bull else None,
             current_price=dcf_full.current_price,
+            terminal_growth=dcf_full.base.terminal_growth if dcf_full.base else None,
+            stress_iv=_stress_iv(dcf_full.params),
+            implied_growth_bound=dcf_full.implied_growth_bound,
+            params=dcf_full.params,
         )
     except Exception as e:
+        print(f"  ⚠️  DCF failed for {ticker}: {e}")
         dcf = None
 
     # ── Post-DCF overvaluation flag ───────────────────────────────────────────
@@ -1345,22 +1412,20 @@ def score_company(
     if dcf is not None and dcf.bear_mos is not None:
         if (verdict in (Verdict.POTENTIALLY_ATTRACTIVE, Verdict.STRONG_CANDIDATE, Verdict.RESEARCH_FURTHER)
                 and dcf.bear_mos < -30):
-            all_flags.append(
-                f"DCF bear case: {dcf.bear_mos:.0f}% downside if thesis is wrong. "
-                "Positive base-case MoS assumes growth holds — size position to survive the bear scenario."
+            base = dcf.margin_of_safety_base
+            context = (
+                "The positive base-case MoS assumes growth holds — size the position to survive the bear scenario."
+                if base is not None and base > 0 else
+                "The base case shows no margin of safety either — the price already assumes the thesis plays out."
             )
+            all_flags.append(f"DCF bear case: {dcf.bear_mos:.0f}% downside if the thesis is wrong. {context}")
 
     # Narrative
     why_matters, why_not, risks, verify = _generate_narrative(ticker, f, contracts, sector, bq_raw, gv_raw, ds_raw)
 
     data_completeness = _compute_data_completeness(f)
 
-    red_flags_list = [flag for flag in all_flags if any(kw in flag.lower() for kw in
-        ["score capped", "capped at", "dangerous", "dilution", "negative fcf",
-         "negative roe", "contracting", "consensus", "short interest",
-         "destroying", "binary catalyst", "distressed", "dcf:", "overvalued at",
-         "bear case", "data check", "doge/efficiency", "program concentration",
-         "dividend payout", "dividend yield"])]
+    red_flags_list = [flag for flag in all_flags if any(kw in flag.lower() for kw in _RED_FLAG_KEYWORDS)]
 
     return CompanyScore(
         ticker=ticker,
@@ -1406,6 +1471,12 @@ def score_company(
     )
 
 
+def _sentences(parts: List[str]) -> str:
+    """Join clauses into sentences, capitalizing only each first letter.
+    (str.capitalize() would lowercase the rest — "DoD" → "dod", "(Shipbuilding)" → "(shipbuilding)".)"""
+    return " ".join(p[0].upper() + p[1:] + ("" if p.endswith(".") else ".") for p in parts if p)
+
+
 def _generate_narrative(
     ticker: str,
     f: CompanyFundamentals,
@@ -1430,9 +1501,7 @@ def _generate_narrative(
         matters_parts.append(f"backlog of {_safe(f.backlog_to_revenue):.1f}x revenue provides multi-year visibility")
     if gv >= 70:
         matters_parts.append("stock appears reasonably valued relative to earnings and cash flow")
-    why_matters = (
-        f"{contract_summary}. " + (". ".join(matters_parts).capitalize() + "." if matters_parts else "")
-    )
+    why_matters = f"{contract_summary}. " + _sentences(matters_parts)
 
     # Why it might not matter
     not_matters_parts = []
@@ -1473,7 +1542,7 @@ def _generate_narrative(
                 "federal IT and services budget is under structural review (DOGE, efficiency mandates); "
                 "contract durations may shorten and ceiling prices compress"
             )
-    why_not = ". ".join(not_matters_parts) + "." if not_matters_parts else "No major caveats identified at this time."
+    why_not = _sentences(not_matters_parts) or "No major caveats identified at this time."
 
     # Key risks
     risks = []

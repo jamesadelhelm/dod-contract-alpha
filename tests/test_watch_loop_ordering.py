@@ -24,16 +24,17 @@ def test_last_scores_loaded_before_main_runs():
         call_order.append("load_last_scores")
         return {}
 
-    def _fake_main():
+    def _fake_run_pipeline(args):
         call_order.append("main")
-        return []  # no scores -> loop logs "no scores returned" and continues
+        # no scores -> loop logs "no scores returned" and continues
+        return main_module.RunResult([], {}, tracking=True)
 
     args = type("Args", (), {
         "watch_interval": 1, "alert_email": None, "smtp_from": None, "smtp_server": "smtp.gmail.com",
     })()
 
     with patch.object(main_module, "_load_last_scores", side_effect=_fake_load_last_scores), \
-         patch.object(main_module, "main", side_effect=_fake_main), \
+         patch.object(main_module, "run_pipeline", side_effect=_fake_run_pipeline), \
          patch("time.sleep", side_effect=KeyboardInterrupt):
         main_module._run_watch_loop(args)
 

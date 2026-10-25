@@ -38,7 +38,11 @@ RESOLVE_CACHE_PATH = _ROOT / "data" / "resolved_cache.json"
 # ── Config ────────────────────────────────────────────────────────────────────
 EDGAR_TICKERS_URL = "https://www.sec.gov/files/company_tickers.json"
 HEADERS = {
-    "User-Agent": "dod-contract-research-agent/1.0 (non-commercial; contact james.robert.adelhelm@gmail.com)",
+    # DOD_AGENT_SEC_USER_AGENT (config.py) overrides this when set.
+    "User-Agent": os.environ.get(
+        "DOD_AGENT_SEC_USER_AGENT",
+        "dod-contract-research-agent/1.0 (non-commercial; contact james.robert.adelhelm@gmail.com)",
+    ),
     "Accept-Encoding": "gzip, deflate",
 }
 CACHE_TTL_DAYS = 7
@@ -122,14 +126,26 @@ def _download_and_build_index() -> list[dict]:
 
 
 def _load_index() -> list[dict]:
+    """
+    Load the SEC company index, refreshing it weekly. A failed refresh falls back
+    to the stale copy (one warning per run) instead of raising — the caller would
+    otherwise retry the download for every unresolved awardee.
+    """
     if _is_stale(INDEX_PATH):
         print("[EDGAR] Refreshing SEC company index...", flush=True)
-        entries = _download_and_build_index()
-        INDEX_PATH.write_text(json.dumps(entries, separators=(",", ":")))
-        print(f"[EDGAR] Indexed {len(entries)} public companies → {INDEX_PATH.name}")
-    else:
-        entries = json.loads(INDEX_PATH.read_text())
-    return entries
+        try:
+            entries = _download_and_build_index()
+            INDEX_PATH.write_text(json.dumps(entries, separators=(",", ":")))
+            print(f"[EDGAR] Indexed {len(entries)} public companies → {INDEX_PATH.name}")
+            return entries
+        except Exception as e:
+            if INDEX_PATH.exists():
+                print(f"[EDGAR] Refresh failed ({e}); using the cached index from "
+                      f"{datetime.fromtimestamp(INDEX_PATH.stat().st_mtime):%Y-%m-%d}")
+            else:
+                print(f"[EDGAR] Refresh failed ({e}) and no cached index — EDGAR fallback disabled this run")
+                return []
+    return json.loads(INDEX_PATH.read_text())
 
 
 _INDEX: Optional[list[dict]] = None
@@ -219,6 +235,10 @@ def lookup_ticker_from_edgar(
         return None, None, 0.0
 
     index = _get_index()
+    if not index:
+        # No index available (offline, first run). Don't cache a "miss" — that would
+        # mark the name unresolvable forever because of a temporary outage.
+        return None, None, 0.0
 
     # Score every candidate; only bother with non-zero scores
     scored: list[tuple[float, dict]] = []

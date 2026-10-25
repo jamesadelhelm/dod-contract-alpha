@@ -1,18 +1,17 @@
 """
-DoD Contract Intelligence Agent — Main CLI
+DoD Contract Intelligence Agent — command-line entry point.
 
-Usage:
-  python main.py                           # Live contracts + live fundamentals (default)
-  python main.py --days 90                 # Extend lookback window to 90 days
-  python main.py --specialist-only         # Mid-cap, high-DoD companies only
-  python main.py --min-score 65            # High-conviction threshold
-  python main.py --no-live                 # Offline: use mock fundamentals only (no yfinance)
-  python main.py --source mock             # Fully offline: mock contracts + mock fundamentals
-  python main.py --output my_report.md
-  python main.py --top 10
-  python main.py --json
-  python main.py --no-report               # Print scores only, no markdown
+Pipeline: fetch DoD contract awards → resolve awardees to public tickers →
+fetch fundamentals → score (6 components + DCF) → size → report.
+
+Quick examples (run `python main.py --help` for every option):
+  python main.py                              # live contracts + live fundamentals
+  python main.py --source mock --no-live      # fully offline demo
+  python main.py --brief --top 10             # one-page summary of the top 10
+  python main.py --tickers GD,HII --json      # focus on two names, export JSON
 """
+
+from __future__ import annotations
 
 import sys
 import os
@@ -22,70 +21,163 @@ from datetime import datetime
 from pathlib import Path
 from collections import defaultdict
 
-# Allow imports from project root
-
 from src.parse_contracts import load_and_enrich
 from src.fundamentals import get_fundamentals_or_stub, get_macro_context
 from src.scoring import score_company
-from src.report import generate_report, save_report
+from src.report import generate_report, save_report, assess_position, annotate_scores
+from src.export import write_json, write_csv
 from src.models import CompanyScore, CompanyFundamentals, Verdict, Sector
 from config import REPORTS_DIR, TICKER_SECTOR_OVERRIDES, DATA_DIR
 
+__version__ = "1.1.0"
 
-def parse_args():
-    p = argparse.ArgumentParser(description="DoD Contract Intelligence Agent")
-    p.add_argument("--source", choices=["mock", "live", "usaspending"], default="usaspending",
-                   help="Data source: usaspending (default) | live (defense.gov scrape) | mock (offline)")
-    p.add_argument("--output", default=None,
-                   help="Output markdown file path (default: reports/report_YYYYMMDD.md)")
-    p.add_argument("--top", type=int, default=None,
-                   help="Limit to top N companies by score")
-    p.add_argument("--json", action="store_true",
-                   help="Also save a JSON file with raw scores")
-    p.add_argument("--no-report", action="store_true",
-                   help="Skip markdown report generation; print scores only")
-    p.add_argument("--min-score", type=float, default=0.0,
-                   help="Only include companies scoring >= this value")
-    p.add_argument("--days", type=int, default=30,
-                   help="Days back to fetch from USAspending (default: 30, used with --source usaspending)")
-    p.add_argument("--edgar", action="store_true",
-                   help="Fetch 10-K data from SEC EDGAR to get real gov revenue %% and backlog")
-    p.add_argument("--xbrl", action="store_true",
-                   help="Fetch EDGAR XBRL structured data: 3-yr normalized FCF + backlog for shipbuilding sectors")
-    p.add_argument("--no-live", action="store_true", dest="no_live", default=False,
-                   help="Use mock/offline fundamentals instead of yfinance (for offline testing)")
-    p.add_argument("--specialist-only", action="store_true",
-                   help="Filter to mid-cap, high-DoD-concentration companies only (sweet spot tier)")
-    p.add_argument("--min-market-cap", type=float, default=0.0, dest="min_market_cap",
-                   help="Exclude companies with market cap below this value in millions (e.g. 500 = $500M)")
-    p.add_argument("--min-liquidity", type=float, default=0.0, dest="min_liquidity",
-                   help="Exclude companies where avg daily dollar volume < this value in millions (e.g. 2 = $2M/day)")
-    p.add_argument("--watch", action="store_true",
-                   help="Continuous monitoring mode: re-run every 24h, print only material changes")
-    p.add_argument("--watch-interval", type=int, default=86400, dest="watch_interval",
-                   help="Seconds between watch-mode re-runs (default: 86400 = 24h)")
-    p.add_argument("--portfolio", action="store_true",
-                   help="Show portfolio review: P&L and thesis-intact check for positions in data/portfolio.json")
-    p.add_argument("--portfolio-size", type=float, default=None, dest="portfolio_size",
-                   help="Total investable equity in dollars (e.g. 100000 for $100K). "
-                        "When set, the report shows exact dollar amounts and share counts for each position.")
-    p.add_argument("--alert-email", default=None, dest="alert_email",
-                   help="Email address for material-change alerts in --watch mode. "
-                        "Requires DOD_AGENT_SMTP_PASSWORD env var (Gmail app password recommended).")
-    p.add_argument("--smtp-server", default="smtp.gmail.com", dest="smtp_server",
-                   help="SMTP server for alert emails (default: smtp.gmail.com)")
-    p.add_argument("--smtp-from", default=None, dest="smtp_from",
-                   help="SMTP from address (defaults to --alert-email)")
-    p.add_argument("--brief", action="store_true",
-                   help="Generate a condensed 1-page executive summary: Action Summary + thesis + key risks only. "
-                        "Omits DCF detail, Section 3-11. Ideal for emailing to a PM.")
-    return p.parse_args()
+_EPILOG = """\
+examples:
+  python main.py                                  live run (USAspending FY-to-date + yfinance)
+  python main.py --source mock --no-live          fully offline demo, no network
+  python main.py --days 60                        only awards from the last 60 days
+  python main.py --specialist-only --top 10       mid-cap, high-DoD names only
+  python main.py --tickers GD,HII,LDOS            focus the report on specific tickers
+  python main.py --brief                          one-page executive summary
+  python main.py --json --csv                     also write JSON + CSV exports to reports/
+  python main.py --portfolio-size 100000          add $ amounts and share counts to sizing
+  python main.py --watch --alert-email me@x.com   re-run daily, email on material changes
+
+Reports are written to reports/report_YYYYMMDD_HHMM.md. Research tool only — not investment advice.
+"""
+
+
+def _positive_int(value: str) -> int:
+    n = int(value)
+    if n <= 0:
+        raise argparse.ArgumentTypeError(f"must be a positive integer (got {value})")
+    return n
+
+
+def _non_negative_float(value: str) -> float:
+    x = float(value)
+    if x < 0:
+        raise argparse.ArgumentTypeError(f"must be ≥ 0 (got {value})")
+    return x
+
+
+def _ticker_list(value: str) -> list[str]:
+    tickers = [t.strip().upper() for t in value.split(",") if t.strip()]
+    if not tickers:
+        raise argparse.ArgumentTypeError("expected a comma-separated list, e.g. GD,HII")
+    return tickers
+
+
+def build_parser() -> argparse.ArgumentParser:
+    p = argparse.ArgumentParser(
+        prog="main.py",
+        description="DoD Contract Intelligence Agent — ranks public companies winning DoD contracts "
+                    "through a Buffett/Graham quality-and-value framework with a 3-scenario DCF.",
+        epilog=_EPILOG,
+        formatter_class=argparse.RawDescriptionHelpFormatter,
+    )
+    p.add_argument("--version", action="version", version=f"%(prog)s {__version__}")
+
+    src = p.add_argument_group("data sources")
+    src.add_argument("--source", choices=["mock", "live", "usaspending"], default="usaspending",
+                     help="contract source: usaspending (default, structured API) | live (defense.gov "
+                          "daily-announcements scrape) | mock (bundled sample contracts)")
+    src.add_argument("--no-live", action="store_true", dest="no_live", default=False,
+                     help="use the curated offline fundamentals instead of yfinance "
+                          "(combine with --source mock for a fully offline run)")
+    src.add_argument("--days", type=_positive_int, default=None, metavar="N",
+                     help="USAspending lookback: last N days (default: the whole current DoD fiscal year, "
+                          "Oct 1 → today). USAspending lags 30–90 days, so short windows can come back empty.")
+    src.add_argument("--edgar", action="store_true",
+                     help="fetch each company's 10-K from SEC EDGAR for gov revenue %% and backlog (slow)")
+    src.add_argument("--xbrl", action="store_true",
+                     help="fetch EDGAR XBRL data: 3-yr normalized FCF margin + backlog for capital-intensive sectors")
+
+    flt = p.add_argument_group("filters (display only — sizing and history use the full universe)")
+    flt.add_argument("--tickers", type=_ticker_list, default=None, metavar="LIST",
+                     help="only show these tickers, comma-separated (e.g. GD,HII,LDOS)")
+    flt.add_argument("--top", type=_positive_int, default=None, metavar="N",
+                     help="only show the top N companies by score")
+    flt.add_argument("--min-score", type=_non_negative_float, default=0.0, metavar="SCORE",
+                     help="only show companies scoring ≥ SCORE (0–100)")
+    flt.add_argument("--specialist-only", action="store_true",
+                     help="only show mid-cap, high-DoD-concentration companies (specialist sweet spot)")
+    flt.add_argument("--min-market-cap", type=_non_negative_float, default=0.0, dest="min_market_cap", metavar="M",
+                     help="drop companies with market cap below M million dollars (e.g. 500 = $500M)")
+    flt.add_argument("--min-liquidity", type=_non_negative_float, default=0.0, dest="min_liquidity", metavar="M",
+                     help="drop companies trading less than M million dollars per day (e.g. 2 = $2M/day)")
+
+    out = p.add_argument_group("output")
+    out.add_argument("--output", default=None, metavar="PATH",
+                     help="markdown report path (default: reports/report_YYYYMMDD_HHMM.md)")
+    out.add_argument("--brief", action="store_true",
+                     help="write a condensed one-page executive summary instead of the full report")
+    out.add_argument("--no-report", action="store_true",
+                     help="skip the markdown report; print the ranking only")
+    out.add_argument("--json", nargs="?", const="", default=None, metavar="PATH",
+                     help="also save a JSON export (scores, DCF, sizing, run metadata); "
+                          "default path reports/scores_YYYYMMDD_HHMM.json")
+    out.add_argument("--csv", nargs="?", const="", default=None, metavar="PATH",
+                     help="also save a CSV ranking (one row per company) for spreadsheets; "
+                          "default path reports/scores_YYYYMMDD_HHMM.csv")
+
+    pf = p.add_argument_group("portfolio")
+    pf.add_argument("--portfolio", nargs="?", const="", default=None, metavar="PATH",
+                    help="review held positions (P&L + thesis check) from PATH; data/portfolio.json is "
+                         "reviewed automatically when it exists. Format: data/portfolio_template.json")
+    pf.add_argument("--portfolio-size", type=float, default=None, dest="portfolio_size", metavar="DOLLARS",
+                    help="investable equity in dollars (e.g. 100000); adds $ amounts, share counts and "
+                         "scenario P&L to the sizing table")
+
+    mon = p.add_argument_group("monitoring")
+    mon.add_argument("--watch", action="store_true",
+                     help="re-run on an interval and print only material changes (SELL / REDUCE / REVIEW / NEW BUY)")
+    mon.add_argument("--watch-interval", type=int, default=86400, dest="watch_interval", metavar="SECONDS",
+                     help="seconds between --watch runs (default 86400 = 24h; minimum 60)")
+    mon.add_argument("--alert-email", default=None, dest="alert_email", metavar="ADDRESS",
+                     help="email material-change alerts in --watch mode; needs DOD_AGENT_SMTP_PASSWORD "
+                          "in the environment (e.g. a Gmail app password)")
+    mon.add_argument("--smtp-server", default="smtp.gmail.com", dest="smtp_server", metavar="HOST",
+                     help="SMTP server for alert emails (default: smtp.gmail.com, port 587 STARTTLS)")
+    mon.add_argument("--smtp-from", default=None, dest="smtp_from", metavar="ADDRESS",
+                     help="sender / SMTP login address (default: same as --alert-email)")
+    return p
+
+
+def parse_args(argv=None):
+    p = build_parser()
+    args = p.parse_args(argv)
+    if args.watch and args.watch_interval < 60:
+        p.error("--watch-interval must be at least 60 seconds")
+    if args.portfolio_size is not None and args.portfolio_size <= 0:
+        p.error("--portfolio-size must be a positive dollar amount")
+    if args.brief and args.no_report:
+        p.error("--brief and --no-report are mutually exclusive (--brief is a report format)")
+    if args.alert_email and not args.watch:
+        print("Note: --alert-email only sends mail in --watch mode; ignoring it for this single run.")
+    if args.days is not None and args.source != "usaspending":
+        print(f"Note: --days only applies to --source usaspending; ignoring it for --source {args.source}.")
+    return args
 
 
 _LAST_SCORES_PATH    = DATA_DIR / "last_scores.json"
 _SCORE_HISTORY_PATH  = DATA_DIR / "score_history.json"
 _PORTFOLIO_PATH      = DATA_DIR / "portfolio.json"
 _HISTORY_MAX_ENTRIES = 30
+
+
+def _tracking_status(args, live: bool, data_source_fallback) -> tuple[bool, str | None]:
+    """
+    Decide whether this run participates in run-to-run tracking.
+    Returns (tracking_enabled, reason_if_disabled).
+    """
+    if not live:
+        return False, "fundamentals are offline mock data (--no-live)"
+    if args.source == "mock":
+        return False, "contracts are the bundled sample data (--source mock)"
+    if data_source_fallback:
+        return False, "the live contract fetch failed and demo contracts were used"
+    return True, None
 
 
 def _load_score_history() -> dict:
@@ -119,8 +211,8 @@ def _update_score_history(scores: list, fundamentals_map: dict) -> None:
                 ticker_history.append(entry)
             history[s.ticker] = ticker_history[-_HISTORY_MAX_ENTRIES:]
         _SCORE_HISTORY_PATH.write_text(json.dumps(history, indent=2))
-    except Exception:
-        pass
+    except Exception as e:
+        print(f"  ⚠️  Could not update score history ({_SCORE_HISTORY_PATH.name}): {e}")
 
 
 def _load_last_scores() -> dict:
@@ -157,20 +249,99 @@ def _save_last_scores(scores: list, fundamentals_map: dict) -> None:
                 },
             }
         _LAST_SCORES_PATH.write_text(json.dumps(data, indent=2))
-    except Exception:
-        pass
+    except Exception as e:
+        print(f"  ⚠️  Could not save run snapshot ({_LAST_SCORES_PATH.name}): {e}")
 
 
-def _load_portfolio() -> dict:
-    """Load portfolio positions from data/portfolio.json."""
+def _load_portfolio(path: Path = None, explicit: bool = False) -> dict:
+    """
+    Load held positions ({ticker: {shares, cost_basis, thesis_*}}). A missing default
+    file is normal (no portfolio); a missing or malformed file the user asked for
+    by path is reported.
+    """
+    path = path or _PORTFOLIO_PATH
+    if not path.exists():
+        if explicit:
+            print(f"  ⚠️  Portfolio file not found: {path} (see data/portfolio_template.json)")
+        return {}
     try:
-        if _PORTFOLIO_PATH.exists():
-            raw = json.loads(_PORTFOLIO_PATH.read_text())
-            # Strip comment keys used in the template
-            return {k: v for k, v in raw.items() if not k.startswith("_comment")}
-    except Exception:
-        pass
-    return {}
+        raw = json.loads(path.read_text())
+    except Exception as e:
+        print(f"  ⚠️  Could not read portfolio file {path}: {e}")
+        return {}
+    # Strip comment keys used in the template; normalize tickers
+    return {k.upper(): v for k, v in raw.items() if not k.startswith("_comment") and isinstance(v, dict)}
+
+
+def _fill_portfolio_prices(portfolio: dict, fundamentals_map: dict, live: bool) -> None:
+    """
+    Held positions that won no contracts in this window still need a price for
+    P&L. Fetch fundamentals for them (live or offline, matching the run) without
+    scoring them — a company with no contracts would score artificially low.
+    """
+    for ticker in portfolio:
+        if ticker not in fundamentals_map:
+            f = get_fundamentals_or_stub(ticker, live=live)
+            if f.current_price:
+                fundamentals_map[ticker] = f
+
+
+_VERDICT_EMOJI = {
+    Verdict.STRONG_CANDIDATE: "🟢",
+    Verdict.RESEARCH_FURTHER: "🟡",
+    Verdict.POTENTIALLY_ATTRACTIVE: "🟡",
+    Verdict.HIGH_QUALITY_BUT_EXPENSIVE: "🟠",
+    Verdict.WATCHLIST: "🔵",
+    Verdict.LOW_CONVICTION: "⚪",
+    Verdict.IGNORE: "🔴",
+}
+
+
+def _print_ranking(scores: list, fundamentals_map: dict, last_scores: dict, tracking: bool) -> None:
+    """Console ranking table. Plain ASCII markers in numeric columns keep them aligned."""
+    print(f"{'#':<3} {'Ticker':<7} {'Score':>5} {'Chg':>5} {'Price':>7} {'Data':>5} {'MoS':>5} "
+          f"{'Bear':>6} {'Sig':>5}  {'Action':<15} {'Verdict':<29} Sector")
+    print("-" * 125)
+    for i, s in enumerate(scores, 1):
+        emoji = _VERDICT_EMOJI.get(s.verdict, " ")
+        data_str = f"{s.data_completeness_pct:.0f}%" + ("!" if s.data_completeness_pct < 50 else "")
+        is_ignore = s.verdict == Verdict.IGNORE
+        mos_str = "N/A"
+        if s.dcf and s.dcf.margin_of_safety_base is not None:
+            mv = s.dcf.margin_of_safety_base
+            # Suppress: positive MoS on an Ignore-rated name is a commercial DCF artifact
+            mos_str = "-+" if is_ignore and mv > 0 else ("+0%" if abs(mv) < 0.5 else f"{mv:+.0f}%")
+        bear_str = "N/A"
+        if s.dcf and s.dcf.bear_mos is not None:
+            bm = s.dcf.bear_mos
+            if is_ignore and bm > 0:
+                bear_str = "-+"
+            elif bm >= 0 and s.deployment_tier == "tier1":
+                bear_str = f"S{bm:+.0f}%"  # S = shield: positive even in the bear case
+            else:
+                bear_str = "+0%" if abs(bm) < 0.5 else f"{bm:+.0f}%"
+        f_row = fundamentals_map.get(s.ticker)
+        price_str = f"${f_row.current_price:.0f}" if f_row and f_row.current_price else "—"
+        prev = last_scores.get(s.ticker)
+        if not tracking:
+            chg_str = "—"
+        elif prev:
+            delta = s.final_score - prev["score"]
+            chg_str = f"{delta:+.1f}" if abs(delta) >= 0.1 else "="
+        else:
+            chg_str = "new"
+        action = s.action + (f" {s.position_size_pct:.1f}%" if s.position_size_pct > 0 else "")
+        print(f"{i:<3} {s.ticker:<7} {s.final_score:>5.1f} {chg_str:>5} {price_str:>7} {data_str:>5} "
+              f"{mos_str:>5} {bear_str:>6} {s.signal_strength:>2}/10  {action:<15} "
+              f"{emoji} {s.verdict.value:<26} {s.sector.value}")
+    if scores:
+        print("\nMoS/Bear = base/bear-case DCF margin of safety · S = bear-case shield (Tier 1) · "
+              "-+ = suppressed for Ignore-rated · Sig = Signal Strength · Data ! = <50% complete")
+
+
+def _signed_dollars(x: float) -> str:
+    """+$1,234 / -$1,234"""
+    return f"{'-' if x < 0 else '+'}${abs(x):,.0f}"
 
 
 def _print_portfolio_review(portfolio: dict, scores: list, fundamentals_map: dict) -> None:
@@ -181,8 +352,6 @@ def _print_portfolio_review(portfolio: dict, scores: list, fundamentals_map: dic
     if not portfolio:
         return
 
-    _PA_PLUS = {"Strong Candidate", "Research Further", "Potentially Attractive"}
-
     score_map = {s.ticker: s for s in scores}
     total_market_value = 0.0
     total_cost_value   = 0.0
@@ -192,7 +361,7 @@ def _print_portfolio_review(portfolio: dict, scores: list, fundamentals_map: dic
     print("\n" + "=" * 70)
     print("  PORTFOLIO REVIEW")
     print("=" * 70)
-    print(f"{'Ticker':<7} {'Shares':>6} {'Cost':>8} {'Now':>8} {'P&L $':>9} {'P&L%':>6} "
+    print(f"{'Ticker':<7} {'Shares':>6} {'Cost':>9} {'Now':>8} {'P&L $':>9} {'P&L%':>6} "
           f"{'Score':>6} {'Bear':>6}  {'Thesis Status'}")
     print("-" * 80)
 
@@ -200,9 +369,6 @@ def _print_portfolio_review(portfolio: dict, scores: list, fundamentals_map: dic
     for ticker, pos in portfolio.items():
         cost    = pos.get("cost_basis", 0.0)
         shares  = pos.get("shares", 0)
-        t_score = pos.get("thesis_score")
-        t_verd  = pos.get("thesis_verdict", "")
-        t_bear  = pos.get("thesis_bear_mos")
 
         s = score_map.get(ticker)
         f = fundamentals_map.get(ticker)
@@ -218,46 +384,22 @@ def _print_portfolio_review(portfolio: dict, scores: list, fundamentals_map: dic
             total_cost_value   += cost_val
             total_pnl          += pnl_abs
             now_str  = f"${cur_price:.2f}"
-            pnl_str  = f"${pnl_abs:+.0f}"
+            pnl_str  = _signed_dollars(pnl_abs)
             pnlp_str = f"{pnl_pct:+.1f}%"
         else:
             now_str = pnl_str = pnlp_str = "—"
 
         # Thesis status
+        status, alert = assess_position(pos, s)
+        any_alert = any_alert or alert is not None
         if s:
-            cur_verdict  = s.verdict.value
-            cur_score    = s.final_score
-            cur_bear     = s.dcf.bear_mos if s.dcf else None
-            was_pa_plus  = t_verd in _PA_PLUS
-            now_pa_plus  = cur_verdict in _PA_PLUS
-            bear_flipped = (
-                t_bear is not None and cur_bear is not None
-                and (t_bear > 0) != (cur_bear > 0)
-            )
-            score_decay  = (t_score is not None and cur_score < t_score - 3)
-
-            if was_pa_plus and cur_verdict == "Ignore":
-                status = "🔴 SELL — verdict collapsed"
-                any_alert = True
-            elif was_pa_plus and not now_pa_plus:
-                status = f"🟠 REDUCE — downgraded to {cur_verdict}"
-                any_alert = True
-            elif bear_flipped and was_pa_plus:
-                status = "⚠️  REVIEW — bear MoS sign flipped"
-                any_alert = True
-            elif score_decay:
-                status = f"⚠️  WATCH — score -({cur_score - t_score:.1f}) since entry"
-                any_alert = True
-            else:
-                status = "✅ Thesis intact"
-
-            score_str = f"{cur_score:.1f}"
+            cur_bear  = s.dcf.bear_mos if s.dcf else None
+            score_str = f"{s.final_score:.1f}"
             bear_str = (
                 f"🛡+{cur_bear:.0f}%" if cur_bear and cur_bear > 0
                 else (f"{cur_bear:.0f}%" if cur_bear is not None else "—")
             )
         else:
-            status = "— (not in current run)"
             score_str = "—"
             bear_str  = "—"
 
@@ -265,7 +407,8 @@ def _print_portfolio_review(portfolio: dict, scores: list, fundamentals_map: dic
                              score_str, bear_str, status))
 
     for ticker, shares, cost, now_str, pnl_str, pnlp_str, score_str, bear_str, status in review_rows:
-        print(f"{ticker:<7} {shares:>6} ${cost:>7.2f} {now_str:>8} {pnl_str:>9} {pnlp_str:>6} "
+        cost_str = f"${cost:,.2f}"
+        print(f"{ticker:<7} {shares:>6} {cost_str:>9} {now_str:>8} {pnl_str:>9} {pnlp_str:>6} "
               f"{score_str:>6} {bear_str:>6}  {status}")
 
     print("-" * 80)
@@ -273,7 +416,7 @@ def _print_portfolio_review(portfolio: dict, scores: list, fundamentals_map: dic
         total_pnl_pct = total_pnl / total_cost_value * 100
         print(f"  Total cost: ${total_cost_value:,.0f} | "
               f"Market value: ${total_market_value:,.0f} | "
-              f"P&L: ${total_pnl:+,.0f} ({total_pnl_pct:+.1f}%)")
+              f"P&L: {_signed_dollars(total_pnl)} ({total_pnl_pct:+.1f}%)")
     if any_alert:
         print("\n  ⚠️  ACTION REQUIRED: Position management signals above. See Changes Since Last Run in report.")
     else:
@@ -281,8 +424,17 @@ def _print_portfolio_review(portfolio: dict, scores: list, fundamentals_map: dic
     print("=" * 70 + "\n")
 
 
-def main():
-    args = parse_args()
+class RunResult:
+    """What one pipeline run produced — consumed by the CLI and by --watch."""
+
+    def __init__(self, scores, fundamentals_map, tracking: bool):
+        self.scores = scores
+        self.fundamentals_map = fundamentals_map
+        self.tracking = tracking
+
+
+def run_pipeline(args) -> RunResult:
+    """Fetch → resolve → score → print → persist → report, for one set of CLI args."""
     live = not args.no_live  # True by default; --no-live disables yfinance
 
     print("=" * 60)
@@ -332,7 +484,11 @@ def main():
             try:
                 dominant_sector = Sector(TICKER_SECTOR_OVERRIDES[ticker.upper()])
             except ValueError:
-                pass  # keep voted sector if override value is stale
+                # Keep the voted sector, but say so — a silent typo here quietly
+                # changes the company's DCF growth and terminal assumptions.
+                print(f"  ⚠️  config.TICKER_SECTOR_OVERRIDES[{ticker.upper()!r}] = "
+                      f"{TICKER_SECTOR_OVERRIDES[ticker.upper()]!r} is not a valid sector; "
+                      f"using the keyword vote ({dominant_sector.value})")
 
         # Get fundamentals
         c0 = ticker_contracts[0]
@@ -409,6 +565,19 @@ def main():
 
     # Sort by final score descending
     scores.sort(key=lambda s: s.final_score, reverse=True)
+    all_scores = list(scores)  # unfiltered — what gets persisted for run-to-run tracking
+
+    # Run-to-run tracking (score deltas, trends, SELL/REDUCE signals) only compares
+    # live runs with live runs. A mock/offline run, or a "live" run that fell back
+    # to demo contracts, would otherwise be diffed against real history — producing
+    # bogus downgrades — and, if saved, would corrupt that history for the next run.
+    tracking, tracking_note = _tracking_status(args, live, data_source_fallback)
+    last_scores   = _load_last_scores() if tracking else {}
+    score_history = _load_score_history() if tracking else {}
+
+    # Signal Strength + position sizing for the whole universe, before display
+    # filters — a --top 5 view shows the same sizes as the full report.
+    annotate_scores(all_scores, fundamentals_map, score_history)
 
     # Apply filters
     if args.min_score > 0:
@@ -441,101 +610,72 @@ def main():
                   if s.specialist and s.specialist.status.value in ('In Tier', 'Near Tier')]
         print(f'Specialist filter applied — {len(scores)} companies remain.')
 
+    if args.tickers:
+        wanted = set(args.tickers)
+        scores = [s for s in scores if s.ticker in wanted]
+        missing = sorted(wanted - {s.ticker for s in all_scores})
+        if missing:
+            print(f"Note: no contracts in this run for {', '.join(missing)} — nothing to score for them.")
+
     if args.top:
         scores = scores[:args.top]
 
     # ── Step 4: Print summary ─────────────────────────────────────────────────
-    last_scores   = _load_last_scores()
-    score_history = _load_score_history()
     print("\n[4/4] Results\n")
-    print(f"{'#':<3} {'Ticker':<8} {'Score':>6} {'Chg':>5} {'Price':>7} {'Data':>5} {'MoS':>6} {'Bear':>6}  {'Verdict':<28} {'Sector'}")
-    print("-" * 115)
-    verdict_emoji_map = {
-        Verdict.STRONG_CANDIDATE: "🟢",
-        Verdict.RESEARCH_FURTHER: "🟡",
-        Verdict.POTENTIALLY_ATTRACTIVE: "🟡",
-        Verdict.HIGH_QUALITY_BUT_EXPENSIVE: "🟠",
-        Verdict.WATCHLIST: "🔵",
-        Verdict.LOW_CONVICTION: "⚪",
-        Verdict.IGNORE: "🔴",
-    }
-    for i, s in enumerate(scores, 1):
-        emoji = verdict_emoji_map.get(s.verdict, " ")
-        data_str = f"{s.data_completeness_pct:.0f}%"
-        if s.data_completeness_pct < 50:
-            data_str += "⚠"
-        mos_str = "N/A"
-        if s.dcf and s.dcf.margin_of_safety_base is not None:
-            mv = s.dcf.margin_of_safety_base
-            is_ignore = s.verdict == Verdict.IGNORE
-            if is_ignore and mv > 0:
-                mos_str = "—†"   # suppress: commercial DCF artifact, not a DoD signal
-            else:
-                mos_str = "+0%" if abs(mv) < 0.5 else f"{mv:+.0f}%"
-        bear_str = "N/A"
-        if s.dcf and s.dcf.bear_mos is not None:
-            bm = s.dcf.bear_mos
-            is_pa_plus = s.verdict in (Verdict.STRONG_CANDIDATE, Verdict.POTENTIALLY_ATTRACTIVE, Verdict.RESEARCH_FURTHER)
-            is_ignore = s.verdict == Verdict.IGNORE
-            if is_ignore and bm > 0:
-                bear_str = "—†"  # suppress: same reason as MoS
-            elif bm > 0 and is_pa_plus:
-                bear_str = f"🛡{bm:+.0f}%"
-            else:
-                bear_str = "+0%" if abs(bm) < 0.5 else f"{bm:+.0f}%"
-        f_row = fundamentals_map.get(s.ticker)
-        price_str = f"${f_row.current_price:.0f}" if f_row and f_row.current_price else "  —"
-        prev = last_scores.get(s.ticker)
-        if prev:
-            delta = s.final_score - prev["score"]
-            chg_str = f"{delta:+.1f}" if abs(delta) >= 0.1 else "  ="
-        else:
-            chg_str = " new"
-        print(f"{i:<3} {s.ticker:<8} {s.final_score:>6.1f} {chg_str:>5} {price_str:>7} {data_str:>5} {mos_str:>6} {bear_str:>7}  {emoji} {s.verdict.value:<26} {s.sector.value}")
+    _print_ranking(scores, fundamentals_map, last_scores, tracking)
+    if not scores:
+        print("  (no companies matched — loosen the filters, or check the contract source above)")
 
-    # Portfolio review — auto-enabled if data/portfolio.json exists
-    portfolio = _load_portfolio()
-    if portfolio and (args.portfolio or _PORTFOLIO_PATH.exists()):
-        _print_portfolio_review(portfolio, scores, fundamentals_map)
+    if not tracking:
+        print(f"\n(Chg column off — change tracking is disabled because {tracking_note}.)")
 
-    # Save scores for next-run delta comparison (only when live and not mock)
-    if live and args.source != "mock":
-        _save_last_scores(scores, fundamentals_map)
-        _update_score_history(scores, fundamentals_map)
+    # Portfolio review — data/portfolio.json is picked up automatically; --portfolio PATH
+    # points at another file. Checked against the full universe, not the display filter.
+    portfolio_path = Path(args.portfolio) if args.portfolio else _PORTFOLIO_PATH
+    portfolio = _load_portfolio(portfolio_path, explicit=bool(args.portfolio))
+    if portfolio:
+        _fill_portfolio_prices(portfolio, fundamentals_map, live)
+        _print_portfolio_review(portfolio, all_scores, fundamentals_map)
+
+    # Save scores for next-run delta comparison. Persist the unfiltered universe so
+    # a --top/--min-score run doesn't make every other name look "new" next time.
+    if tracking:
+        _save_last_scores(all_scores, fundamentals_map)
+        _update_score_history(all_scores, fundamentals_map)
 
     unmatched_value = sum(c.contract_value for c in private_contracts if c.contract_value)
-    print(f"\nPrivate/unmatched: {len(private_contracts)} contracts (${unmatched_value:.0f}M unresolved)")
+    n_priv = len(private_contracts)
+    print(f"\nPrivate/unmatched: {n_priv} contract{'s' if n_priv != 1 else ''} (${unmatched_value:,.0f}M unresolved)")
 
-    # ── JSON output ───────────────────────────────────────────────────────────
-    if args.json:
-        json_path = REPORTS_DIR / f"scores_{datetime.now().strftime('%Y%m%d_%H%M')}.json"
-        json_data = []
-        for s in scores:
-            json_data.append({
-                "ticker": s.ticker,
-                "company_name": s.company_name,
-                "sector": s.sector.value,
-                "final_score": s.final_score,
-                "buffett_quality": s.buffett_quality.raw,
-                "graham_value": s.graham_value.raw,
-                "dod_stability": s.dod_stability.raw,
-                "management": s.management.raw,
-                "contract_catalyst": s.contract_catalyst.raw,
-                "balance_sheet": s.balance_sheet.raw,
-                "verdict": s.verdict.value,
-                "explanation": s.overall_explanation,
-                "red_flags": s.red_flags,
-            })
-        with open(json_path, "w") as f:
-            json.dump(json_data, f, indent=2)
+    # ── JSON / CSV exports ────────────────────────────────────────────────────
+    stamp = datetime.now().strftime('%Y%m%d_%H%M')
+    if args.json is not None:
+        json_path = args.json or str(REPORTS_DIR / f"scores_{stamp}.json")
+        run_meta = {
+            "contracts_source": args.source,
+            "fundamentals": "yfinance (live)" if live else "mock (offline)",
+            "lookback": f"last {args.days} days" if args.days else "fiscal year to date",
+            "data_source_fallback": data_source_fallback,
+            "change_tracking": tracking,
+            "contracts_analyzed": len(contracts),
+            "private_contracts": len(private_contracts),
+            "ten_year_yield_pct": macro_ctx.ten_year_yield,
+            "filters": {k: getattr(args, k) for k in
+                        ("min_score", "top", "specialist_only", "min_market_cap", "min_liquidity")},
+        }
+        write_json(json_path, scores, fundamentals_map, run_meta)
         print(f"\nJSON scores saved → {json_path}")
+    if args.csv is not None:
+        csv_path = args.csv or str(REPORTS_DIR / f"scores_{stamp}.csv")
+        write_csv(csv_path, scores, fundamentals_map)
+        print(f"CSV ranking saved → {csv_path}")
 
     # ── Markdown report ───────────────────────────────────────────────────────
     if not args.no_report:
         output_path = args.output or str(
             REPORTS_DIR / f"report_{datetime.now().strftime('%Y%m%d_%H%M')}.md"
         )
-        run_date = datetime.now().strftime("%Y-%m-%d %H:%M UTC")
+        run_date = datetime.now().astimezone().strftime("%Y-%m-%d %H:%M %Z")
         report_content = generate_report(
             ranked_scores=scores,
             private_contracts=private_contracts,
@@ -550,12 +690,19 @@ def main():
             portfolio_size=args.portfolio_size,
             brief=getattr(args, "brief", False),
             data_source_note=data_source_fallback,
+            tracking_note=tracking_note,
+            universe_scores=all_scores,
+            lookback_days=args.days if args.source == "usaspending" and not data_source_fallback else None,
         )
         save_report(report_content, output_path)
         print(f"\nReport → {output_path}")
 
     print("\nDone.\n")
-    return scores
+    return RunResult(scores, fundamentals_map, tracking)
+
+
+def main(argv=None):
+    return run_pipeline(parse_args(argv)).scores
 
 
 def _send_alert_email(
@@ -660,31 +807,23 @@ def _run_watch_loop(args) -> None:
         now_str = datetime.now().strftime("%Y-%m-%d %H:%M")
         print(f"[{now_str}] Run #{iteration}...", end="", flush=True)
         try:
-            # Capture prior-run state BEFORE calling main() — main() overwrites
+            # Capture prior-run state BEFORE running the pipeline — it overwrites
             # data/last_scores.json with the current run's scores as one of its
-            # last steps, so loading "last scores" after main() returns reads back
-            # the run that just happened, not the run before it. That made every
-            # comparison below compare this run's state against itself, so no
-            # alert could ever fire regardless of what actually changed.
+            # last steps, so loading "last scores" afterwards reads back the run
+            # that just happened, not the run before it. That made every
+            # comparison compare this run's state against itself, so no alert
+            # could ever fire regardless of what actually changed.
             last = _load_last_scores()
-            scores = main()
+            result = run_pipeline(args)
+            scores = result.scores
             if scores:
                 print(f" {len(scores)} companies scored.")
-                alerts_txt = []
-                for s in scores:
-                    prev = last.get(s.ticker)
-                    is_pa_plus_now = s.verdict.value in {"Strong Candidate", "Research Further", "Potentially Attractive"}
-                    was_pa_plus = prev and prev.get("verdict") in {"Strong Candidate", "Research Further", "Potentially Attractive"}
-                    if was_pa_plus and s.verdict.value == "Ignore":
-                        alerts_txt.append(f"  🔴 SELL {s.ticker}: PA+ → Ignore")
-                    elif was_pa_plus and not is_pa_plus_now:
-                        alerts_txt.append(f"  🟠 REDUCE {s.ticker}: PA+ → {s.verdict.value}")
-                    if is_pa_plus_now and prev and s.dcf and s.dcf.bear_mos is not None:
-                        old_b = prev.get("bear_mos")
-                        if old_b is not None and old_b > 0 > s.dcf.bear_mos:
-                            alerts_txt.append(f"  ⚠️  REVIEW {s.ticker}: bear MoS {old_b:+.0f}% → {s.dcf.bear_mos:+.0f}%")
-                    if is_pa_plus_now and not was_pa_plus and s.dcf and s.dcf.bear_mos and s.dcf.bear_mos > 0:
-                        alerts_txt.append(f"  🟢 NEW BUY {s.ticker}: Highest Conviction (score {s.final_score:.0f})")
+                # Untracked runs (mock/offline/fallback) must not be diffed
+                # against live history — every change would be an artifact.
+                alerts_txt = (
+                    [f"  {a}" for a in _check_material_changes(scores, last, result.fundamentals_map)]
+                    if result.tracking else []
+                )
                 if alerts_txt:
                     print("\n" + "=" * 50)
                     print("  MATERIAL CHANGES — ACTION REQUIRED")
@@ -717,8 +856,8 @@ def _run_watch_loop(args) -> None:
 
 
 if __name__ == "__main__":
-    args_check = parse_args()
-    if args_check.watch:
-        _run_watch_loop(args_check)
+    cli_args = parse_args()
+    if cli_args.watch:
+        _run_watch_loop(cli_args)
     else:
-        main()
+        run_pipeline(cli_args)

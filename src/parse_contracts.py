@@ -10,8 +10,6 @@ import json
 import re
 from pathlib import Path
 from typing import List, Optional
-import sys
-import os
 
 from src.models import Contract, ContractType, Sector
 from src.entity_resolution import resolve_ticker
@@ -69,31 +67,7 @@ def _detect_pricing_type(text: str) -> Optional[str]:
 
 def parse_from_json(path: Path = SAMPLE_CONTRACTS_PATH) -> List[Contract]:
     with open(path, "r") as f:
-        raw_list = json.load(f)
-    contracts = []
-    for raw in raw_list:
-        ct = _parse_contract_type(raw.get("contract_type", ""))
-        desc = raw.get("description", "")
-        c = Contract(
-            awardee_name=raw.get("awardee_name", "Unknown"),
-            contract_value=float(raw.get("contract_value", 0)),
-            funded_amount=raw.get("funded_amount"),
-            contract_type=ct,
-            agency=raw.get("agency"),
-            branch=raw.get("branch"),
-            description=desc,
-            location=raw.get("location"),
-            completion_date=raw.get("completion_date"),
-            award_date=raw.get("award_date"),
-            is_sole_source=raw.get("is_sole_source", _detect_sole_source(desc, ct)),
-            is_competitive=raw.get("is_competitive", _detect_competitive(desc)),
-            is_idiq=raw.get("is_idiq", _detect_is_idiq(desc, ct)),
-            keywords=raw.get("keywords", []),
-            raw_text=desc,
-            pricing_type=raw.get("pricing_type") or _detect_pricing_type(desc),
-        )
-        contracts.append(c)
-    return contracts
+        return parse_from_json_list(json.load(f))
 
 
 # ── Parse from live DoD HTML ──────────────────────────────────────────────────
@@ -216,16 +190,31 @@ def enrich_contracts(contracts: List[Contract]) -> List[Contract]:
     return enriched
 
 
-def load_and_enrich(source: str = "mock", days_back: int = 7) -> tuple[List[Contract], Optional[str]]:
+def _warn_fallback(note: str) -> None:
+    """Console banner for a live-source failure — hard to miss in a terminal or cron log."""
+    print()
+    print("=" * 60)
+    print("  ⚠️  WARNING: live contract data unavailable")
+    print(f"  {note}")
+    print("  The report is based on BUNDLED DEMO DATA, not live awards.")
+    print("  Do not act on this output until a live run succeeds.")
+    print("=" * 60)
+    print()
+
+
+def load_and_enrich(source: str = "mock", days_back: Optional[int] = None) -> tuple[List[Contract], Optional[str]]:
     """
     Main entry: load contracts from 'mock', 'live' (defense.gov), or 'usaspending'.
     source='usaspending': fetch from USAspending.gov API (best structured data)
     source='live'       : scrape defense.gov HTML (good for same-day announcements)
     source='mock'       : use sample_contracts.json (offline / testing)
 
+    days_back (usaspending only): None = current DoD fiscal year to date;
+    N = rolling window of the last N days.
+
     Returns (contracts, fallback_note). fallback_note is None on a clean load; when
-    a requested live source fails and the loader silently falls back to the bundled
-    mock/sample contracts, fallback_note explains what happened so the caller can
+    a requested live source fails and the loader falls back to the bundled
+    sample contracts, fallback_note explains what happened so the caller can
     surface it in the report — a console-only warning is too easy to miss, and a
     "live" run silently backed by stale demo data is a data-integrity risk.
     """
@@ -236,14 +225,24 @@ def load_and_enrich(source: str = "mock", days_back: int = 7) -> tuple[List[Cont
             raw_dicts = load_from_usaspending(days_back=days_back)
             raw_contracts = parse_from_json_list(raw_dicts)
         except Exception as e:
-            print(f"[parse] USAspending failed ({e}), falling back to mock")
             fallback_note = (
                 f"USAspending fetch failed ({e}) — this run used the bundled "
                 "sample_contracts.json demo data instead of live contract awards."
             )
+            _warn_fallback(f"USAspending: {e}")
             raw_contracts = parse_from_json()
     elif source == "live":
-        raw_contracts = parse_from_dod_html()
+        try:
+            raw_contracts = parse_from_dod_html()
+            if not raw_contracts:
+                raise ConnectionError("no contract announcements found on the page")
+        except Exception as e:
+            fallback_note = (
+                f"defense.gov scrape failed ({e}) — this run used the bundled "
+                "sample_contracts.json demo data instead of live contract awards."
+            )
+            _warn_fallback(f"defense.gov: {e}")
+            raw_contracts = parse_from_json()
     else:
         raw_contracts = parse_from_json()
     return enrich_contracts(raw_contracts), fallback_note

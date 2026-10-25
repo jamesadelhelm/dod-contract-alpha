@@ -14,12 +14,10 @@ Usage:
 """
 
 from __future__ import annotations
-import json
 import time
 import datetime
 from typing import List, Dict, Optional
 import requests
-from config import SAMPLE_CONTRACTS_PATH
 
 BASE_URL = "https://api.usaspending.gov/api/v2"
 HEADERS = {
@@ -29,7 +27,19 @@ HEADERS = {
 REQUEST_DELAY = 0.15  # seconds between requests
 
 
-def _post(endpoint: str, payload: dict, timeout: int = 20) -> Optional[dict]:
+class USAspendingUnavailable(RuntimeError):
+    """
+    USAspending could not supply contract data — a network/HTTP failure, or a
+    query that returned zero awards (which in practice almost always means an
+    outage or the API's 30–90 day reporting lag, not a genuinely empty DoD).
+
+    Raised instead of silently substituting demo data so the caller can decide
+    how to fall back *and* tell the user in the report itself.
+    """
+
+
+def _post(endpoint: str, payload: dict, timeout: int = 20) -> dict:
+    """POST to the API. Raises USAspendingUnavailable on any network or HTTP failure."""
     url = f"{BASE_URL}{endpoint}"
     try:
         time.sleep(REQUEST_DELAY)
@@ -42,11 +52,11 @@ def _post(endpoint: str, payload: dict, timeout: int = 20) -> Optional[dict]:
             body = e.response.json()
         except Exception:
             body = e.response.text[:300]
-        print(f"[USAspending] HTTP {e.response.status_code} on {endpoint}: {body}")
-        return None
+        raise USAspendingUnavailable(
+            f"HTTP {e.response.status_code} on {endpoint}: {body}"
+        ) from e
     except Exception as e:
-        print(f"[USAspending] Error on {endpoint}: {e}")
-        return None
+        raise USAspendingUnavailable(f"request to {endpoint} failed: {e}") from e
 
 
 def _get(endpoint: str, params: dict = None, timeout: int = 20) -> Optional[dict]:
@@ -70,28 +80,38 @@ def _dod_fiscal_year_start() -> datetime.date:
         return datetime.date(today.year - 1, 10, 1)
 
 
+def fetch_window(days_back: Optional[int] = None) -> tuple[datetime.date, datetime.date]:
+    """
+    (start, end) dates for a fetch. days_back=None → the current DoD fiscal year
+    (Oct 1 → today); otherwise a rolling window of the last `days_back` days.
+    """
+    end_date = datetime.date.today()
+    if days_back is None:
+        return _dod_fiscal_year_start(), end_date
+    return end_date - datetime.timedelta(days=days_back), end_date
+
+
 def fetch_recent_dod_awards(
-    days_back: int = 7,
+    days_back: Optional[int] = None,
     limit: int = 100,
     min_award_amount: float = 5_000_000,
     max_pages: int = 10,
-    use_fiscal_year: bool = True,
 ) -> List[Dict]:
     """
     Fetch DoD contract awards from USAspending.gov.
 
-    use_fiscal_year=True (default): fetches all awards in the current DoD fiscal
+    days_back=None (default): fetches all awards in the current DoD fiscal
     year (Oct 1 to today). Recommended — USAspending has a 30-90 day lag on new
-    data, so 'last N days' filters often return nothing.
+    data, so short 'last N days' windows often return little or nothing.
 
-    use_fiscal_year=False: uses days_back to set the lookback window.
+    days_back=N: rolling window covering the last N days.
     Returns list of raw award dicts sorted by Award Amount descending.
+
+    Raises USAspendingUnavailable if the first page can't be fetched. A failure
+    on a later page keeps the awards already collected (with a warning) — those
+    are the largest awards, since results are sorted by value descending.
     """
-    end_date = datetime.date.today()
-    if use_fiscal_year:
-        start_date = _dod_fiscal_year_start()
-    else:
-        start_date = end_date - datetime.timedelta(days=days_back)
+    start_date, end_date = fetch_window(days_back)
 
     base_payload = {
         "filters": {
@@ -135,7 +155,13 @@ def fetch_recent_dod_awards(
 
     for page in range(1, max_pages + 1):
         payload = {**base_payload, "page": page}
-        data = _post("/search/spending_by_award/", payload)
+        try:
+            data = _post("/search/spending_by_award/", payload)
+        except USAspendingUnavailable as e:
+            if page == 1:
+                raise
+            print(f"[USAspending] ⚠️  Page {page} failed ({e}) — keeping {len(all_results)} awards from earlier pages")
+            break
         if not data:
             break
 
@@ -166,7 +192,8 @@ def fetch_recent_dod_awards(
         all_results = [r for r in all_results
                        if float(r.get("Award Amount") or 0) >= min_award_amount]
 
-    print(f"[USAspending] Fetched {len(all_results)} awards (days_back={days_back})")
+    window = "fiscal year to date" if days_back is None else f"last {days_back} days"
+    print(f"[USAspending] Fetched {len(all_results)} awards ({window})")
     return all_results
 
 
@@ -206,7 +233,11 @@ def fetch_recipient_awards(
         "order": "desc",
         "page": 1,
     }
-    data = _post("/search/spending_by_award/", payload)
+    try:
+        data = _post("/search/spending_by_award/", payload)
+    except USAspendingUnavailable as e:
+        print(f"[USAspending] {e}")
+        return []
     return data.get("results", []) if data else []
 
 
@@ -224,6 +255,19 @@ def fetch_agency_obligations(
     return data
 
 
+# USAspending procurement award types. The search filter uses the single-letter
+# codes (A–D); the "Contract Award Type" result field may come back as either the
+# code or its description, so both spellings are mapped. Labels feed
+# parse_contracts._parse_contract_type().
+_AWARD_TYPE_MAP = {
+    "A": "Task Order",       "BPA CALL": "Task Order",
+    "B": "New Award",        "PURCHASE ORDER": "New Award",
+    "C": "Delivery Order",   "DELIVERY ORDER": "Delivery Order",
+    "D": "New Award",        "DEFINITIVE CONTRACT": "New Award",
+    "IDC": "IDIQ",           "INDEFINITE DELIVERY CONTRACT": "IDIQ",
+}
+
+
 def usaspending_awards_to_contracts(raw_awards: List[Dict]) -> List[Dict]:
     """
     Normalize USAspending award dicts to the same format as sample_contracts.json
@@ -231,19 +275,14 @@ def usaspending_awards_to_contracts(raw_awards: List[Dict]) -> List[Dict]:
     """
     normalized = []
     for a in raw_awards:
-        # Map contract type codes
-        ct_code = a.get("Contract Award Type", "")
-        ct_map = {
-            "A": "New Award",
-            "B": "New Award",
-            "C": "Modification",
-            "D": "Modification",
-            "IDC": "IDIQ",
-        }
-        contract_type = ct_map.get(ct_code, "New Award")
+        ct_raw = (a.get("Contract Award Type") or "").strip()
+        contract_type = _AWARD_TYPE_MAP.get(ct_raw.upper(), "New Award")
 
         desc = a.get("Description", "") or ""
-        is_idiq = "IDC" in ct_code or "idiq" in desc.lower() or "indefinite" in desc.lower()
+        is_idiq = (
+            ct_raw.upper() in ("IDC", "INDEFINITE DELIVERY CONTRACT")
+            or "idiq" in desc.lower() or "indefinite" in desc.lower()
+        )
         is_sole = "sole source" in desc.lower() or "sole-source" in desc.lower()
         is_comp = "full and open" in desc.lower() or "competitive" in desc.lower()
 
@@ -293,51 +332,30 @@ def usaspending_awards_to_contracts(raw_awards: List[Dict]) -> List[Dict]:
     return normalized
 
 
-def load_from_usaspending(days_back: int = 30, min_amount_millions: float = 5.0) -> List[Dict]:
+def load_from_usaspending(days_back: Optional[int] = None, min_amount_millions: float = 5.0) -> List[Dict]:
     """
     Main entry: fetch from USAspending and return normalized contract dicts.
-    Defaults to fiscal-year mode (Oct 1 to today) to work around USAspending's
-    30-90 day data lag. Falls back to mock data if network unavailable.
+
+    days_back=None (default) fetches the whole current DoD fiscal year (Oct 1 →
+    today) to work around USAspending's 30–90 day data lag; days_back=N fetches
+    a rolling N-day window instead.
+
+    Raises USAspendingUnavailable on a network/API failure or zero results.
+    Falling back to demo data is the caller's decision (see
+    parse_contracts.load_and_enrich), so it can be flagged in the report.
     """
-    fy_start = _dod_fiscal_year_start()
-    today = datetime.date.today()
-    print(f"[USAspending] Fetching FY contracts ({fy_start} → {today}, min ${min_amount_millions:.0f}M)")
-    try:
-        raw = fetch_recent_dod_awards(
-            days_back=days_back,
-            limit=100,
-            min_award_amount=min_amount_millions * 1_000_000,
-            use_fiscal_year=True,
+    start, end = fetch_window(days_back)
+    print(f"[USAspending] Fetching DoD contracts ({start} → {end}, min ${min_amount_millions:.0f}M)")
+    raw = fetch_recent_dod_awards(
+        days_back=days_back,
+        limit=100,
+        min_award_amount=min_amount_millions * 1_000_000,
+    )
+    if not raw:
+        raise USAspendingUnavailable(
+            f"0 awards returned for {start} → {end} (usually an outage or the 30–90 day "
+            "reporting lag — try a longer window or the default fiscal-year mode)"
         )
-        if raw:
-            normalized = usaspending_awards_to_contracts(raw)
-            print(f"[USAspending] Normalized {len(normalized)} contracts")
-            return normalized
-        else:
-            # Zero results almost always means a network or lag issue, not
-            # a genuinely empty dataset. Failing loudly prevents a report
-            # generated from stale mock data from being mistaken for live output.
-            print()
-            print("=" * 60)
-            print("  ⚠️  WARNING: USAspending returned 0 results.")
-            print("  This usually indicates a network issue, API outage,")
-            print("  or USAspending data lag. The report below is based on")
-            print("  MOCK (sample) data, NOT live contract awards.")
-            print("  Re-run when connectivity is confirmed before acting on output.")
-            print("=" * 60)
-            print()
-            return _load_mock_fallback()
-    except Exception as e:
-        print()
-        print("=" * 60)
-        print(f"  ⚠️  WARNING: USAspending fetch failed: {e}")
-        print("  Report is based on MOCK (sample) data, NOT live contract awards.")
-        print("  Do not act on this output until live data is confirmed.")
-        print("=" * 60)
-        print()
-        return _load_mock_fallback()
-
-
-def _load_mock_fallback() -> List[Dict]:
-    with open(SAMPLE_CONTRACTS_PATH) as f:
-        return json.load(f)
+    normalized = usaspending_awards_to_contracts(raw)
+    print(f"[USAspending] Normalized {len(normalized)} contracts")
+    return normalized

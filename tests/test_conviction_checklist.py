@@ -70,3 +70,24 @@ class TestInsiderActivityThresholds:
         lines = _conviction_checklist(s, f, size_pct=6.0)
         text = "\n".join(lines)
         assert "Hold — Do Not Deploy" in text
+
+
+class TestChecklistVerdict:
+    def test_unrunnable_checks_are_not_all_clear(self):
+        # Offline data: no earnings date, consensus, 52w range or rates. Unknown ≠ clear.
+        s = _make_score()
+        f = CompanyFundamentals(ticker="TEST")
+        verdict = next(l for l in _conviction_checklist(s, f, size_pct=6.0) if l.startswith("**"))
+        assert "Ready to Deploy" not in verdict
+        assert "Conditional Deploy" in verdict and "could not be run" in verdict
+
+    def test_no_allocation_is_not_deployable(self):
+        s = _make_score()
+        verdict = next(l for l in _conviction_checklist(s, _make_f(0.0), size_pct=0.0) if l.startswith("**"))
+        assert "Not Deployable" in verdict
+
+
+def test_narrative_sentences_keep_proper_nouns():
+    from src.scoring import _sentences
+    out = _sentences(["strong government revenue durability (Shipbuilding)", "DoD backlog is 4x revenue"])
+    assert out == "Strong government revenue durability (Shipbuilding). DoD backlog is 4x revenue."

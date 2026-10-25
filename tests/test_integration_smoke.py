@@ -99,7 +99,13 @@ class TestMockPipelineSmoke:
         try:
             assert json_path.exists()
             data = json.loads(json_path.read_text())
-            assert isinstance(data, list) and len(data) > 0
-            assert "ticker" in data[0] and "final_score" in data[0]
+            assert data["schema_version"] >= 2
+            assert data["run"]["contracts_source"] == "mock"
+            companies = data["companies"]
+            assert isinstance(companies, list) and len(companies) > 0
+            first = companies[0]
+            assert "ticker" in first and "final_score" in first
+            assert first["deployment"]["action"]  # populated, not the dataclass default
+            assert "base_iv" in first["dcf"]
         finally:
             json_path.unlink(missing_ok=True)

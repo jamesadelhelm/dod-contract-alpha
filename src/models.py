@@ -168,7 +168,12 @@ class CompanyScore:
     specialist: object = None  # SpecialistProfile, set after scoring
     dcf: object = None           # DCFResult, set after scoring
     data_completeness_pct: float = 0.0  # % of key fundamentals fields that are non-None
-    signal_strength: int = 0  # 0–10 conviction score (score + bear MoS + data + backlog + sole-source − red flags)
+    signal_strength: int = 0  # 0–10 conviction score (score + bear MoS + data + score stability + data flags)
+    # Capital-deployment guidance, set by report.apply_allocations()
+    deployment_tier: str = ""         # "tier1" | "tier2" | "wait" | "" (not a PA+ name)
+    position_size_pct: float = 0.0    # suggested % of equity portfolio after cluster caps
+    position_rationale: str = ""
+    action: str = ""                  # BUY / Start 75% / … / Monitor / Wait for entry / Pass
 
 
 class SpecialistTierStatus(str, Enum):
@@ -236,3 +241,7 @@ class DCFResult:
     base_growth: Optional[float] = None
     bull_growth: Optional[float] = None
     current_price: Optional[float] = None
+    terminal_growth: Optional[float] = None
+    stress_iv: Optional[float] = None          # bear growth + 25% FCF-margin compression
+    implied_growth_bound: str = ""             # "upper"/"lower" if reverse DCF hit a search bound
+    params: Optional[dict] = None              # inputs for dcf.revalue() sensitivity re-runs

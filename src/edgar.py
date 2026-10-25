@@ -27,15 +27,22 @@ from typing import Optional, Dict, List, Tuple
 from dataclasses import dataclass, field
 import requests
 
+from config import SEC_USER_AGENT
+
+# The SEC's fair-access policy requires a User-Agent that identifies you
+# ("Name contact@domain"); set DOD_AGENT_SEC_USER_AGENT (see config.py).
 HEADERS = {
-    "User-Agent": "dod-contract-research-agent research@example.com",  # EDGAR requires User-Agent
+    "User-Agent": SEC_USER_AGENT,
     "Accept-Encoding": "gzip, deflate",
     "Host": "data.sec.gov",
 }
 SEARCH_HEADERS = {
-    "User-Agent": "dod-contract-research-agent research@example.com",
+    "User-Agent": SEC_USER_AGENT,
 }
 RATE_LIMIT = 0.12   # EDGAR asks for max 10 req/s
+_STALE_AFTER_YEARS = 3  # XBRL revenue older than this gives unreliable ratios
+
+_TICKER_CIK_CACHE: Dict[str, str] = {}  # SEC ticker→CIK map, downloaded once per run
 
 
 # ── Result dataclass ──────────────────────────────────────────────────────────
@@ -141,21 +148,25 @@ def fetch_edgar_data(ticker: str) -> EdgarResult:
 
 def _get_cik(ticker: str) -> Optional[str]:
     """Resolve ticker to CIK using EDGAR's company_tickers.json (authoritative)."""
-    # Primary: EDGAR's official ticker→CIK map — most reliable, no scraping
-    try:
-        time.sleep(RATE_LIMIT)
-        r = requests.get(
-            "https://www.sec.gov/files/company_tickers.json",
-            headers={"User-Agent": "dod-contract-research-agent research@example.com"},
-            timeout=10,
-        )
-        data = r.json()
-        ticker_upper = ticker.upper()
-        for entry in data.values():
-            if entry.get("ticker", "").upper() == ticker_upper:
-                return str(entry["cik_str"]).zfill(10)
-    except Exception:
-        pass
+    # Primary: EDGAR's official ticker→CIK map — most reliable, no scraping.
+    # The file is ~1MB and identical for every ticker, so fetch it once per run.
+    ticker_upper = ticker.upper()
+    if not _TICKER_CIK_CACHE:
+        try:
+            time.sleep(RATE_LIMIT)
+            r = requests.get(
+                "https://www.sec.gov/files/company_tickers.json",
+                headers={"User-Agent": SEC_USER_AGENT},
+                timeout=10,
+            )
+            for entry in r.json().values():
+                t = str(entry.get("ticker", "")).upper()
+                if t:
+                    _TICKER_CIK_CACHE[t] = str(entry["cik_str"]).zfill(10)
+        except Exception:
+            pass
+    if ticker_upper in _TICKER_CIK_CACHE:
+        return _TICKER_CIK_CACHE[ticker_upper]
 
     # Secondary: browse-edgar CGI atom feed (may fail if EDGAR changes format)
     try:
@@ -165,7 +176,7 @@ def _get_cik(ticker: str) -> Optional[str]:
             params={"company": "", "CIK": ticker, "type": "10-K",
                     "dateb": "", "owner": "include", "count": "1",
                     "search_text": "", "action": "getcompany", "output": "atom"},
-            headers={"User-Agent": "dod-contract-research-agent research@example.com"},
+            headers={"User-Agent": SEC_USER_AGENT},
             timeout=10,
         )
         cik_match = re.search(r'/cgi-bin/browse-edgar\?action=getcompany&CIK=(\d+)', r.text)
@@ -190,7 +201,7 @@ def _get_latest_10k(cik: str) -> Tuple[Optional[str], Optional[str], Optional[st
     try:
         url = f"https://data.sec.gov/submissions/CIK{cik}.json"
         r = requests.get(url, headers={
-            "User-Agent": "dod-contract-research-agent research@example.com",
+            "User-Agent": SEC_USER_AGENT,
             "Host": "data.sec.gov",
         }, timeout=10)
         data = r.json()
@@ -232,7 +243,7 @@ def _fetch_filing_text(cik: str, accession: str) -> Optional[str]:
             f"{accession}-index.htm"
         )
         r = requests.get(index_url, headers={
-            "User-Agent": "dod-contract-research-agent research@example.com"
+            "User-Agent": SEC_USER_AGENT
         }, timeout=12)
 
         # Find the main 10-K document (usually .htm or .txt)
@@ -255,7 +266,7 @@ def _fetch_filing_text(cik: str, accession: str) -> Optional[str]:
         doc_url = "https://www.sec.gov" + matches[0]
         time.sleep(RATE_LIMIT)
         r2 = requests.get(doc_url, headers={
-            "User-Agent": "dod-contract-research-agent research@example.com"
+            "User-Agent": SEC_USER_AGENT
         }, timeout=20, stream=True)
 
         # Read up to 2MB
@@ -563,7 +574,7 @@ def fetch_xbrl_financials(ticker: str) -> Dict[str, any]:
         time.sleep(RATE_LIMIT)
         r = requests.get(
             f"https://data.sec.gov/api/xbrl/companyfacts/CIK{cik}.json",
-            headers={"User-Agent": "dod-contract-research-agent research@example.com"},
+            headers={"User-Agent": SEC_USER_AGENT},
             timeout=25,
         )
         if r.status_code != 200:
@@ -621,7 +632,8 @@ def fetch_xbrl_financials(ticker: str) -> Dict[str, any]:
         # Derived: backlog / revenue
         latest_rev = revenues[-1][1] if revenues else None
         latest_year = int(revenues[-1][0]) if revenues else 0
-        _stale = latest_year < 2022  # Revenue data older than 3 years gives unreliable ratios
+        import datetime as _dt
+        _stale = latest_year < _dt.date.today().year - _STALE_AFTER_YEARS
         backlog_to_rev = (backlog / latest_rev) if (backlog and latest_rev and latest_rev > 0 and not _stale) else None
 
         # Derived: 3-year normalized FCF margin (skip if data is stale)

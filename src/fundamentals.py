@@ -334,6 +334,8 @@ def _overlay(f: CompanyFundamentals, mock: dict) -> None:
     overlay_if_none = [
         "government_revenue_pct", "dod_revenue_pct", "backlog_to_revenue",
         "moat_rating", "roic",
+        # DCF growth-blend anchors (40% / 35% weights) — yfinance often lacks them
+        "revenue_cagr_3yr", "revenue_growth_forward",
     ]
     for fld in overlay_if_none:
         if getattr(f, fld) is None and fld in mock:
@@ -344,7 +346,9 @@ def _overlay(f: CompanyFundamentals, mock: dict) -> None:
     # FCF/revenue average from 10-K data — that value is used when present.
     # annual_revenue_override: set to true in the overlay when yfinance systematically
     # returns wrong revenue (e.g., fiscal year timing issues, segment-only data).
-    always_override = ["earnings_stability_years", "free_cash_flow_margin"]
+    # shares_chg_1yr_pct: a curated buyback/dilution figure beats yfinance's
+    # diluted-share delta, which jumps on M&A share issuance and split timing.
+    always_override = ["earnings_stability_years", "free_cash_flow_margin", "shares_chg_1yr_pct"]
     for fld in always_override:
         if fld in mock and mock[fld] is not None:
             setattr(f, fld, mock[fld])
@@ -665,8 +669,9 @@ def get_macro_context(live: bool = True) -> MacroContext:
     Falls back gracefully if offline or yfinance is unavailable.
 
     DCF baseline Rf = 4.5% (implied by 9% base WACC, beta~1, ERP~4.5%).
-    Rate delta drives an approximate IV adjustment: ~10.8% per 1pp WACC move,
-    assuming terminal value = 70% of total IV, WACC=9%, terminal_g=2.5%.
+    iv_impact_pct starts as a rule-of-thumb estimate (~10.8% per 1pp: terminal
+    value = 70% of IV, WACC=9%, terminal_g=2.5%); the report replaces it with the
+    median exact impact from re-running each company's DCF at the live rate.
     """
     ctx = MacroContext()
     ctx.fetch_date = datetime.now().strftime("%Y-%m-%d")
