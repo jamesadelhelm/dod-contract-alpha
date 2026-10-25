@@ -72,105 +72,175 @@ def parse_from_json(path: Path = SAMPLE_CONTRACTS_PATH) -> List[Contract]:
 
 # ── Parse from live DoD HTML ──────────────────────────────────────────────────
 
-def parse_from_dod_html(url: str = DOD_CONTRACTS_URL, max_contracts: int = 50) -> List[Contract]:
-    """
-    Scrape the DoD daily contracts page.
-    Returns a list of partially parsed Contract objects.
-    Requires: requests, beautifulsoup4
-    """
-    try:
-        from bs4 import BeautifulSoup
-    except ImportError:
-        raise ImportError("Install beautifulsoup4: pip install beautifulsoup4")
+# defense.gov publishes one announcement per business day: agency headings
+# (ARMY, NAVY, …) followed by one paragraph per award, e.g.
+#   "Lockheed Martin Corp., Grand Prairie, Texas, was awarded a $4,513,215,000
+#    modification (P00076) to contract W31P4Q-19-C-0089 for GMLRS production.
+#    Work will be performed in Grand Prairie, with an estimated completion date of
+#    Dec. 31, 2029. Fiscal 2024 procurement funds in the amount of $1,200,000,000
+#    were obligated at the time of the award. Army Contracting Command, Redstone
+#    Arsenal, Alabama, is the contracting activity."
 
+_AGENCY_HEADINGS = {
+    "ARMY": "Army", "NAVY": "Navy", "AIR FORCE": "Air Force", "SPACE FORCE": "Space Force",
+    "MARINE CORPS": "Marine Corps", "DEFENSE LOGISTICS AGENCY": "DLA",
+    "MISSILE DEFENSE AGENCY": "MDA", "DEFENSE HEALTH AGENCY": "DHA",
+    "DEFENSE INFORMATION SYSTEMS AGENCY": "DISA", "U.S. SPECIAL OPERATIONS COMMAND": "SOCOM",
+    "DEFENSE THREAT REDUCTION AGENCY": "DTRA", "WASHINGTON HEADQUARTERS SERVICES": "WHS",
+    "DEFENSE ADVANCED RESEARCH PROJECTS AGENCY": "DARPA", "U.S. TRANSPORTATION COMMAND": "TRANSCOM",
+}
+_MONTHS = {m: i for i, m in enumerate(
+    ["jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "oct", "nov", "dec"], 1)}
+_DATE_RE = r"((?:Jan|Feb|March|Mar|April|Apr|May|June|Jun|July|Jul|Aug|Sept|Sep|Oct|Nov|Dec)[a-z]*\.?\s+(?:\d{1,2},\s+)?\d{4})"
+_AMOUNT_RE = re.compile(r"\$\s?([\d,]+(?:\.\d+)?)\s*(million|billion)?", re.IGNORECASE)
+
+
+def _to_millions(number: str, unit: Optional[str]) -> float:
+    """'$4,513,215,000' → 4513.215; '$517 million' → 517; '$1.2 billion' → 1200."""
+    value = float(number.replace(",", ""))
+    if unit and unit.lower() == "billion":
+        return value * 1000.0
+    if unit and unit.lower() == "million":
+        return value
+    return value / 1_000_000.0
+
+
+def _iso_date(text: str) -> Optional[str]:
+    """'Dec. 31, 2029' → '2029-12-31'; 'December 2035' → '2035-12-01'."""
+    m = re.match(r"([A-Za-z]+)\.?\s+(?:(\d{1,2}),\s+)?(\d{4})", text.strip())
+    if not m or m.group(1)[:3].lower() not in _MONTHS:
+        return None
+    month = _MONTHS[m.group(1)[:3].lower()]
+    day = int(m.group(2)) if m.group(2) else 1
+    return f"{int(m.group(3)):04d}-{month:02d}-{day:02d}"
+
+
+def parse_dod_award_paragraph(text: str, branch: Optional[str] = None,
+                              announcement_date: Optional[str] = None) -> Optional[Contract]:
+    """Parse one defense.gov award paragraph; None if it isn't a single-awardee award."""
+    text = " ".join(text.split())
+    if "$" not in text or not re.search(r"\b(awarded|award)\b", text, re.IGNORECASE):
+        return None
+    if re.match(r"(the following|each of the following)", text, re.IGNORECASE):
+        return None  # multi-awardee lists: no single company to attribute value to
+
+    awardee = text.split(",", 1)[0].strip()
+    if not awardee or len(awardee) > 120 or re.search(r"\b(awarded|award)\b", awardee, re.IGNORECASE):
+        return None
+
+    amt = _AMOUNT_RE.search(text)
+    if not amt:
+        return None
+    value_m = _to_millions(amt.group(1), amt.group(2))
+
+    funded_m = None
+    fm = re.search(r"funds in the amount of \$\s?([\d,]+(?:\.\d+)?)\s*(million|billion)?", text, re.IGNORECASE) \
+        or re.search(r"\$\s?([\d,]+(?:\.\d+)?)\s*(million|billion)?[^.$]{0,120}?(?:were|was|are|is|will be) obligated",
+                     text, re.IGNORECASE)
+    if fm:
+        funded_m = _to_millions(fm.group(1), fm.group(2))
+
+    completion = None
+    cm = re.search(r"(?:completion date of|completed by|complete(?:d)? (?:in|by))\s+" + _DATE_RE, text, re.IGNORECASE)
+    if cm:
+        completion = _iso_date(cm.group(1))
+
+    agency = None
+    am = re.search(r"^(.*?),? (?:is|are) the contracting activit", text)
+    if am:
+        # Last sentence before "is the contracting activity" ("D.C." has no
+        # space after its periods, so it doesn't count as a sentence break).
+        sentence = re.split(r"\.\s+(?=[A-Z*])", am.group(1))[-1]
+        agency = sentence.split(", ")[0].strip() or None
+
+    sole = bool(re.search(r"sole[- ]source|not competitively procured|2304\(c\)\(1\)|3204\(a\)\(1\)",
+                          text, re.IGNORECASE))
+    competitive = bool(re.search(r"competitively procured|offers? (?:were |was )?received|full and open",
+                                 text, re.IGNORECASE)) and not sole
+
+    ct = _parse_contract_type(text)
+    desc = text[:1000]
+    return Contract(
+        awardee_name=awardee,
+        contract_value=round(value_m, 3),
+        funded_amount=round(funded_m, 3) if funded_m is not None else None,
+        contract_type=ct,
+        agency=agency or branch,
+        branch=branch,
+        description=desc,
+        completion_date=completion,
+        award_date=announcement_date,
+        is_sole_source=sole,
+        is_competitive=competitive,
+        is_idiq=_detect_is_idiq(text, ct),
+        raw_text=text,
+        pricing_type=_detect_pricing_type(text),
+    )
+
+
+def parse_dod_announcement_html(html: str) -> List[Contract]:
+    """Parse a defense.gov daily contracts announcement page into Contracts."""
+    from bs4 import BeautifulSoup
+
+    soup = BeautifulSoup(html, "html.parser")
+    title = soup.find("h1") or soup.find("title")
+    announcement_date = None
+    if title:
+        dm = re.search(_DATE_RE, title.get_text(" "))
+        announcement_date = _iso_date(dm.group(1)) if dm else None
+
+    body = soup.find("div", class_="body") or soup.find("div", class_="body-copy") or soup.body or soup
+    contracts, branch = [], None
+    for el in body.find_all(["p", "h2", "h3", "h4", "strong"]):
+        if el.name == "strong" and el.find_parent("p"):
+            continue  # handled with its paragraph
+        text = " ".join(el.get_text(" ").split())
+        heading = text.upper().rstrip(":")
+        if heading in _AGENCY_HEADINGS:
+            branch = _AGENCY_HEADINGS[heading]
+            continue
+        c = parse_dod_award_paragraph(text, branch=branch, announcement_date=announcement_date)
+        if c:
+            contracts.append(c)
+    return contracts
+
+
+def _http_get(url: str) -> str:
     try:
-        from curl_cffi import requests as cf_requests
+        from curl_cffi import requests as cf_requests  # browser TLS fingerprint; defense.gov blocks bots
         resp = cf_requests.get(url, impersonate="chrome120", timeout=15)
-        resp.raise_for_status()
     except ImportError:
-        try:
-            import requests
-            resp = requests.get(url, headers={"User-Agent": "Mozilla/5.0"}, timeout=15)
-            resp.raise_for_status()
-        except Exception as e:
-            raise ConnectionError(f"Could not fetch DoD contracts page: {e}")
+        import requests
+        resp = requests.get(url, headers={"User-Agent": "Mozilla/5.0"}, timeout=15)
+    resp.raise_for_status()
+    return resp.text
+
+
+def parse_from_dod_html(url: str = DOD_CONTRACTS_URL, max_contracts: int = 500) -> List[Contract]:
+    """
+    Scrape defense.gov contract announcements. `url` may be a single day's
+    announcement or the Contracts listing page, in which case the most recent
+    announcement linked from it is fetched. Requires beautifulsoup4.
+    Raises ConnectionError when the page can't be fetched.
+    """
+    try:
+        html = _http_get(url)
     except Exception as e:
         raise ConnectionError(f"Could not fetch DoD contracts page: {e}")
 
-    soup = BeautifulSoup(resp.text, "html.parser")
-    contracts = []
-
-    # DoD contract page structure: paragraphs with contract text blocks
-    # Each contract paragraph is typically separated by double-line breaks
-    # and contains company name at start, dollar amount, agency at end.
-    
-    # Find main content area
-    content = soup.find("div", class_="body-copy") or soup.find("div", id="main-content") or soup.body
-    if not content:
-        return []
-
-    text = content.get_text(separator="\n")
-    # Split on blank lines to get individual contract blurbs
-    blocks = re.split(r"\n{2,}", text.strip())
-
-    dollar_re = re.compile(r"\$[\d,]+(?:\.\d+)?(?:\s*(?:million|billion))?", re.IGNORECASE)
-    date_re = re.compile(r"\b(?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)[a-z]*\.?\s+\d{1,2},?\s+\d{4}\b", re.IGNORECASE)
-
-    for block in blocks[:max_contracts]:
-        block = block.strip()
-        if len(block) < 80:
-            continue
-
-        # Extract dollar amount
-        amounts = dollar_re.findall(block)
-        contract_value = 0.0
-        if amounts:
-            raw_amt = amounts[0].replace("$", "").replace(",", "").strip()
-            mult = 1.0
-            if "billion" in raw_amt.lower():
-                mult = 1000.0
-                raw_amt = re.sub(r"billion", "", raw_amt, flags=re.IGNORECASE).strip()
-            elif "million" in raw_amt.lower():
-                raw_amt = re.sub(r"million", "", raw_amt, flags=re.IGNORECASE).strip()
+    contracts = parse_dod_announcement_html(html)
+    if not contracts:
+        # Listing page → follow the newest "Contracts For <date>" article link
+        m = re.search(r'href="((?:https://www\.defense\.gov)?/News/Contracts/Contract/Article/\d+/?[^"]*)"', html)
+        if m:
+            article = m.group(1)
+            if article.startswith("/"):
+                article = "https://www.defense.gov" + article
             try:
-                contract_value = float(raw_amt) * mult
-            except ValueError:
-                contract_value = 0.0
-
-        # Extract awardee (first sentence or line usually has company name)
-        lines = [l.strip() for l in block.split("\n") if l.strip()]
-        awardee = lines[0] if lines else "Unknown"
-        # Trim long awardee lines to the first comma segment
-        if "," in awardee:
-            awardee = awardee.split(",")[0].strip()
-
-        # Extract date
-        dates = date_re.findall(block)
-        award_date = dates[-1] if dates else None
-
-        # Detect agency from trailing line
-        agency = None
-        for line in reversed(lines):
-            if any(w in line.lower() for w in ["army", "navy", "air force", "marines", "disa", "dia", "dha", "mda", "dtra", "pentagon"]):
-                agency = line
-                break
-
-        ct = _parse_contract_type(block)
-        c = Contract(
-            awardee_name=awardee,
-            contract_value=contract_value,
-            contract_type=ct,
-            agency=agency,
-            description=block[:500],
-            award_date=award_date,
-            is_sole_source=_detect_sole_source(block, ct),
-            is_competitive=_detect_competitive(block),
-            is_idiq=_detect_is_idiq(block, ct),
-            raw_text=block,
-        )
-        contracts.append(c)
-
-    return contracts
+                contracts = parse_dod_announcement_html(_http_get(article))
+            except Exception as e:
+                raise ConnectionError(f"Could not fetch DoD announcement {article}: {e}")
+    return contracts[:max_contracts]
 
 
 # ── Enrich contracts ──────────────────────────────────────────────────────────

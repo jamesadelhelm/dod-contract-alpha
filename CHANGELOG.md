@@ -4,6 +4,24 @@ All notable changes to the DoD Contract Intelligence Agent. Newest first.
 
 ## Unreleased
 
+### defense.gov scraper (`--source live`)
+- **Contract values were a million times too large.** defense.gov prints full dollar
+  figures ("$4,513,215,000"); the scraper kept them in dollars while the whole
+  pipeline uses millions, maxing out every contract-materiality score.
+- The default URL is the Contracts *listing* page, which the old parser could never
+  read. The scraper now follows the newest "Contracts For <date>" announcement
+  linked from it.
+- Rewritten as a paragraph parser (`parse_dod_announcement_html`):
+  - branch from agency headings (ARMY, NAVY, DLA, …) and the contracting activity
+  - funded amount from "funds … were obligated", so the IDIQ haircut can apply
+  - completion date from "estimated completion date of …" / "completed by …" (it was
+    previously stored as the *award* date); the award date is now the announcement
+    date
+  - sole-source detection from statutory language (10 U.S.C. 3204(a)(1) / 2304(c)(1),
+    "not competitively procured") and competitive detection from offers received
+  - multi-awardee "The following companies…" paragraphs skipped
+- Fixture-based tests in the published announcement format.
+
 ### Sector classification
 - A probe of 25 realistic USAspending descriptions found 9 misclassified; all 28
   probe cases now pass and are regression-tested. Fixes:
