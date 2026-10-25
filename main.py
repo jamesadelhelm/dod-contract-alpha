@@ -168,6 +168,7 @@ def parse_args(argv=None):
 
 _LAST_SCORES_PATH    = DATA_DIR / "last_scores.json"
 _SCORE_HISTORY_PATH  = DATA_DIR / "score_history.json"
+_SIGNAL_LOG_PATH     = DATA_DIR / "signal_log.json"
 _PORTFOLIO_PATH      = DATA_DIR / "portfolio.json"
 _HISTORY_MAX_ENTRIES = 30
 
@@ -207,6 +208,9 @@ def _update_score_history(scores: list, fundamentals_map: dict) -> None:
                 "verdict": s.verdict.value,
                 "bear_mos": round(s.dcf.bear_mos, 1) if s.dcf and s.dcf.bear_mos is not None else None,
                 "date": run_date,
+                "price": round(fundamentals_map[s.ticker].current_price, 2)
+                         if fundamentals_map.get(s.ticker) and fundamentals_map[s.ticker].current_price else None,
+                "action": s.action or None,
             }
             ticker_history = history.get(s.ticker, [])
             # Avoid duplicate entries for the same calendar date
@@ -218,6 +222,27 @@ def _update_score_history(scores: list, fundamentals_map: dict) -> None:
         _SCORE_HISTORY_PATH.write_text(json.dumps(history, indent=2))
     except Exception as e:
         print(f"  ⚠️  Could not update score history ({_SCORE_HISTORY_PATH.name}): {e}")
+
+
+def _load_signal_log() -> dict:
+    try:
+        if _SIGNAL_LOG_PATH.exists():
+            return json.loads(_SIGNAL_LOG_PATH.read_text())
+    except Exception as e:
+        print(f"  ⚠️  Could not read {_SIGNAL_LOG_PATH.name}: {e}")
+    return {}
+
+
+def _update_signal_log(scores: list, fundamentals_map: dict) -> dict:
+    """Open/close allocation signals for the track record (live runs only)."""
+    from src.track_record import update_signal_log
+    log = update_signal_log(_load_signal_log(), scores, fundamentals_map,
+                            datetime.now().strftime("%Y-%m-%d"))
+    try:
+        _SIGNAL_LOG_PATH.write_text(json.dumps(log, indent=2))
+    except Exception as e:
+        print(f"  ⚠️  Could not save {_SIGNAL_LOG_PATH.name}: {e}")
+    return log
 
 
 def _load_last_scores() -> dict:
@@ -672,9 +697,11 @@ def run_pipeline(args) -> RunResult:
 
     # Save scores for next-run delta comparison. Persist the unfiltered universe so
     # a --top/--min-score run doesn't make every other name look "new" next time.
+    signal_log = {}
     if tracking:
         _save_last_scores(all_scores, fundamentals_map)
         _update_score_history(all_scores, fundamentals_map)
+        signal_log = _update_signal_log(all_scores, fundamentals_map)
 
     unmatched_value = sum(c.contract_value for c in private_contracts if c.contract_value)
     n_priv = len(private_contracts)
@@ -726,6 +753,7 @@ def run_pipeline(args) -> RunResult:
             tracking_note=tracking_note,
             universe_scores=all_scores,
             deep_dives=args.deep_dives,
+            signal_log=signal_log,
             lookback_days=args.days if args.source == "usaspending" and not data_source_fallback else None,
         )
         save_report(report_content, output_path)

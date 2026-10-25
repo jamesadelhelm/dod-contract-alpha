@@ -4,6 +4,18 @@ All notable changes to the DoD Contract Intelligence Agent. Newest first.
 
 ## Unreleased
 
+### Signal track record
+- **The tool now builds its own out-of-sample record.** Each live run logs allocation
+  signals to `data/signal_log.json`. A signal opens when a name first gets an
+  allocation and closes when the allocation goes to 0, with dates and prices. Section
+  11 gains a **Signal Track Record**: realized returns for closed signals,
+  mark-to-market for open ones, and mean / median / hit rate. It's a step toward the
+  #1 limitation, since the weights have never been backtested.
+- `score_history.json` entries now include price and action.
+- **Test isolation:** a shared `conftest.py` redirects every persisted-state path to a
+  temp directory, so tests that force change tracking on can never touch the real
+  `data/` history files.
+
 ### Packaging
 - **CI:** a GitHub Actions workflow runs the offline suite on Python 3.9–3.13. Locally
   the suite was verified on 3.10 and 3.14, and a test parses every source file with 3.9

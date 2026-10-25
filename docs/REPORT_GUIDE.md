@@ -318,6 +318,11 @@ sector peers in this run. This complements 1d, which compares names side by side
   - 🟡 Moderate: ≤ 5
   - ⚠️ Low: ≤ 10
   - ❌ Very Low: more than 10
+- **Signal Track Record** (once live runs have logged signals): every allocation signal,
+  meaning the date and price when a name first got a BUY / Start N% allocation and when it
+  lost it. It shows realized returns for closed signals and mark-to-market for open ones,
+  with mean, median and hit rate. It's the tool's own out-of-sample record. Price-only, so
+  compare with a defense benchmark over the same dates.
 - **Known limitations and methodology notes.**
 
 ---

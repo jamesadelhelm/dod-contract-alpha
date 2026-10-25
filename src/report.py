@@ -1984,6 +1984,7 @@ def generate_report(
     universe_scores: Optional[List[CompanyScore]] = None,
     lookback_days: Optional[int] = None,
     deep_dives: str = "all",
+    signal_log: Optional[Dict] = None,
 ) -> str:
     """
     Render the markdown report. `ranked_scores` is what to display (after any
@@ -3529,6 +3530,9 @@ def generate_report(
                     f"| {ticker} | {n} | {lo:.1f}–{hi:.1f} | {spread:.1f} pts | {trend} | {stab} |"
                 )
             lines.append("")
+
+    from src.track_record import track_record_lines
+    lines += track_record_lines(signal_log or {}, fundamentals_map)
 
     lines += [
         "### Known Limitations",

@@ -404,8 +404,11 @@ specialist-tier bounds (`SPECIALIST_TIER`) and the fallback government-revenue t
 
 ## Monitoring and portfolio tracking
 
-**Run history.** Every live run saves `data/last_scores.json` (the latest snapshot) and
-`data/score_history.json` (up to 30 runs per ticker, one per day). These drive the `Chg`
+**Run history.** Every live run saves `data/last_scores.json` (the latest snapshot),
+`data/score_history.json` (up to 30 runs per ticker, one per day, with price and action)
+and `data/signal_log.json`. The signal log records the date and price when a name first
+gets an allocation, and again when that allocation goes to zero. It feeds the Signal
+Track Record. These drive the `Chg`
 column, the trend arrows, Changes Since Last Run, score stability and Signal Strength.
 Only live runs are compared with or saved into history. Offline, demo and fallback runs say
 so and leave the history untouched.
@@ -439,7 +442,7 @@ Positions that won no contracts in the current window still get a current price.
 
 | Issue | Detail |
 |-------|--------|
-| **No backtesting** | Weights and thresholds come from first principles, not realized returns. This is the most important limitation for real capital |
+| **No backtesting** | Weights and thresholds come from first principles, not realized returns. This is the most important limitation for real capital. To start building evidence, every live run logs allocation signals to `data/signal_log.json`, and Section 11's **Signal Track Record** reports their returns |
 | **USAspending lag** | New awards appear 30–90 days late. Fiscal-year mode captures the big awards since Oct 1; `--source live` covers same-day announcements |
 | **Award amounts are lifetime totals** | USAspending reports each award's cumulative obligations, and an award qualifies if it had *any* activity in the window. A long-running contract modified this year counts at its full multi-year value, so contract-materiality and velocity figures can overstate new business |
 | **Funded vs. ceiling** | USAspending search results report one award amount, so the IDIQ funded-vs-ceiling haircut can only fire on sources that report both (e.g. the sample contracts). Verify task-order funding before treating a ceiling as revenue |

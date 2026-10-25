@@ -23,6 +23,7 @@ data/resolved_cache.json
 # Per-run score history (generated after each live run; ignored to avoid merge conflicts)
 data/last_scores.json
 data/score_history.json
+data/signal_log.json
 
 # API keys / secrets
 .env
