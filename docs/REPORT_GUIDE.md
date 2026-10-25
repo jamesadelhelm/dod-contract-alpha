@@ -284,9 +284,9 @@ One block per company, highest score first.
   Verdict: ✅ Ready to Deploy / ⚠️ Conditional / ❌ Hold, or ⏳ Not Deployable at This Price
   for names without an allocation.
 - **What Would Change My Mind (PA+):**
-  - how far each component could fall before the verdict drops below PA+ (🔴 ≤ 10 raw points,
-    🟡 ≤ 20, 🟢 more)
-  - concrete thesis-break scenarios for the most fragile ones
+  - how far each component could fall on its own before the verdict drops below PA+, and the
+    score it would have to reach (🔴 ≤ 10 raw points, 🟡 ≤ 20, 🟢 more, ⚪ can't flip it alone)
+  - concrete thesis-break scenarios for the most fragile components that can flip it
   - for shield names, the exact discount-rate rise that would erase the bear-case
     protection
 - **Contract Quality Scorecard:** sole-source rate, pricing mix (fixed-price vs. cost-plus vs.
