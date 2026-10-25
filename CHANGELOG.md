@@ -4,6 +4,18 @@ All notable changes to the DoD Contract Intelligence Agent. Newest first.
 
 ## Unreleased
 
+### Maintenance and transparency
+- **Signal Strength shows how it was earned.** The per-component breakdown was
+  computed and then thrown away. It now prints under the score in each deep dive
+  (e.g. `score ≥75 (+3) · bear MoS +16% (+3) · data A (+2) · history <3 runs (+0) ·
+  no data flags (+1)`) and is included in the JSON export.
+- Added direct tests for the DCF growth blend (`_growth_assumptions`): the
+  three-source weights, two-source fallbacks, out-of-range rejection, scenario
+  ordering, and the moat and negative-FCF adjustments. It drives every scenario IV
+  but was imported by the DCF tests and never exercised.
+- pyflakes-clean `src/` and `tests/`: removed unused imports and dead variables,
+  and made `edgar.py`'s type hints resolvable.
+
 ### defense.gov scraper (`--source live`)
 - **Contract values were a million times too large.** defense.gov prints full dollar
   figures ("$4,513,215,000"); the scraper kept them in dollars while the whole

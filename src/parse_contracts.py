@@ -11,7 +11,7 @@ import re
 from pathlib import Path
 from typing import List, Optional
 
-from src.models import Contract, ContractType, Sector
+from src.models import Contract, ContractType
 from src.entity_resolution import resolve_ticker
 from src.classify_sector import classify_sector
 from config import SAMPLE_CONTRACTS_PATH, DOD_CONTRACTS_URL

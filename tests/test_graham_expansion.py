@@ -14,7 +14,6 @@ verdict. The fix simulates the rally directly (same technique as
 _estimate_graham_upgrade_price, scanning upward instead of downward) by
 re-scoring Graham Value with price-scaled multiples.
 """
-import pytest
 from src.report import _estimate_graham_expansion_price, _what_would_change
 from src.models import (
     CompanyScore, ComponentScore, Verdict, Sector, DCFResult, CompanyFundamentals,

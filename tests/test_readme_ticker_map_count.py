@@ -6,9 +6,6 @@ entries / 179 public / 49 private) after later commits added entries without
 updating the docs. This test doesn't prevent the count from changing — it
 just makes sure README.md is updated in the same PR that changes the map.
 """
-import re
-from pathlib import Path
-
 import yaml
 
 from config import TICKER_MAP_PATH, BASE_DIR

@@ -13,7 +13,6 @@ Quick examples (run `python main.py --help` for every option):
 
 from __future__ import annotations
 
-import sys
 import os
 import json
 import argparse
@@ -196,7 +195,6 @@ def _update_score_history(scores: list, fundamentals_map: dict) -> None:
         history = _load_score_history()
         run_date = datetime.now().strftime("%Y-%m-%d")
         for s in scores:
-            f = fundamentals_map.get(s.ticker)
             entry = {
                 "score": round(s.final_score, 1),
                 "verdict": s.verdict.value,

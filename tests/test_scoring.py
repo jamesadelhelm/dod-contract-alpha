@@ -11,8 +11,6 @@ Validates:
 
 Run with: pytest tests/ -v
 """
-import pytest
-from unittest.mock import patch
 from src.models import CompanyFundamentals, Contract, ContractType, Sector, Verdict
 from src.scoring import (
     _safe, _clamp, _score_bracket,

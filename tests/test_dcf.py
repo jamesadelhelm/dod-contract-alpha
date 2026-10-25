@@ -449,3 +449,49 @@ class TestRunDcf:
             iv_slow = result_slow.base.intrinsic_value_per_share
             if iv_high is not None and iv_slow is not None:
                 assert iv_high > iv_slow
+
+
+# ── Growth assumptions ─────────────────────────────────────────────────────────
+# _growth_assumptions drives every bear/base/bull IV but had no direct tests.
+
+class TestGrowthAssumptions:
+    def test_no_company_data_uses_sector_defaults(self):
+        f = _make_f()
+        assert _growth_assumptions(f, Sector.SHIPBUILDING) == (3, 2, 5, 3, 8, 5)
+
+    def test_three_source_blend_weights(self):
+        # anchor = 0.40*10 + 0.35*6 + 0.25*2 = 6.6; base yr1-5 = 0.6*6.6 + 0.4*5 = 5.96 → 6.0
+        f = _make_f(revenue_cagr_3yr=10.0, revenue_growth_forward=6.0, revenue_growth_1yr=2.0)
+        bear_g1, _, base_g1, _, bull_g1, _ = _growth_assumptions(f, Sector.SHIPBUILDING)
+        assert base_g1 == pytest.approx(6.0)
+        assert bear_g1 == pytest.approx(round(min(6.6 * 0.4, 3), 1))
+        assert bull_g1 >= base_g1 + 3
+
+    @pytest.mark.parametrize("kw, anchor", [
+        (dict(revenue_cagr_3yr=10.0, revenue_growth_forward=6.0), 8.0),   # 50/50
+        (dict(revenue_cagr_3yr=10.0, revenue_growth_1yr=5.0), 8.0),       # 60/40
+        (dict(revenue_growth_forward=10.0, revenue_growth_1yr=5.0), 8.0), # 60/40
+    ])
+    def test_two_source_fallbacks(self, kw, anchor):
+        _, _, base_g1, _, _, _ = _growth_assumptions(_make_f(**kw), Sector.SHIPBUILDING)
+        assert base_g1 == pytest.approx(round(anchor * 0.6 + 5 * 0.4, 1))
+
+    def test_out_of_range_growth_is_ignored(self):
+        # 300% TTM growth is an M&A artifact — ignored, sector defaults stand
+        f = _make_f(revenue_growth_1yr=300.0)
+        assert _growth_assumptions(f, Sector.SHIPBUILDING) == (3, 2, 5, 3, 8, 5)
+
+    def test_scenarios_are_ordered(self):
+        for g in (-8.0, 0.0, 4.0, 15.0, 45.0):
+            bear, _, base, _, bull, _ = _growth_assumptions(_make_f(revenue_growth_1yr=g), Sector.AEROSPACE)
+            assert bear <= base < bull, g
+
+    def test_wide_moat_boosts_bull_only(self):
+        narrow = _growth_assumptions(_make_f(revenue_growth_1yr=5.0, moat_rating="Narrow"), Sector.AEROSPACE)
+        wide = _growth_assumptions(_make_f(revenue_growth_1yr=5.0, moat_rating="Wide"), Sector.AEROSPACE)
+        assert wide[4] == narrow[4] + 2 and wide[:4] == narrow[:4]
+
+    def test_negative_fcf_cuts_bear(self):
+        pos = _growth_assumptions(_make_f(revenue_growth_1yr=5.0), Sector.AEROSPACE)
+        neg = _growth_assumptions(_make_f(revenue_growth_1yr=5.0, free_cash_flow_margin=-3.0), Sector.AEROSPACE)
+        assert neg[0] == pos[0] - 2

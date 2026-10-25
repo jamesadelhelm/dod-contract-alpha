@@ -8,12 +8,11 @@ The 0-10 scale breaks down as:
   Stability      0-1: ≥3 run history, spread ≤3pts → 1
   No data flags  0-1: no "data check" red flags → 1
 """
-import pytest
-from dataclasses import dataclass, field
+from dataclasses import dataclass
 from typing import List, Optional
 from src.report import _compute_conviction_score
 from src.models import (
-    CompanyScore, ComponentScore, Verdict, Sector, Contract,
+    CompanyScore, ComponentScore, Verdict, Sector,
 )
 
 

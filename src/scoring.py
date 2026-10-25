@@ -18,7 +18,7 @@ from typing import List, Tuple, Optional
 from src.dcf import run_dcf as _run_dcf, stress_iv as _stress_iv
 from src.models import (
     Contract, CompanyFundamentals, ComponentScore, CompanyScore,
-    ContractType, Sector, Verdict, SpecialistProfile, SpecialistTierStatus
+    ContractType, Sector, Verdict, SpecialistProfile,
 )
 from config import SCORE_WEIGHTS, VERDICT_THRESHOLDS, OVERRIDE_RULES
 

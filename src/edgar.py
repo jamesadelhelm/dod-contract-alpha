@@ -21,11 +21,13 @@ Falls back gracefully when filings can't be parsed.
 
 from __future__ import annotations
 import re
-import json
 import time
-from typing import Optional, Dict, List, Tuple
+from typing import TYPE_CHECKING, Optional, Dict, List, Tuple
 from dataclasses import dataclass, field
 import requests
+
+if TYPE_CHECKING:
+    from src.models import CompanyFundamentals
 
 from config import SEC_USER_AGENT
 
@@ -221,7 +223,7 @@ def _get_latest_10k(cik: str) -> Tuple[Optional[str], Optional[str], Optional[st
                 )
                 return filing_index_url, date, acc
 
-    except Exception as e:
+    except Exception:
         pass
 
     return None, None, None
@@ -287,7 +289,7 @@ def _fetch_filing_text(cik: str, accession: str) -> Optional[str]:
         text = re.sub(r'\s+', ' ', text)
         return text
 
-    except Exception as e:
+    except Exception:
         return None
 
 

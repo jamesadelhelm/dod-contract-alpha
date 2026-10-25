@@ -171,6 +171,7 @@ class CompanyScore:
     dcf: object = None           # DCFResult, set after scoring
     data_completeness_pct: float = 0.0  # % of key fundamentals fields that are non-None
     signal_strength: int = 0  # 0–10 conviction score (score + bear MoS + data + score stability + data flags)
+    signal_breakdown: str = ""  # how the Signal Strength points were earned
     # Capital-deployment guidance, set by report.apply_allocations()
     deployment_tier: str = ""         # "tier1" | "tier2" | "wait" | "" (not a PA+ name)
     position_size_pct: float = 0.0    # suggested % of equity portfolio after cluster caps

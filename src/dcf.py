@@ -786,7 +786,6 @@ def _verdict(
     iv_base  = base_s.intrinsic_value_per_share
     iv_low   = bear_s.intrinsic_value_per_share
     iv_high  = bull_s.intrinsic_value_per_share
-    price    = f.market_cap_millions  # proxy if no share price
 
     parts = []
     if iv_base and iv_low and iv_high:

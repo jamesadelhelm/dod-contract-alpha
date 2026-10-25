@@ -32,6 +32,7 @@ def company_record(s: CompanyScore, f=None) -> dict:
         "final_score": s.final_score,
         "verdict": s.verdict.value,
         "signal_strength": s.signal_strength,
+        "signal_breakdown": s.signal_breakdown or None,
         "components": {
             "buffett_quality": s.buffett_quality.raw,
             "graham_value": s.graham_value.raw,

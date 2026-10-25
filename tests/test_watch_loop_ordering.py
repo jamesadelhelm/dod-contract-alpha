@@ -12,7 +12,7 @@ state before calling main().
 
 This test doesn't need real scoring — it only verifies the call order.
 """
-from unittest.mock import patch, call
+from unittest.mock import patch
 
 import main as main_module
 

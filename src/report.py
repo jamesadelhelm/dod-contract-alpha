@@ -5,7 +5,7 @@ Report generator: produces a detailed markdown analyst-style report.
 from __future__ import annotations
 from datetime import datetime
 from typing import List, Dict, Optional
-from src.models import CompanyScore, Contract, Verdict, Sector, SpecialistTierStatus, MacroContext
+from src.models import CompanyScore, Contract, Verdict, Sector, MacroContext
 from config import VERDICT_THRESHOLDS, SCORE_WEIGHTS
 
 
@@ -217,7 +217,8 @@ def _compute_conviction_score(
     s: CompanyScore,
     f,
     score_history: dict = None,
-) -> tuple[int, str]:
+    with_breakdown: bool = False,
+):
     """
     Compute a 0–10 Signal Strength score that answers: "How much should I trust
     this signal before deploying capital?"
@@ -229,7 +230,7 @@ def _compute_conviction_score(
       0–1 pt : Score stability across multiple runs
       0–1 pt : No data validation red flags
 
-    Returns (score_int, rationale_str).
+    Returns (score_int, label), or (score_int, label, breakdown) with with_breakdown=True.
     """
     pts = 0
     parts = []
@@ -254,15 +255,15 @@ def _compute_conviction_score(
         parts.append("no bear IV (+0)")
     elif bm >= 5:
         pts += 3
-        parts.append(f"bear MoS +{bm:.0f}% (+3)")
+        parts.append(f"bear MoS {bm:+.0f}% (+3)")
     elif bm >= 0:
         pts += 2
-        parts.append(f"bear MoS {bm:.0f}% (+2)")
+        parts.append(f"bear MoS {bm:+.0f}% (+2)")
     elif bm >= -15:
         pts += 1
-        parts.append(f"bear MoS {bm:.0f}% (+1)")
+        parts.append(f"bear MoS {bm:+.0f}% (+1)")
     else:
-        parts.append(f"bear MoS {bm:.0f}% (+0)")
+        parts.append(f"bear MoS {bm:+.0f}% (+0)")
 
     # ── Component 3: data completeness ───────────────────────────────────────
     pct = getattr(s, "data_completeness_pct", 0.0) or 0.0
@@ -309,7 +310,8 @@ def _compute_conviction_score(
     else:
         label = "Insufficient — data gaps or model uncertainty too high"
 
-    rationale = " | ".join(parts)
+    if with_breakdown:
+        return pts, label, " · ".join(parts)
     return pts, label
 
 
@@ -1492,7 +1494,6 @@ def _generate_pa_buy_priority(
 
     # Narrative
     top = sorted_pa[0]
-    top_f = (fundamentals_map or {}).get(top.ticker)
     top_bear_mos = top.dcf.bear_mos if top.dcf else None
     top_impl_g   = top.dcf.implied_growth_rate if top.dcf else None
     top_base_g   = top.dcf.base_growth if top.dcf else None
@@ -1923,7 +1924,8 @@ def annotate_scores(
     """
     for s in ranked_scores:
         f_ctx = (fundamentals_map or {}).get(s.ticker)
-        s.signal_strength, _ = _compute_conviction_score(s, f_ctx, score_history or {})
+        s.signal_strength, _, s.signal_breakdown = _compute_conviction_score(
+            s, f_ctx, score_history or {}, with_breakdown=True)
     apply_allocations(ranked_scores, fundamentals_map)
 
 
@@ -2300,7 +2302,6 @@ def generate_report(
             dollar_alloc = portfolio_size * size_pct / 100.0
             bear_iv  = s_pnl.dcf.bear_iv
             base_iv  = s_pnl.dcf.base_iv
-            bull_iv  = s_pnl.dcf.bull_iv
             bear_mos = s_pnl.dcf.bear_mos
             base_mos = s_pnl.dcf.margin_of_safety_base
             bull_mos = s_pnl.dcf.bull_mos
@@ -2814,6 +2815,8 @@ def generate_report(
                 f"**Signal Strength: {conv_pts}/10** {filled}{empty}  "
                 f"*{conv_label}*"
             )
+            if s.signal_breakdown:
+                lines.append(f"<sub>{s.signal_breakdown}</sub>")
             lines.append("")
 
         lines += [
@@ -3003,8 +3006,6 @@ def generate_report(
                 if ann_bear is not None and ann_bear < 0 and d.bear_iv is not None:
                     # How many years to break even in bear case?
                     if d.bear_iv > 0 and cur > 0 and d.bear_iv < cur:
-                        import math as _math
-                        with_div = True
                         # price_return × yrs ≈ ann years; solve (bear_iv/cur)^(1/yrs) × (1+div)^yrs = 1
                         # Simplified: just find yrs where (bear_iv/cur)^(1/yrs) + div_yield ≥ 0
                         for yrs in range(4, 16):
@@ -3416,7 +3417,6 @@ def generate_report(
     # A company that scores 71 every run is much more investable than one that
     # swings 58–79. Stability = score range ≤ 4 pts over ≥ 3 runs.
     if score_history:
-        import statistics as _st_stats
         stability_rows = []
         for s in ranked_scores:
             hist = score_history.get(s.ticker, [])
