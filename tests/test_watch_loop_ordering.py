@@ -1,43 +1,56 @@
 """
-Regression test for _run_watch_loop()'s prior-state capture ordering.
+Material-change alerts must compare this run with the PREVIOUS run.
 
-main() writes the current run's scores to data/last_scores.json as one of
-its last steps (via _save_last_scores). _run_watch_loop() previously called
-_load_last_scores() AFTER main() returned, which reads back the state that
-main() had just written for the run that just happened, not the run before
-it. Every comparison in the loop (SELL / REDUCE / REVIEW / NEW BUY) compared
-the current run against itself, so the alert system could never fire
-regardless of what actually changed between runs. The fix captures prior
-state before calling main().
-
-This test doesn't need real scoring — it only verifies the call order.
+The pipeline writes the current run to data/last_scores.json near its end.
+--watch once loaded "last scores" after the run finished — reading back the run
+that had just happened — so every comparison was a run against itself and no
+alert could ever fire. Alerts are now computed inside run_pipeline() from the
+snapshot it loaded before saving, and --watch reuses them.
 """
 from unittest.mock import patch
 
 import main as main_module
 
 
-def test_last_scores_loaded_before_main_runs():
-    call_order = []
+def test_alerts_compare_against_previous_snapshot_before_it_is_overwritten():
+    calls = []
+    real = main_module._check_material_changes
 
-    def _fake_load_last_scores():
-        call_order.append("load_last_scores")
-        return {}
+    def spy(scores, last, fmap):
+        calls.append(("check", dict(last)))
+        return real(scores, last, fmap)
 
-    def _fake_run_pipeline(args):
-        call_order.append("main")
-        # no scores -> loop logs "no scores returned" and continues
-        return main_module.RunResult([], {}, tracking=True)
+    def fake_save(scores, fmap):
+        calls.append(("save", None))
 
-    args = type("Args", (), {
-        "watch_interval": 1, "alert_email": None, "smtp_from": None, "smtp_server": "smtp.gmail.com",
-    })()
+    # Pretend HII was Potentially Attractive last run and LDOS was too.
+    prev = {"LDOS": {"score": 75.0, "verdict": "Potentially Attractive", "bear_mos": 10.0}}
+    with patch.object(main_module, "_check_material_changes", side_effect=spy), \
+         patch.object(main_module, "_tracking_status", return_value=(True, None)), \
+         patch.object(main_module, "_load_last_scores", return_value=prev), \
+         patch.object(main_module, "_load_score_history", return_value={}), \
+         patch.object(main_module, "_save_last_scores", side_effect=fake_save), \
+         patch.object(main_module, "_update_score_history"):
+        result = main_module.run_pipeline(main_module.parse_args(["--source", "mock", "--no-live", "--no-report"]))
 
-    with patch.object(main_module, "_load_last_scores", side_effect=_fake_load_last_scores), \
-         patch.object(main_module, "run_pipeline", side_effect=_fake_run_pipeline), \
+    assert [c[0] for c in calls] == ["check", "save"]
+    assert calls[0][1] == prev
+    # LDOS is Watchlist in the mock data → a REDUCE alert against the prior PA+ verdict
+    assert any("REDUCE LDOS" in a for a in result.alerts)
+
+
+def test_watch_loop_uses_pipeline_alerts():
+    sent = []
+    result = main_module.RunResult([object()], {}, tracking=True, alerts=["🟠 REDUCE X"])
+    args = type("Args", (), {"watch_interval": 60, "alert_email": "a@b.c", "smtp_from": None,
+                             "smtp_server": "smtp.example.com"})()
+    with patch.object(main_module, "run_pipeline", return_value=result), \
+         patch.object(main_module, "_send_alert_email", side_effect=lambda a, **k: sent.append(a)), \
          patch("time.sleep", side_effect=KeyboardInterrupt):
         main_module._run_watch_loop(args)
+    assert sent == [["  🟠 REDUCE X"]]
 
-    assert call_order == ["load_last_scores", "main"], (
-        f"expected _load_last_scores() to run before main(), got: {call_order}"
-    )
+
+def test_untracked_runs_produce_no_alerts():
+    result = main_module.run_pipeline(main_module.parse_args(["--source", "mock", "--no-live", "--no-report"]))
+    assert result.tracking is False and result.alerts == []

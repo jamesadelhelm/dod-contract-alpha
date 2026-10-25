@@ -392,13 +392,14 @@ column, the trend arrows, Changes Since Last Run, score stability and Signal Str
 Only live runs are compared with or saved into history. Offline, demo and fallback runs say
 so and leave the history untouched.
 
-**Exit signals.** Changes Since Last Run (and `--watch`) flag:
+**Exit signals.** Every live run prints these in the terminal, under "MATERIAL CHANGES
+SINCE LAST RUN", and the report's Changes Since Last Run section lists them:
 
 - 🔴 **SELL**: a PA+ name collapses to Ignore.
 - 🟠 **REDUCE**: a PA+ name downgrades to Watchlist or below. Trim to half.
 - ⚠️ **REVIEW**: a PA+ name's bear MoS flips negative.
 
-`--watch` also alerts on 🟢 **NEW BUY** (a name newly PA+ with a positive bear-case MoS) and on
+The terminal block and `--watch` also alert on 🟢 **NEW BUY** (a name newly PA+ with a positive bear-case MoS) and on
 📅 earnings within 7 days for PA+ names.
 
 **Email alerts.**

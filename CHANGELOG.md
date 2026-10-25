@@ -4,6 +4,17 @@ All notable changes to the DoD Contract Intelligence Agent. Newest first.
 
 ## Unreleased
 
+### Live-run experience
+- **Material changes print in every live run** (SELL / REDUCE / REVIEW / NEW BUY /
+  imminent earnings), not only in `--watch` mode, so a downgrade on a name you hold
+  can't sit unnoticed in the report.
+- Alerts are computed once inside the pipeline, against the snapshot loaded *before*
+  the run overwrites it. `--watch` reuses them for its summary and email instead
+  of recomputing, and the duplicate alert block is gone.
+- **Fundamentals are fetched concurrently** (4 workers) in live runs. Each yfinance
+  lookup is several HTTP round-trips, and doing them one at a time dominated live-run
+  time. Order and results are unchanged, and offline runs stay sequential.
+
 ### Maintenance and transparency
 - **Signal Strength shows how it was earned.** The per-component breakdown was
   computed and then thrown away. It now prints under the score in each deep dive

@@ -84,3 +84,36 @@ class TestPortfolio:
         ba_row = next(l for l in review.splitlines() if l.startswith("BA "))
         assert "$195.00" in ba_row                # current price filled in (mock BA price)
         assert "not in this run" in ba_row        # but not scored
+
+
+class TestPrefetch:
+    def test_live_fetches_run_concurrently_and_keep_order(self, monkeypatch):
+        import threading
+        import time
+        from src.models import CompanyFundamentals
+        active, peak = {"n": 0}, {"n": 0}
+        lock = threading.Lock()
+
+        def slow_fetch(ticker, name="", live=False):
+            with lock:
+                active["n"] += 1
+                peak["n"] = max(peak["n"], active["n"])
+            time.sleep(0.05)
+            with lock:
+                active["n"] -= 1
+            return CompanyFundamentals(ticker=ticker, company_name=name)
+
+        monkeypatch.setattr(main_module, "get_fundamentals_or_stub", slow_fetch)
+        names = {f"T{i}": f"Co {i}" for i in range(8)}
+        start = time.time()
+        out = main_module._prefetch_fundamentals(names, live=True)
+        assert list(out) == list(names)
+        assert all(out[t].company_name == names[t] for t in names)
+        assert peak["n"] > 1 and time.time() - start < 0.05 * 8
+
+    def test_offline_fetch_is_sequential(self, monkeypatch):
+        seen = []
+        monkeypatch.setattr(main_module, "get_fundamentals_or_stub",
+                            lambda t, n="", live=False: seen.append(t) or object())
+        main_module._prefetch_fundamentals({"A": "a", "B": "b"}, live=False)
+        assert seen == ["A", "B"]

@@ -337,6 +337,23 @@ def _print_ranking(scores: list, fundamentals_map: dict, last_scores: dict, trac
               "-+ = suppressed for Ignore-rated · Sig = Signal Strength · Data ! = <50% complete")
 
 
+FUNDAMENTALS_WORKERS = 4  # concurrent yfinance lookups; more invites Yahoo rate limiting
+
+
+def _prefetch_fundamentals(names: dict, live: bool) -> dict:
+    """
+    Fetch fundamentals for {ticker: company_name}, preserving order. Live lookups
+    run on a small thread pool — each is several HTTP round-trips and they
+    dominated live-run time when done one by one. Offline lookups are instant.
+    """
+    if not live or len(names) <= 1:
+        return {t: get_fundamentals_or_stub(t, n, live=live) for t, n in names.items()}
+    from concurrent.futures import ThreadPoolExecutor
+    with ThreadPoolExecutor(max_workers=FUNDAMENTALS_WORKERS) as pool:
+        futures = {t: pool.submit(get_fundamentals_or_stub, t, n, live) for t, n in names.items()}
+        return {t: fut.result() for t, fut in futures.items()}
+
+
 def _signed_dollars(x: float) -> str:
     """+$1,234 / -$1,234"""
     return f"{'-' if x < 0 else '+'}${abs(x):,.0f}"
@@ -425,10 +442,11 @@ def _print_portfolio_review(portfolio: dict, scores: list, fundamentals_map: dic
 class RunResult:
     """What one pipeline run produced — consumed by the CLI and by --watch."""
 
-    def __init__(self, scores, fundamentals_map, tracking: bool):
+    def __init__(self, scores, fundamentals_map, tracking: bool, alerts=None):
         self.scores = scores
         self.fundamentals_map = fundamentals_map
         self.tracking = tracking
+        self.alerts = alerts or []  # material changes vs. the previous live run
 
 
 def run_pipeline(args) -> RunResult:
@@ -462,9 +480,10 @@ def run_pipeline(args) -> RunResult:
     print(f"      Public tickers: {len(ticker_groups)} | Private/unknown: {len(private_contracts)}")
 
     # ── Step 3: Score companies ───────────────────────────────────────────────
-    print("[3/4] Scoring companies...")
+    print(f"[3/4] Scoring {len(ticker_groups)} companies...")
     scores: list[CompanyScore] = []
-    fundamentals_map: dict[str, CompanyFundamentals] = {}
+    names = {t: (cs[0].parent_company or t) for t, cs in ticker_groups.items()}
+    fundamentals_map: dict[str, CompanyFundamentals] = _prefetch_fundamentals(names, live)
 
     for ticker, ticker_contracts in ticker_groups.items():
         # Use sector weighted by contract value, not count.
@@ -489,10 +508,8 @@ def run_pipeline(args) -> RunResult:
                       f"using the keyword vote ({dominant_sector.value})")
 
         # Get fundamentals
-        c0 = ticker_contracts[0]
-        company_name = c0.parent_company or ticker
-        f = get_fundamentals_or_stub(ticker, company_name, live=live)
-        fundamentals_map[ticker] = f
+        company_name = names[ticker]
+        f = fundamentals_map[ticker]
 
         # EDGAR overlay — fetch 10-K and update fundamentals with primary-source data
         if args.edgar:
@@ -624,6 +641,17 @@ def run_pipeline(args) -> RunResult:
     if not scores:
         print("  (no companies matched — loosen the filters, or check the contract source above)")
 
+    # Material changes vs. the previous live run (computed before this run's
+    # snapshot overwrites data/last_scores.json below).
+    alerts = _check_material_changes(all_scores, last_scores, fundamentals_map) if tracking else []
+    if alerts:
+        print("\n" + "=" * 60)
+        print("  MATERIAL CHANGES SINCE LAST RUN")
+        print("=" * 60)
+        for a in alerts:
+            print(f"  {a}")
+        print("=" * 60)
+
     if not tracking:
         print(f"\n(Chg column off — change tracking is disabled because {tracking_note}.)")
 
@@ -696,7 +724,7 @@ def run_pipeline(args) -> RunResult:
         print(f"\nReport → {output_path}")
 
     print("\nDone.\n")
-    return RunResult(scores, fundamentals_map, tracking)
+    return RunResult(scores, fundamentals_map, tracking, alerts)
 
 
 def main(argv=None):
@@ -805,31 +833,16 @@ def _run_watch_loop(args) -> None:
         now_str = datetime.now().strftime("%Y-%m-%d %H:%M")
         print(f"[{now_str}] Run #{iteration}...", end="", flush=True)
         try:
-            # Capture prior-run state BEFORE running the pipeline — it overwrites
-            # data/last_scores.json with the current run's scores as one of its
-            # last steps, so loading "last scores" afterwards reads back the run
-            # that just happened, not the run before it. That made every
-            # comparison compare this run's state against itself, so no alert
-            # could ever fire regardless of what actually changed.
-            last = _load_last_scores()
+            # The pipeline computes alerts against the previous run's snapshot
+            # before overwriting it (and only for tracked live runs).
             result = run_pipeline(args)
             scores = result.scores
             if scores:
                 print(f" {len(scores)} companies scored.")
-                # Untracked runs (mock/offline/fallback) must not be diffed
-                # against live history — every change would be an artifact.
-                alerts_txt = (
-                    [f"  {a}" for a in _check_material_changes(scores, last, result.fundamentals_map)]
-                    if result.tracking else []
-                )
+                alerts_txt = [f"  {a}" for a in result.alerts]
                 if alerts_txt:
-                    print("\n" + "=" * 50)
-                    print("  MATERIAL CHANGES — ACTION REQUIRED")
-                    print("=" * 50)
-                    for a in alerts_txt:
-                        print(a)
-                    print("=" * 50 + "\n")
-                    # Send email alert if configured
+                    # The pipeline already printed the alert block above.
+                    print(f"  ⚠️  {len(alerts_txt)} material change(s) this run.")
                     if getattr(args, "alert_email", None):
                         _send_alert_email(
                             alerts_txt,
