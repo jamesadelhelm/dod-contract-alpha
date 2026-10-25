@@ -4,6 +4,16 @@ All notable changes to the DoD Contract Intelligence Agent. Newest first.
 
 ## Unreleased
 
+### "What Would Change My Mind"
+- The fragility table showed impossible drops (Balance Sheet scoring 46 "needs −88
+  pts") as 🟢 Resilient. Each row now shows the score the component would have to
+  reach, and components that can't flip the verdict alone are marked ⚪ and excluded
+  from the scenarios.
+- Scenario narratives state "from X to Y" and what that would take, instead of
+  claiming one input moves a component further than its weight allows ("FCF margin
+  compression would reduce Buffett Quality by ~35 pts", when FCF margin is worth 15).
+  When no component can flip the verdict alone, the analysis says so.
+
 ### Data checks
 - New `⚠️ DATA CHECK` when FCF yield and the FCF implied by the normalized margin
   (margin × revenue ÷ market cap) differ by more than 2×. The Graham multiples and the

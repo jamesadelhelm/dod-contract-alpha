@@ -555,98 +555,96 @@ def _what_would_change(
         raw_drop_needed = points_to_flip / wt  # how many raw pts this component must drop
         rows.append((comp_name, raw, wt, raw_drop_needed))
 
-    rows.sort(key=lambda r: r[3])  # most fragile first
+    # A component can only flip the verdict on its own if it has that many raw points
+    # to lose (raw scores floor at 0). Achievable components first, most fragile first.
+    rows.sort(key=lambda r: (r[3] > r[1], r[3]))
 
     lines = [
         "#### What Would Change My Mind",
         "",
         f"*Current score: **{s.final_score:.1f}** — needs to drop **{points_to_flip:.1f} pts** to fall below PA+ threshold ({PA_PLUS_FLOOR:.0f}).*",
         "",
-        "| Component | Raw Score | Weight | Raw-pts Drop Needed | Fragility |",
-        "|-----------|----------:|-------:|--------------------:|:---------:|",
+        "| Component | Raw Score | Weight | Drop Needed (alone) | Would Need to Reach | Fragility |",
+        "|-----------|----------:|-------:|--------------------:|--------------------:|:---------:|",
     ]
     for comp_name, raw, wt, drop_needed in rows:
-        fragility = (
-            "🔴 Critical" if drop_needed <= 10 else
-            "🟡 Moderate" if drop_needed <= 20 else
-            "🟢 Resilient"
-        )
+        if drop_needed > raw:
+            fragility, target = "⚪ Can't flip alone", "below 0"
+        else:
+            fragility = (
+                "🔴 Critical" if drop_needed <= 10 else
+                "🟡 Moderate" if drop_needed <= 20 else
+                "🟢 Resilient"
+            )
+            target = f"{raw - drop_needed:.0f}"
         lines.append(
-            f"| {comp_name} | {raw:.0f} | {wt*100:.0f}% | −{drop_needed:.1f} pts | {fragility} |"
+            f"| {comp_name} | {raw:.0f} | {wt*100:.0f}% | −{drop_needed:.1f} pts | {target} | {fragility} |"
         )
     lines.append("")
 
-    # ── Scenario narratives for the 2 most fragile components ────────────────
+    # ── Scenario narratives for the most fragile achievable components ───────
+    doge_note = (" DOGE / efficiency-driven budget cuts are the main tail risk here."
+                 if s.sector in (Sector.AI_DATA_SOFTWARE, Sector.CLOUD_IT_SERVICES, Sector.CONSULTING_SERVICES)
+                 else "")
     scenarios = []
-    seen_comps = set()
-    for comp_name, raw, wt, drop_needed in rows[:3]:
-        seen_comps.add(comp_name)
+    for comp_name, raw, wt, drop_needed in [r for r in rows if r[3] <= r[1]][:3]:
+        frm, to = f"{raw:.0f}", f"{raw - drop_needed:.0f}"
         if comp_name == "Graham Value":
             expansion_price = _estimate_graham_expansion_price(s, f) if f else None
             if expansion_price and f and f.current_price:
                 pct_rise = (expansion_price / f.current_price - 1) * 100
                 scenarios.append(
-                    f"📈 **Multiple expansion**: If the stock rallies to ~${expansion_price:.0f} "
-                    f"(+{pct_rise:.0f}% from ${f.current_price:.0f}), the MoS compresses "
-                    f"and Graham Value score drops enough to flip the verdict to Watchlist. "
-                    "Don't chase momentum; set a maximum entry price and hold discipline."
+                    f"📈 **Multiple expansion**: a rally to ~${expansion_price:.0f} "
+                    f"(+{pct_rise:.0f}% from ${f.current_price:.0f}) with unchanged earnings would cut "
+                    f"Graham Value from {frm} to ~{to} and flip the verdict to Watchlist. "
+                    "Don't chase momentum; set a maximum entry price."
                 )
             else:
                 scenarios.append(
-                    f"📈 **Multiple expansion**: A significant price run-up without a corresponding "
-                    f"improvement in earnings would compress FCF yield and P/E, dropping Graham Value "
-                    f"~{drop_needed:.0f} raw pts → verdict flips."
+                    f"📈 **Multiple expansion**: a price run-up without earnings growth would have to cut "
+                    f"Graham Value from {frm} to {to}; no rally of up to 150% gets there on price alone."
                 )
-
         elif comp_name == "DoD Stability":
-            dod = f.dod_revenue_pct if f and f.dod_revenue_pct else 0
-            required_drop = drop_needed * (dod / 100) if dod > 0 else None
-            doge_note = " (DOGE budget cuts are the primary tail risk for this component)" if s.sector.value in ("AI / Data / Software", "Cloud / IT Services", "Consulting / Services") else ""
-            if required_drop is not None:
-                scenarios.append(
-                    f"🏛️ **DoD contract loss**: DoD revenue concentration is currently {dod:.0f}%. "
-                    f"A reduction sufficient to drop DoD Stability ~{drop_needed:.0f} raw pts would flip the verdict. "
-                    f"Monitor quarterly contract announcements and recompete results.{doge_note}"
-                )
-            else:
-                scenarios.append(
-                    f"🏛️ **DoD concentration decline**: DoD Stability is the watch metric. "
-                    f"Needs to drop ~{drop_needed:.0f} raw pts to flip verdict.{doge_note}"
-                )
-
+            dod = f.dod_revenue_pct if f and f.dod_revenue_pct else None
+            dod_note = f" (DoD revenue is {dod:.0f}% today)" if dod else ""
+            scenarios.append(
+                f"🏛️ **Government franchise erodes**: DoD Stability would have to fall from {frm} to {to} — "
+                f"losing sole-source positions, long-dated awards, backlog cover or DoD revenue share{dod_note}. "
+                f"Watch recompete results and quarterly book-to-bill.{doge_note}"
+            )
         elif comp_name == "Buffett Quality":
             fcf = f.free_cash_flow_margin if f and f.free_cash_flow_margin else None
             roic = f.roic if f and f.roic else None
-            fcf_note = f" (current FCF margin: {fcf:.1f}%)" if fcf else ""
-            roic_note = f" / ROIC {roic:.1f}%" if roic else ""
+            now = ", ".join(x for x in [f"FCF margin {fcf:.1f}%" if fcf else "", f"ROIC {roic:.1f}%" if roic else ""] if x)
             scenarios.append(
-                f"⚠️ **Quality deterioration**: FCF margin compression{fcf_note}{roic_note} would reduce "
-                f"Buffett Quality by the required ~{drop_needed:.0f} pts. "
-                "Watch the earnings trend across 2 consecutive quarters before assuming the thesis has broken."
+                f"⚠️ **Quality deterioration**: Buffett Quality would have to fall from {frm} to {to}"
+                + (f" (today: {now})" if now else "")
+                + ". That takes a broad decline — margins, ROIC and the earnings record together — "
+                "not one weak quarter. Confirm a trend over two consecutive quarters before acting."
             )
-
         elif comp_name == "Management":
             scenarios.append(
-                f"👔 **Management signal**: An abrupt CEO transition, poor capital allocation "
-                f"(large dilutive acquisition or equity offering), or insider distribution exceeding 40% "
-                f"over 6 months would reduce Management score by ~{drop_needed:.0f} pts → verdict flips."
+                f"👔 **Capital-allocation slip**: Management would have to fall from {frm} to {to} — e.g. a "
+                "large dilutive acquisition or equity raise, ROIC falling, or heavy insider selling."
             )
-
         elif comp_name == "Balance Sheet":
             de = f.debt_equity if f and f.debt_equity else None
-            de_note = f" (current D/E: {de:.1f}x)" if de else ""
+            de_note = f" (D/E {de:.1f}× today)" if de else ""
             scenarios.append(
-                f"🏦 **Balance sheet deterioration**: Significant leverage increase{de_note}, "
-                f"interest coverage dropping below 3×, or a credit downgrade would reduce "
-                f"Balance Sheet score by ~{drop_needed:.0f} pts → verdict flips."
+                f"🏦 **Balance-sheet deterioration**: Balance Sheet would have to fall from {frm} to {to} — "
+                f"a debt-funded deal{de_note}, interest coverage below 3×, or liquidity tightening."
             )
-
         elif comp_name == "Contract Catalyst":
             scenarios.append(
-                f"📋 **Contract pipeline dries up**: A sustained period without material new awards "
-                f"or meaningful IDIQ task orders would reduce Contract Catalyst by ~{drop_needed:.0f} pts. "
-                "Watch quarterly USAspending data for award velocity."
+                f"📋 **Award flow stalls**: Contract Catalyst would have to fall from {frm} to {to} — "
+                "this run's awards being small, unfunded or short-dated relative to the company. "
+                "Re-check after the next run's contract window."
             )
+    if not [r for r in rows if r[3] <= r[1]]:
+        scenarios.append(
+            "🧱 **No single component can flip the verdict on its own** — it would take "
+            "deterioration across several components at once."
+        )
 
     # DCF bear MoS scenario (always worth including for PA+ names)
     if s.dcf and s.dcf.bear_mos is not None and macro and macro.rate_delta_pp is not None:
