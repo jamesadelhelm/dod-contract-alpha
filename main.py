@@ -70,7 +70,7 @@ def _ticker_list(value: str) -> list[str]:
 
 def build_parser() -> argparse.ArgumentParser:
     p = argparse.ArgumentParser(
-        prog="main.py",
+        prog=None if os.path.basename(sys.argv[0]) == "dod-agent" else "main.py",
         description="DoD Contract Intelligence Agent — ranks public companies winning DoD contracts "
                     "through a Buffett/Graham quality-and-value framework with a 3-scenario DCF.",
         epilog=_EPILOG,
@@ -887,11 +887,17 @@ def _run_compare(paths) -> int:
     return 0
 
 
-if __name__ == "__main__":
-    cli_args = parse_args()
+def cli(argv=None) -> int:
+    """Console entry point (`python main.py …` or the installed `dod-agent …`)."""
+    cli_args = parse_args(argv)
     if cli_args.compare:
-        sys.exit(_run_compare(cli_args.compare))
+        return _run_compare(cli_args.compare)
     if cli_args.watch:
         _run_watch_loop(cli_args)
     else:
         run_pipeline(cli_args)
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(cli())

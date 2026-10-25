@@ -39,6 +39,15 @@ python3 main.py --source mock --no-live
 python3 main.py
 ```
 
+Optionally, install it as a command, so you can run `dod-agent` from any directory with
+the same flags as `python3 main.py`. Use an editable install; data and reports stay in
+the repo:
+
+```bash
+pip install -e ".[dev]"      # also installs pytest
+dod-agent --source mock --no-live
+```
+
 Each run prints a ranking to the terminal and writes `reports/report_YYYYMMDD_HHMM.md`. Open it
 in any markdown viewer (VS Code, Obsidian, GitHub). A live run takes about 30 seconds for ~1,000
 contracts. The offline demo finishes in about a second.
@@ -451,7 +460,7 @@ of service).*
 ## Development
 
 ```bash
-pip install pytest
+pip install -e ".[dev]"      # or: pip install pytest
 python3 -m pytest            # full suite, offline, a few seconds
 ```
 

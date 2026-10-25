@@ -4,6 +4,14 @@ All notable changes to the DoD Contract Intelligence Agent. Newest first.
 
 ## Unreleased
 
+### Packaging
+- **`dod-agent` command:** `pip install -e ".[dev]"` installs a console entry point
+  that works from any directory with the same flags as `python main.py`. The install
+  is editable because data and reports live in the repo.
+- The version is single-sourced from `main.__version__` (pyproject said 1.0.0 while
+  `--version` said 1.1.0). A `dev` extra installs pytest.
+- `main.cli()` returns an exit code (`--compare` failures exit 2).
+
 ### Data provenance
 - **Report header shows fundamentals coverage**: how many companies have live +
   curated data, live-only data (no DoD %/backlog/moat curation) or none, with a
