@@ -309,8 +309,10 @@ sector peers in this run. This complements 1d, which compares names side by side
 
 ## 11. Data Quality & Limitations
 
-- **Data completeness by company,** worst first: grade A–F and the key fields that are
-  missing. Fill D/F names in `data/mock_fundamentals.json` before trusting their scores.
+- **Data completeness by company,** worst first: grade A–F, the key fields that are
+  missing, and **curated as of**, the date the hand-maintained overlay entry was last
+  reviewed (⚠️ when older than 180 days). Fill D/F names and refresh stale entries in
+  `data/mock_fundamentals.json` before trusting their scores.
 - **Score stability:** range, spread and trend across live runs.
   - ✅ High: ≤ 2 points
   - 🟡 Moderate: ≤ 5

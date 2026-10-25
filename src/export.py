@@ -52,6 +52,7 @@ def company_record(s: CompanyScore, f=None) -> dict:
             "dod_revenue_pct": f.dod_revenue_pct if f else None,
             "next_earnings_date": f.next_earnings_date if f else None,
             "data_source": f.data_source if f else None,
+            "curated_as_of": getattr(f, "curated_as_of", None) if f else None,
         },
         "dcf": None if d is None else {
             "bear_iv": d.bear_iv, "base_iv": d.base_iv, "bull_iv": d.bull_iv,

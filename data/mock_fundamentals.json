@@ -1,5 +1,6 @@
 {
   "T": {
+    "curated_as_of": "2026-06-07",
     "company_name": "AT&T Inc.",
     "market_cap_millions": 165000,
     "current_price": 23.0,
@@ -28,6 +29,7 @@
     "dividend_yield": 5.2
   },
   "TMUS": {
+    "curated_as_of": "2026-06-07",
     "company_name": "T-Mobile US Inc.",
     "market_cap_millions": 195000,
     "current_price": 165.0,
@@ -56,6 +58,7 @@
     "dividend_yield": 1.5
   },
   "ACM": {
+    "curated_as_of": "2026-06-07",
     "company_name": "AECOM",
     "market_cap_millions": 11500,
     "current_price": 86.0,
@@ -84,6 +87,7 @@
     "dividend_yield": 0.8
   },
   "TTEK": {
+    "curated_as_of": "2026-06-07",
     "company_name": "Tetra Tech Inc.",
     "market_cap_millions": 5200,
     "current_price": 98.0,
@@ -112,6 +116,7 @@
     "dividend_yield": 0.5
   },
   "J": {
+    "curated_as_of": "2026-06-07",
     "company_name": "Jacobs Solutions Inc.",
     "market_cap_millions": 13000,
     "current_price": 101.0,
@@ -140,6 +145,7 @@
     "dividend_yield": 0.5
   },
   "VZ": {
+    "curated_as_of": "2026-06-07",
     "company_name": "Verizon Communications Inc.",
     "market_cap_millions": 175000,
     "current_price": 42.0,
@@ -168,6 +174,7 @@
     "dividend_yield": 6.5
   },
   "GD": {
+    "curated_as_of": "2026-06-30",
     "company_name": "General Dynamics Corporation",
     "market_cap_millions": 78000,
     "current_price": 288.0,
@@ -200,6 +207,7 @@
     "shares_chg_1yr_pct": -1.4
   },
   "HII": {
+    "curated_as_of": "2026-06-30",
     "company_name": "Huntington Ingalls Industries",
     "market_cap_millions": 9800,
     "current_price": 242.0,
@@ -234,6 +242,7 @@
     "gross_margin": 12.8
   },
   "LDOS": {
+    "curated_as_of": "2026-06-30",
     "company_name": "Leidos Holdings Inc",
     "market_cap_millions": 22500,
     "current_price": 167.0,
@@ -266,6 +275,7 @@
     "shares_chg_1yr_pct": -2.2
   },
   "PLTR": {
+    "curated_as_of": "2026-06-30",
     "company_name": "Palantir Technologies Inc",
     "market_cap_millions": 168000,
     "current_price": 80.0,
@@ -298,6 +308,7 @@
     "shares_chg_1yr_pct": 2.1
   },
   "BAH": {
+    "curated_as_of": "2026-06-30",
     "company_name": "Booz Allen Hamilton Holding Corporation",
     "market_cap_millions": 18200,
     "current_price": 140.0,
@@ -330,6 +341,7 @@
     "shares_chg_1yr_pct": -2.8
   },
   "KTOS": {
+    "curated_as_of": "2026-06-30",
     "company_name": "Kratos Defense & Security Solutions Inc",
     "market_cap_millions": 5100,
     "current_price": 35.0,
@@ -362,6 +374,7 @@
     "shares_chg_1yr_pct": 2.9
   },
   "HUM": {
+    "curated_as_of": "2026-06-30",
     "company_name": "Humana Inc",
     "market_cap_millions": 35400,
     "current_price": 280.0,
@@ -394,6 +407,7 @@
     "shares_chg_1yr_pct": -1.9
   },
   "BWXT": {
+    "curated_as_of": "2026-06-30",
     "company_name": "BWX Technologies Inc",
     "market_cap_millions": 8900,
     "current_price": 113.0,
@@ -426,6 +440,7 @@
     "shares_chg_1yr_pct": -1.8
   },
   "LMT": {
+    "curated_as_of": "2026-06-30",
     "company_name": "Lockheed Martin Corporation",
     "market_cap_millions": 111000,
     "current_price": 463.0,
@@ -458,6 +473,7 @@
     "shares_chg_1yr_pct": -2.6
   },
   "NOC": {
+    "curated_as_of": "2026-06-30",
     "company_name": "Northrop Grumman Corporation",
     "market_cap_millions": 71000,
     "current_price": 468.0,
@@ -490,6 +506,7 @@
     "shares_chg_1yr_pct": -2.9
   },
   "TMO": {
+    "curated_as_of": "2026-06-30",
     "company_name": "Thermo Fisher Scientific Inc",
     "market_cap_millions": 224000,
     "current_price": 581.0,
@@ -522,6 +539,7 @@
     "shares_chg_1yr_pct": -1.1
   },
   "CRWD": {
+    "curated_as_of": "2026-06-30",
     "company_name": "CrowdStrike Holdings Inc",
     "market_cap_millions": 94000,
     "current_price": 388.0,
@@ -554,6 +572,7 @@
     "shares_chg_1yr_pct": 1.5
   },
   "PSN": {
+    "curated_as_of": "2026-06-30",
     "company_name": "Parsons Corporation",
     "market_cap_millions": 8400,
     "current_price": 91.0,
@@ -586,6 +605,7 @@
     "shares_chg_1yr_pct": 0.8
   },
   "RKLB": {
+    "curated_as_of": "2026-06-30",
     "company_name": "Rocket Lab USA Inc",
     "market_cap_millions": 12800,
     "current_price": 26.0,
@@ -618,6 +638,7 @@
     "shares_chg_1yr_pct": 8.4
   },
   "SAIC": {
+    "curated_as_of": "2026-06-30",
     "company_name": "Science Applications International Corporation",
     "market_cap_millions": 6200,
     "current_price": 119.0,
@@ -650,6 +671,7 @@
     "shares_chg_1yr_pct": -3.1
   },
   "RTX": {
+    "curated_as_of": "2026-06-30",
     "company_name": "RTX Corporation",
     "government_revenue_pct": 67,
     "dod_revenue_pct": 62,
@@ -684,6 +706,7 @@
     "shares_chg_1yr_pct": -1.8
   },
   "BA": {
+    "curated_as_of": "2026-07-24",
     "company_name": "The Boeing Company",
     "government_revenue_pct": 42,
     "dod_revenue_pct": 40,
@@ -714,6 +737,7 @@
     "shares_millions": 787
   },
   "LHX": {
+    "curated_as_of": "2026-06-30",
     "company_name": "L3Harris Technologies Inc",
     "government_revenue_pct": 80,
     "dod_revenue_pct": 78,
@@ -749,6 +773,7 @@
     "shares_chg_1yr_pct": -3.2
   },
   "TXT": {
+    "curated_as_of": "2026-06-30",
     "company_name": "Textron Inc",
     "government_revenue_pct": 38,
     "dod_revenue_pct": 35,
@@ -782,6 +807,7 @@
     "shares_chg_1yr_pct": -2.3
   },
   "CACI": {
+    "curated_as_of": "2026-06-30",
     "company_name": "CACI International Inc",
     "government_revenue_pct": 98,
     "dod_revenue_pct": 79,
@@ -816,6 +842,7 @@
     "shares_chg_1yr_pct": -1.5
   },
   "AVAV": {
+    "curated_as_of": "2026-07-24",
     "company_name": "AeroVironment Inc",
     "government_revenue_pct": 92,
     "dod_revenue_pct": 88,
@@ -850,6 +877,7 @@
     "shares_chg_1yr_pct": 1.2
   },
   "PANW": {
+    "curated_as_of": "2026-06-07",
     "company_name": "Palo Alto Networks Inc",
     "government_revenue_pct": 20,
     "dod_revenue_pct": 15,
@@ -860,6 +888,7 @@
     "dividend_yield": 0.0
   },
   "KBR": {
+    "curated_as_of": "2026-06-30",
     "ticker": "KBR",
     "company_name": "KBR, Inc.",
     "government_revenue_pct": 92,
@@ -875,6 +904,7 @@
     "shares_chg_1yr_pct": -2.1
   },
   "VVX": {
+    "curated_as_of": "2026-07-24",
     "company_name": "V2X Inc",
     "government_revenue_pct": 98,
     "dod_revenue_pct": 95,
@@ -908,6 +938,7 @@
     "shares_chg_1yr_pct": -0.8
   },
   "AMTM": {
+    "curated_as_of": "2026-07-24",
     "company_name": "Amentum Holdings Inc",
     "government_revenue_pct": 95,
     "dod_revenue_pct": 70,
@@ -941,6 +972,7 @@
     "shares_chg_1yr_pct": 46.3
   },
   "FLR": {
+    "curated_as_of": "2026-07-24",
     "company_name": "Fluor Corporation",
     "government_revenue_pct": 25,
     "dod_revenue_pct": 15,
@@ -974,6 +1006,7 @@
     "shares_chg_1yr_pct": 0.5
   },
   "GE": {
+    "curated_as_of": "2026-06-30",
     "company_name": "GE Aerospace",
     "government_revenue_pct": 43,
     "dod_revenue_pct": 42,
@@ -1007,6 +1040,7 @@
     "shares_chg_1yr_pct": -1.9
   },
   "TDG": {
+    "curated_as_of": "2026-06-07",
     "company_name": "TransDigm Group Inc",
     "government_revenue_pct": 38,
     "dod_revenue_pct": 35,
@@ -1017,6 +1051,7 @@
     "dividend_yield": 0.0
   },
   "HEI": {
+    "curated_as_of": "2026-06-07",
     "company_name": "HEICO Corporation",
     "government_revenue_pct": 32,
     "dod_revenue_pct": 30,
@@ -1027,6 +1062,7 @@
     "dividend_yield": 0.1
   },
   "CW": {
+    "curated_as_of": "2026-06-07",
     "company_name": "Curtiss-Wright Corporation",
     "government_revenue_pct": 65,
     "dod_revenue_pct": 62,
@@ -1037,6 +1073,7 @@
     "dividend_yield": 0.5
   },
   "IBM": {
+    "curated_as_of": "2026-06-07",
     "company_name": "International Business Machines Corp",
     "government_revenue_pct": 22,
     "dod_revenue_pct": 18,
@@ -1067,6 +1104,7 @@
     "shares_millions": 930
   },
   "OLN": {
+    "curated_as_of": "2026-06-07",
     "company_name": "Olin Corporation",
     "government_revenue_pct": 12,
     "dod_revenue_pct": 12,
@@ -1097,6 +1135,7 @@
     "shares_millions": 115
   },
   "ACN": {
+    "curated_as_of": "2026-06-30",
     "company_name": "Accenture plc",
     "market_cap_millions": 210000,
     "current_price": 333.0,
@@ -1129,6 +1168,7 @@
     "shares_chg_1yr_pct": -1.3
   },
   "HON": {
+    "curated_as_of": "2026-06-07",
     "company_name": "Honeywell International Inc",
     "market_cap_millions": 120000,
     "current_price": 205.0,
@@ -1159,6 +1199,7 @@
     "data_notes": "Curated overlay. Defense & Space segment produces avionics, targeting, comms, and propulsion. DoD is ~18% of total revenue \u2014 the majority is industrial automation, building technologies, and performance materials. Wide moat in industrial automation. Individual DoD contracts are supplementary to the primary industrial thesis. Undergoing portfolio simplification (spinning off Advanced Materials and Automation businesses). Price ~$205 mid-2026."
   },
   "OSK": {
+    "curated_as_of": "2026-06-30",
     "company_name": "Oshkosh Corporation",
     "market_cap_millions": 7000,
     "current_price": 110.0,
@@ -1192,6 +1233,7 @@
     "shares_chg_1yr_pct": -1.6
   },
   "CNC": {
+    "curated_as_of": "2026-06-07",
     "company_name": "Centene Corporation",
     "market_cap_millions": 22000,
     "current_price": 40.0,
@@ -1222,6 +1264,7 @@
     "data_notes": "Curated overlay. TRICARE managed care (Health Net Federal Services) gives DoD exposure but only ~5% of Centene's massive revenue base (~$145B). Core business is Medicaid managed care (70%+ of revenue). DoD contracts are not material to the investment thesis \u2014 do not score this as a defense company. High FCF yield is from Medicaid revenue base, not DoD. Medical loss ratio risk is the dominant investment variable. Price ~$40 mid-2026."
   },
   "UNH": {
+    "curated_as_of": "2026-06-07",
     "company_name": "UnitedHealth Group Inc",
     "market_cap_millions": 250000,
     "current_price": 265.0,
@@ -1252,6 +1295,7 @@
     "data_notes": "Curated overlay. TRICARE East contract (~$45B/10yr from 2018) represents UHC's DoD exposure but is only ~1% of total revenue. Medicare Advantage and Medicaid are the core business drivers. Significant DOJ/legal/regulatory risk in 2025-2026 from PBM practices and managed care pricing investigations. CEO assassination (Dec 2024) created governance uncertainty. DoD contracts are not material to UNH investment thesis. Price ~$265 mid-2026."
   },
   "VSAT": {
+    "curated_as_of": "2026-06-07",
     "company_name": "Viasat Inc",
     "market_cap_millions": 2500,
     "current_price": 18.0,
@@ -1282,6 +1326,7 @@
     "data_notes": "Curated overlay. Satellite broadband + government satcom. ViaSat-3 satellite partial failure (2023) severely damaged growth outlook. Inmarsat acquisition added debt and integration complexity. Government/DoD provides stable revenue base but not enough to offset commercial satcom losses. Negative FCF from capex overhang. Debt/EBITDA ~5x is distressed. Moat narrowing vs SpaceX Starlink. Price ~$18 mid-2026."
   },
   "CI": {
+    "curated_as_of": "2026-06-08",
     "ticker": "CI",
     "company_name": "The Cigna Group",
     "government_revenue_pct": 3,
@@ -1294,6 +1339,7 @@
     "data_notes": "Cigna/Evernorth: TRICARE pharmacy is <1% of ~$278B total revenue. DoD contract signal not investable at this scale."
   },
   "SHIM": {
+    "curated_as_of": "2026-06-08",
     "company_name": "Shimmick Corporation",
     "government_revenue_pct": 65,
     "dod_revenue_pct": 25,

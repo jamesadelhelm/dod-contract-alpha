@@ -134,6 +134,8 @@ class CompanyFundamentals:
     revenue_cagr_3yr: Optional[float] = None        # 3-yr revenue CAGR %
     # Liquidity
     avg_daily_volume: Optional[float] = None        # 10-day avg volume in shares
+    # Date the curated overlay entry (DoD %, backlog, moat, normalized FCF…) was last reviewed
+    curated_as_of: Optional[str] = None             # "YYYY-MM-DD"
 
 
 @dataclass

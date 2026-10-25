@@ -4,6 +4,14 @@ All notable changes to the DoD Contract Intelligence Agent. Newest first.
 
 ## Unreleased
 
+### Curated-data freshness
+- Every `data/mock_fundamentals.json` entry now has a `curated_as_of` date, initialized
+  from the last commit that touched it (`git blame`). Live runs carry it through the
+  overlay.
+- Section 11's completeness table shows each company's curated date and age. Entries
+  older than 180 days are ⚠️-flagged there, and they turn the Pre-Deployment
+  Checklist's data-confidence check into a caution. The JSON export includes the date.
+
 ### Ticker resolution
 - **The fuzzy "prefix" pass was dead code.** It sat in an `elif` behind a substring
   check that always matched first and then scored below threshold. Subsidiary names

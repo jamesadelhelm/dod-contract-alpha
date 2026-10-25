@@ -358,11 +358,13 @@ yfinance can't, and it is the entire data source for `--no-live` runs.
 | `dod_revenue_pct`, `government_revenue_pct`, `backlog_to_revenue`, `moat_rating`, `roic`, `revenue_cagr_3yr`, `revenue_growth_forward` | Fill in when yfinance has no value |
 | `earnings_stability_years`, `free_cash_flow_margin`, `shares_chg_1yr_pct` | Always override yfinance. yfinance caps earnings history at 4 years, TTM FCF is distorted by capex cycles, and its share-count delta jumps on M&A issuance |
 | `annual_revenue_override: true` | Forces the overlay's `annual_revenue_millions`, for when yfinance's revenue is systematically wrong (e.g. LHX fiscal-year timing) |
+| `curated_as_of` | Date you last checked the entry against filings. Update it whenever you review one. Section 11 shows each company's date, and entries older than 180 days are flagged there and in the Pre-Deployment Checklist |
 
 Minimum useful entry for a new ticker:
 
 ```json
 "PSN": {
+  "curated_as_of": "2026-10-01",
   "dod_revenue_pct": 48,
   "government_revenue_pct": 78,
   "backlog_to_revenue": 1.8,

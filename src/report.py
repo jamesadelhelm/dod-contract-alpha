@@ -186,6 +186,20 @@ def _score_table_row(label: str, score: float, weight_pct: int) -> str:
     return f"| {label:<30} | {score:>6.1f}/100 | {weight_pct:>4}% | {_bar(score)} |"
 
 
+CURATED_STALE_DAYS = 180  # curated overlay entries older than this are flagged for review
+
+
+def curated_age_days(f) -> Optional[int]:
+    """Days since the company's curated overlay entry was last reviewed (None if no entry)."""
+    as_of = getattr(f, "curated_as_of", None) if f else None
+    if not as_of:
+        return None
+    try:
+        return (datetime.now().date() - datetime.strptime(as_of, "%Y-%m-%d").date()).days
+    except ValueError:
+        return None
+
+
 def _data_confidence_grade(pct: float) -> tuple[str, str]:
     """Return (letter_grade, emoji) for a data completeness percentage."""
     if pct >= 90:
@@ -1106,6 +1120,13 @@ def _conviction_checklist(
     else:
         status, detail = "—", "Data completeness unknown"
 
+    age = curated_age_days(f)
+    if age is not None and age > CURATED_STALE_DAYS:
+        detail += (f" Curated DoD %/backlog/moat last reviewed {f.curated_as_of} ({age}d ago) — "
+                   "re-check against the latest 10-K.")
+        if status == "✅":
+            status = "⚠️"
+            warnings += 1
     checks.append(("Data confidence", status, detail))
 
     # ── Render ─────────────────────────────────────────────────────────────────
@@ -3365,7 +3386,12 @@ def generate_report(
                 continue
             missing = [label for field, label in _KEY_FIELDS if getattr(f_q, field, None) is None]
             grade, grade_emoji = _data_confidence_grade(s.data_completeness_pct)
-            completeness_rows.append((s.ticker, s.data_completeness_pct, grade, grade_emoji, missing))
+            age = curated_age_days(f_q)
+            if age is None:
+                curated_str = "— (no curated entry)"
+            else:
+                curated_str = f"{f_q.curated_as_of} ({age}d)" + (" ⚠️" if age > CURATED_STALE_DAYS else "")
+            completeness_rows.append((s.ticker, s.data_completeness_pct, grade, grade_emoji, missing, curated_str))
 
         completeness_rows.sort(key=lambda r: r[1])  # worst first
 
@@ -3373,14 +3399,15 @@ def generate_report(
             "### Data Completeness by Company",
             "",
             "> Companies with grade D or F should have fundamentals added to `data/mock_fundamentals.json`",
-            "> before deploying capital based on their scores.",
+            "> before deploying capital based on their scores. **Curated as of** is when the hand-maintained",
+            f"> overlay (DoD %, backlog, moat, normalized FCF) was last reviewed; ⚠️ = older than {CURATED_STALE_DAYS} days.",
             "",
-            "| Ticker | Completeness | Grade | Missing Key Fields |",
-            "|--------|:------------:|:-----:|-------------------|",
+            "| Ticker | Completeness | Grade | Missing Key Fields | Curated as of |",
+            "|--------|:------------:|:-----:|-------------------|---------------|",
         ]
-        for ticker, pct, grade, emoji, missing in completeness_rows:
+        for ticker, pct, grade, emoji, missing, curated_str in completeness_rows:
             missing_str = ", ".join(missing) if missing else "—"
-            comp_lines.append(f"| {ticker} | {pct:.0f}% | {emoji} {grade} | {missing_str} |")
+            comp_lines.append(f"| {ticker} | {pct:.0f}% | {emoji} {grade} | {missing_str} | {curated_str} |")
         comp_lines.append("")
         lines += comp_lines
 

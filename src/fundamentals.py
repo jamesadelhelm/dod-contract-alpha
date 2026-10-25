@@ -353,6 +353,9 @@ def _overlay(f: CompanyFundamentals, mock: dict) -> None:
         if fld in mock and mock[fld] is not None:
             setattr(f, fld, mock[fld])
 
+    if mock.get("curated_as_of"):
+        f.curated_as_of = mock["curated_as_of"]
+
     if mock.get("annual_revenue_override") and "annual_revenue_millions" in mock:
         f.annual_revenue_millions = mock["annual_revenue_millions"]
 
