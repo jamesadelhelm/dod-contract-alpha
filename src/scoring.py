@@ -694,12 +694,16 @@ def score_contract_catalyst(
 
     funded = best.funded_amount or (best.contract_value or 0)
     best_value = best.contract_value or 0
-    rev = _safe(f.annual_revenue_millions, 1)
-    mc = _safe(f.market_cap_millions, 1)
+    # Unknown revenue / market cap used to default to $1M, turning any award into
+    # "2,000% of revenue" and maxing these signals. Unknown → neutral points.
+    rev = f.annual_revenue_millions if f.annual_revenue_millions and f.annual_revenue_millions > 0 else None
+    mc = f.market_cap_millions if f.market_cap_millions and f.market_cap_millions > 0 else None
 
     # Total contract portfolio / annual revenue — 25 pts
-    val_to_rev = (total_value / rev * 100) if rev > 0 else 0
-    if val_to_rev >= 15:
+    val_to_rev = (total_value / rev * 100) if rev else None
+    if val_to_rev is None:
+        vr_pts = 7
+    elif val_to_rev >= 15:
         vr_pts = 25
     elif val_to_rev >= 8:
         vr_pts = 18
@@ -712,7 +716,10 @@ def score_contract_catalyst(
     else:
         vr_pts = 1
     n_contracts = len(contracts)
-    details.append(f"Portfolio({n_contracts} contracts ${total_value:.0f}M)/Revenue {val_to_rev:.1f}% (+{vr_pts:.0f})")
+    if val_to_rev is None:
+        details.append(f"Portfolio({n_contracts} contracts ${total_value:.0f}M)/Revenue N/A (+{vr_pts:.0f}, neutral)")
+    else:
+        details.append(f"Portfolio({n_contracts} contracts ${total_value:.0f}M)/Revenue {val_to_rev:.1f}% (+{vr_pts:.0f})")
 
     # Funded amount / best contract value (IDIQ haircut on most significant award) — 20 pts
     if best_value > 0:
@@ -760,8 +767,10 @@ def score_contract_catalyst(
         details.append(f"Contract type: {best.contract_type.value} (+4)")
 
     # Total contract portfolio / market cap signal — 20 pts
-    val_to_mc = (total_value / mc * 100) if mc > 0 else 0
-    if val_to_mc >= 5:
+    val_to_mc = (total_value / mc * 100) if mc else None
+    if val_to_mc is None:
+        mc_pts = 6
+    elif val_to_mc >= 5:
         mc_pts = 20
     elif val_to_mc >= 2:
         mc_pts = 14
@@ -771,7 +780,10 @@ def score_contract_catalyst(
         mc_pts = 3
     else:
         mc_pts = 1
-    details.append(f"Contract/Mkt Cap {val_to_mc:.2f}% (+{mc_pts:.0f})")
+    if val_to_mc is None:
+        details.append(f"Contract/Mkt Cap N/A (+{mc_pts:.0f}, neutral)")
+    else:
+        details.append(f"Contract/Mkt Cap {val_to_mc:.2f}% (+{mc_pts:.0f})")
 
     # Long-duration / multi-year signal — 15 pts
     end_year = _completion_year(best.completion_date)
@@ -1519,7 +1531,9 @@ def _generate_narrative(
 
     # Why it might not matter
     not_matters_parts = []
-    if _safe(f.dod_revenue_pct) < 20:
+    if f.dod_revenue_pct is None:
+        not_matters_parts.append("DoD revenue share is unknown — verify how much of the business these contracts represent")
+    elif f.dod_revenue_pct < 20:
         not_matters_parts.append(f"DoD revenue is only ~{_safe(f.dod_revenue_pct):.0f}% of total — government contracts may not move the needle materially")
     # Large cap caveat only matters when DoD is a small slice — for a pure-play prime
     # like GD (95% DoD), individual contracts ARE meaningful even at large cap.
@@ -1685,9 +1699,12 @@ def score_specialist_tier(
     sole_source_override = above_ceiling and ss and mc <= ss_ceil
 
     # ── In-tier check ─────────────────────────────────────────────────────────
-    size_ok = (mc is None) or (floor <= mc <= ceiling) or sole_source_override
-    dod_ok  = (dod is None) or (dod >= min_dod)
-    cvr_ok  = (cv_to_rev is None) or (cv_to_rev >= min_cvr)
+    # Unknown dimensions are NOT treated as met — a company with no data used to
+    # qualify as "In Tier" and collect a bonus.
+    size_ok = mc is not None and ((floor <= mc <= ceiling) or sole_source_override)
+    dod_ok  = dod is not None and dod >= min_dod
+    cvr_ok  = cv_to_rev is not None and cv_to_rev >= min_cvr
+    n_known = sum(x is not None for x in (mc, dod, cv_to_rev))
 
     # Build dimension-by-dimension rationale
     size_note = (
@@ -1716,9 +1733,6 @@ def score_specialist_tier(
         # Extra credit for sole-source + very high concentration
         if ss and dod and dod >= 70:
             bonus = min(bonus_in + 2.0, 10.0)
-        # Slight reduction if size data is missing
-        if mc is None:
-            bonus = bonus_near
         status = SpecialistTierStatus.IN_TIER
 
     elif (size_ok and dod_ok) or (size_ok and cvr_ok) or (dod_ok and cvr_ok):
@@ -1726,6 +1740,9 @@ def score_specialist_tier(
         bonus = bonus_near
         status = SpecialistTierStatus.NEAR_TIER
 
+    elif n_known < 2:
+        bonus = 0.0
+        status = SpecialistTierStatus.UNKNOWN
     else:
         bonus = 0.0
         status = SpecialistTierStatus.NEAR_TIER if size_ok or dod_ok else SpecialistTierStatus.LOW_GOV_CONC

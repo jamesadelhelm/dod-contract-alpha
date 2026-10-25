@@ -118,3 +118,35 @@ class TestFcfConsistencyCheck:
     def test_missing_inputs_skip(self):
         assert not self._flags(fcf_yield=None)
         assert not self._flags(fcf_yield=11.0, market_cap_millions=None)
+
+
+class TestUnknownSizeData:
+    """A company with unknown revenue / market cap / DoD % must not look like a
+    best-case catalyst or a specialist-tier name."""
+
+    def _c(self):
+        return [Contract(awardee_name="Unknown Co", ticker="ZZZ", contract_value=20.0)]
+
+    def test_catalyst_does_not_divide_by_a_fake_one_million(self):
+        from src.scoring import score_contract_catalyst
+        score, explanation, _ = score_contract_catalyst(self._c(), _f())
+        assert "N/A" in explanation and "2000" not in explanation
+        assert score < 50
+
+    def test_no_specialist_bonus_without_data(self):
+        from src.models import SpecialistTierStatus
+        from src.scoring import score_specialist_tier
+        sp = score_specialist_tier("ZZZ", _f(), self._c())
+        assert sp.status == SpecialistTierStatus.UNKNOWN and sp.score_adjustment == 0
+
+    def test_in_tier_requires_known_dimensions(self):
+        from src.models import SpecialistTierStatus
+        from src.scoring import score_specialist_tier
+        sp = score_specialist_tier("ZZZ", _f(market_cap_millions=3000.0, dod_revenue_pct=80.0,
+                                             annual_revenue_millions=400.0), self._c())
+        assert sp.status == SpecialistTierStatus.IN_TIER and sp.score_adjustment > 0
+
+    def test_unknown_dod_share_narrative(self):
+        s = score_company("ZZZ", "Unknown Co", self._c(), f=_f(), sector=Sector.UNCLEAR)
+        assert "only ~0%" not in s.why_it_might_not_matter
+        assert "DoD revenue share is unknown" in s.why_it_might_not_matter

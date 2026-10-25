@@ -4,6 +4,20 @@ All notable changes to the DoD Contract Intelligence Agent. Newest first.
 
 ## Unreleased
 
+### More missing-data-as-best-case fixes
+- **Contract Catalyst** divided by revenue and market cap that defaulted to **$1M**
+  when unknown, so any award read as "2,000% of revenue" and earned the maximum (a
+  company with no data scored 73/100 on this component). Unknown now earns neutral
+  points (it scores 41).
+- **Specialist tier** treated unknown market cap, DoD % and contract/revenue as
+  *meeting* the criteria, so a company with no data was "In Tier" with a bonus. Each
+  dimension must now be known to count, and fewer than two known gives status Unknown
+  with no bonus.
+- The "why it might not matter" narrative said "DoD revenue is only ~0%" when DoD
+  share was simply unknown.
+- `--compare` against the previous build confirms no change to the fully populated
+  mock universe.
+
 ### "What Would Change My Mind"
 - The fragility table showed impossible drops (Balance Sheet scoring 46 "needs −88
   pts") as 🟢 Resilient. Each row now shows the score the component would have to
