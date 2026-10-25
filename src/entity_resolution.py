@@ -28,17 +28,41 @@ def _get_map() -> dict:
     return _TICKER_MAP
 
 
+_SUFFIX = r"(inc|llc|l\.l\.c|corp|corporation|incorporated|company|co|ltd|limited|lp|l\.p|llp|l\.l\.p|plc)\.?"
+
+
 def _normalize(name: str) -> str:
-    """Normalize a company name for lookup."""
+    """
+    Normalize a company name for lookup: lowercase, drop a leading "the", and strip
+    trailing corporate suffixes (repeatedly, so "Foo Company, Inc." → "foo";
+    previously "corporation" was only stripped after a comma).
+    """
     name = name.lower().strip()
-    # Remove common corporate suffixes (both comma-preceded and space-preceded forms)
-    suffixes = [
-        r",\s*(inc\.?|llc\.?|corp\.?|ltd\.?|co\.?|incorporated|corporation|limited|l\.l\.c\.?)$",
-        r"\s+(inc\.?|llc\.?|corp\.?|ltd\.?|co\.?|l\.p\.?|lp|l\.l\.p\.?)$",
-    ]
-    for suffix in suffixes:
-        name = re.sub(suffix, "", name, flags=re.IGNORECASE).strip()
+    name = re.sub(r"^the\s+", "", name)
+    name = re.sub(r",\s*the$", "", name)
+    prev = None
+    while prev != name:
+        prev = name
+        name = re.sub(rf"[,\s]+{_SUFFIX}$", "", name).strip(" ,")
     return name.strip()
+
+
+def _tokens(name: str) -> list[str]:
+    """Word tokens ('&' kept inside words, e.g. at&t)."""
+    return re.findall(r"[a-z0-9&]+", name.lower())
+
+
+def _token_match(key_toks: list[str], name_toks: list[str]) -> Optional[str]:
+    """'prefix' if key tokens start the name, 'inner' if they appear contiguously later."""
+    k = len(key_toks)
+    if not k or k > len(name_toks):
+        return None
+    if name_toks[:k] == key_toks:
+        return "prefix"
+    for i in range(1, len(name_toks) - k + 1):
+        if name_toks[i:i + k] == key_toks:
+            return "inner"
+    return None
 
 
 def _candidate_keys(name: str) -> list[str]:
@@ -74,39 +98,35 @@ def resolve_ticker(awardee_name: str) -> Tuple[Optional[str], Optional[str], flo
                 return None, parent, confidence
             return ticker, parent, confidence
 
-    # Fuzzy: multi-pass matching
-    norm_awardee = _normalize(awardee_name).lower()
-    best_match = None
-    best_conf = 0.0
-    best_entry = None
-
+    # Fuzzy: whole-word matching of map keys inside the awardee name.
+    # Word boundaries matter — plain substring matching resolved "MOSAIC INC" to
+    # SAIC. Subsidiary names usually START with the parent brand ("TEXTRON
+    # SYSTEMS", "HUMANA MILITARY HEALTHCARE SERVICES"), so a prefix match is
+    # strong evidence; a brand appearing later in the name is weaker and only
+    # trusted for multi-word keys ("... LOCKHEED MARTIN ...", not "... PARSONS ...").
+    name_toks = _tokens(_normalize(awardee_name))
+    best = None  # (score, n_key_tokens, entry)
     for key, entry in tmap.items():
-        if len(key) < 4:
+        key_toks = _tokens(_normalize(key))
+        kind = _token_match(key_toks, name_toks)
+        if kind is None:
             continue
+        if kind == "prefix":
+            factor = 0.9 if len(key_toks) >= 2 else 0.8
+        elif len(key_toks) >= 2:
+            factor = 0.75
+        else:
+            continue
+        cand = (factor, len(key_toks), entry)
+        # Prefer the stronger match type, then the most specific (longest) key
+        if best is None or cand[:2] > best[:2]:
+            best = cand
 
-        sim = 0.0
-        # Pass 1: substring containment
-        if key in norm_awardee or norm_awardee in key:
-            sim = len(key) / max(len(key), len(norm_awardee))
-
-        # Pass 2: prefix match — "humana government business" starts with "humana"
-        # Use a lower threshold (0.3) since the remainder is a qualifier, not a
-        # different company. This catches subsidiary names where the parent brand
-        # appears at the start (e.g. "HUMANA GOVERNMENT BUSINESS INC" → HUM).
-        elif norm_awardee.startswith(key) or key.startswith(norm_awardee):
-            sim = len(key) / max(len(key), len(norm_awardee))
-            # Apply prefix bonus so it can beat the 0.5 threshold
-            sim = max(sim, 0.55) if len(key) >= 6 else sim
-
-        if sim > best_conf:
-            best_conf = sim
-            best_match = key
-            best_entry = entry
-
-    if best_entry and best_conf >= 0.5:
-        ticker = best_entry.get("ticker")
-        parent = best_entry.get("parent")
-        confidence = float(best_entry.get("confidence", 0.6)) * best_conf
+    if best is not None:
+        factor, _, entry = best
+        ticker = entry.get("ticker")
+        parent = entry.get("parent")
+        confidence = round(float(entry.get("confidence", 0.8)) * factor, 3)
         if ticker == "null" or ticker is None:
             return None, parent, confidence
         return ticker, parent, confidence

@@ -117,7 +117,7 @@ section in detail.
 |               --days N for a rolling window. Up to 1,000 awards by value.    |
 +-----------------------------------------------------------------------------+
 |  2. RESOLVE   awardee name → public ticker, 3 passes:                        |
-|                 • 228-entry curated subsidiary map  (ELECTRIC BOAT → GD)     |
+|                 • 237-entry curated subsidiary map  (ELECTRIC BOAT → GD)     |
 |                 • prefix / fuzzy match              (HUMANA GOVT → HUM)      |
 |                 • SEC EDGAR company index fallback  (~10,000 tickers, cached)|
 |               unresolved awardees → Section 8 (coverage gap)                 |
@@ -315,7 +315,7 @@ All thresholds, point tables and adjustments are in [docs/METHODOLOGY.md](docs/M
 ### Ticker resolution
 
 USAspending names are often subsidiaries. The first resolution pass is the curated map
-(228-entry `data/ticker_map.yaml`: 179 public tickers, 49 explicit private suppressions).
+(237-entry `data/ticker_map.yaml`: 184 public tickers, 53 explicit private suppressions).
 Keys are matched case-insensitively.
 
 ```yaml
@@ -331,6 +331,11 @@ peraton:                      # confirmed private — stops EDGAR false positive
   confidence: 1.0
 ```
 
+Names that *start* with a mapped brand as whole words (`TEXTRON SYSTEMS`, `HUMANA MILITARY
+HEALTHCARE SERVICES`) match it at a discounted confidence. A multi-word brand later in the
+name (`… LOCKHEED MARTIN …`) matches too, at a lower confidence. Partial words never match,
+so `MOSAIC INC` is not SAIC. To stop a false match, map the colliding name as a private
+suppression. The longer key wins: `parsons electric` (private) overrides `parsons` → PSN.
 Matches below 0.70 confidence are flagged `⚠ LOW TICKER CONFIDENCE`. Check Section 8 of a
 live report for large unmatched awards worth mapping. After editing the map, delete
 `data/resolved_cache.json` to force re-resolution of cached names.

@@ -4,6 +4,22 @@ All notable changes to the DoD Contract Intelligence Agent. Newest first.
 
 ## Unreleased
 
+### Ticker resolution
+- **The fuzzy "prefix" pass was dead code.** It sat in an `elif` behind a substring
+  check that always matched first and then scored below threshold. Subsidiary names
+  like the README's own example `HUMANA GOVERNMENT BUSINESS → HUM` — and
+  `TEXTRON SYSTEMS`, `KBR WYLE SERVICES`, `SAIC GEMINI`, `BWXT NUCLEAR OPERATIONS` —
+  never resolved through the curated map. Matching is now whole-word: a brand that
+  starts the name matches at 0.8–0.9× confidence; a multi-word brand later in the
+  name at 0.75×; single-word brands mid-name are ignored.
+- **Word boundaries:** `MOSAIC INC` no longer resolves to SAIC.
+- Name normalization strips "the" and stacked suffixes ("Corporation" was only
+  removed after a comma), so `BATH IRON WORKS CORPORATION` hits its exact key.
+- `data/ticker_map.yaml`: added Honeywell, Oshkosh, Aerojet Rocketdyne (L3Harris),
+  Rockwell Collins (RTX), Insitu (Boeing) and private ManTech, United Launch
+  Services, ADS and Parsons Electric (a collision with PSN); two entries were missing
+  `confidence` (Bath Iron Works silently resolved at 0.8). New map well-formedness test.
+
 ### Report wording accuracy
 - The Pre-Deployment Checklist said **"✅ Ready to Deploy — All checks clear"** when
   most checks couldn't run (offline runs have no earnings date, consensus, 52-week
