@@ -1,41 +1,46 @@
 #!/usr/bin/env bash
 # ============================================================
-# DoD Contract Intelligence Agent — Live Run Setup
-# Run this once on your machine, then use the commands below.
+# DoD Contract Intelligence Agent — setup
+# Installs dependencies (into the active virtualenv, if any) and
+# prints example commands. Safe to re-run.
 # ============================================================
 
 set -e
+cd "$(dirname "$0")"
 
 echo ""
 echo "=================================================="
-echo "  DoD Contract Agent — Installing dependencies"
+echo "  DoD Contract Agent — installing dependencies"
 echo "=================================================="
 
-pip install yfinance requests beautifulsoup4 pyyaml --upgrade -q
+python3 -m pip install -r requirements.txt --upgrade -q
+
+echo ""
+echo "  Checking the offline pipeline..."
+python3 main.py --source mock --no-live --no-report > /dev/null && echo "  ✅ Offline demo runs."
 
 echo ""
 echo "=================================================="
 echo "  Ready. Example commands:"
 echo "=================================================="
 echo ""
-echo "  # Best option: live USAspending contracts + live yfinance financials"
-echo "  # (live fundamentals are the default — pass --no-live to disable)"
-echo "  python main.py --source usaspending"
+echo "  # Live run: USAspending contracts (fiscal year to date) + live yfinance fundamentals"
+echo "  python3 main.py"
 echo ""
-echo "  # Last 14 days of contracts"
-echo "  python main.py --source usaspending --days 14"
+echo "  # Only awards from the last 60 days"
+echo "  python3 main.py --days 60"
 echo ""
-echo "  # Specialist tier only (mid-cap, high DoD concentration)"
-echo "  python main.py --source usaspending --specialist-only"
+echo "  # Specialist tier only (mid-cap, high DoD concentration), top 10, with JSON + CSV exports"
+echo "  python3 main.py --specialist-only --top 10 --json --csv"
 echo ""
-echo "  # Specialist only, top 10, save JSON scores too"
-echo "  python main.py --source usaspending --specialist-only --top 10 --json"
+echo "  # One-page executive summary"
+echo "  python3 main.py --brief"
 echo ""
-echo "  # Scrape defense.gov directly instead"
-echo "  python main.py --source live"
+echo "  # Same-day awards scraped from defense.gov instead of USAspending"
+echo "  python3 main.py --source live"
 echo ""
-echo "  # Mock contracts with live fundamentals (test the fundamentals pipeline)"
-echo "  python main.py --source mock"
+echo "  # Fully offline demo (bundled contracts + curated fundamentals)"
+echo "  python3 main.py --source mock --no-live"
 echo ""
-echo "  Report saved to: reports/report_YYYYMMDD_HHMM.md"
+echo "  Reports are saved to reports/report_YYYYMMDD_HHMM.md — see README.md and docs/REPORT_GUIDE.md."
 echo ""

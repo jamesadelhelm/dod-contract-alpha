@@ -1,0 +1,240 @@
+# Changelog
+
+All notable changes to the DoD Contract Intelligence Agent. Newest first.
+
+## Unreleased
+
+### Report wording accuracy
+- The Pre-Deployment Checklist said **"✅ Ready to Deploy — All checks clear"** when
+  most checks couldn't run (offline runs have no earnings date, consensus, 52-week
+  range, insider data or rates). Checks that can't run now make the verdict
+  "⚠️ Conditional Deploy" and are named.
+- "Why it matters" / "why it might not matter" narratives used `str.capitalize()`,
+  which lowercased everything after the first letter ("(shipbuilding)", "dod") and
+  left later sentences starting in lowercase. Each sentence is now capitalized
+  properly.
+- The "What would change my mind" exit rule referred to "❌ scenarios" that never
+  appear.
+
+### EDGAR and configuration
+- **Ticker resolution no longer stalls when the SEC is unreachable.** When the
+  weekly company-index refresh failed, the error propagated and the next unresolved
+  awardee retried the 30-second download. A live run has ~340 of those, and the
+  usable cached index was ignored throughout. A failed refresh now falls back to the
+  cached copy with one warning. With no cache at all, lookups return "unresolved"
+  without recording permanent misses for a temporary outage.
+- `--edgar` / `--xbrl` downloaded SEC's ~1 MB ticker→CIK file once **per ticker**.
+  It's now fetched once per run and cached.
+- The XBRL staleness guard was a hard-coded `year < 2022`, which treated 4-year-old
+  filings as current in 2026. It's now relative to today (older than 3 years =
+  stale).
+- EDGAR requests now send a configurable User-Agent (`DOD_AGENT_SEC_USER_AGENT`)
+  instead of a hard-coded `research@example.com` placeholder, per SEC fair-access
+  rules. Documented in the README.
+- An invalid sector name in `config.TICKER_SECTOR_OVERRIDES` was silently ignored;
+  it now prints a warning. New config-integrity tests: weights sum to 1, verdict
+  thresholds descend, override and keyword sectors are valid, and the specialist
+  band and cluster caps are sane.
+
+### Robustness
+- New randomized robustness suite: 25 sparse/extreme universes (35% of fields
+  missing, negative or zero FCF, no price, mixed contracts) through scoring, the full
+  report, `--brief` and both exports. It asserts no crash and no leaked `None%` /
+  `+-` / `$None` artifacts. A 400-universe exploratory run found none after this
+  round of fixes.
+- **Contract velocity (Section 6) annualizes over the actual fetch window.** With
+  `--days 60` it used to divide 60 days of awards by the fiscal-year-to-date span,
+  understating velocity several-fold. The section also no longer claims a
+  "1,000-contract sample" regardless of size.
+
+### Documentation
+- **README rewritten** as an entry point: quick start, what the output looks like
+  (with a column legend), how the pipeline works, a complete command-line reference
+  grouped like `--help`, how verdicts become actions and sizes, a scoring/valuation
+  summary, customization, monitoring and limitations. The ~330-line accumulated
+  feature log, which had drifted from the code (tiers, sizing, rate sensitivity),
+  is replaced by two maintained references:
+  - **[docs/REPORT_GUIDE.md](docs/REPORT_GUIDE.md):** section-by-section guide to the
+    report, a glossary, and a suggested reading order.
+  - **[docs/METHODOLOGY.md](docs/METHODOLOGY.md):** every point table, cap, verdict
+    rule, DCF parameter, sizing rule, Signal Strength rule and red-flag trigger,
+    written from the code.
+- New test: every CLI flag is documented in the README, the README documents no
+  non-existent flags, and `setup_live.sh` only uses real flags.
+- `setup_live.sh` installs from `requirements.txt` (it was missing `curl_cffi`,
+  needed by `--source live`), smoke-tests the offline pipeline, and shows current
+  examples.
+- `reports/*.csv` is git-ignored; removed an empty stray `{data,src,reports}`
+  directory left by a failed `mkdir` brace expansion.
+
+### `--brief` one-pager
+- Opens with a provenance line (contract count, companies scored, live vs. mock
+  fundamentals) and the same **Situation** bullets as the full report's executive
+  summary (shared code, so they can't diverge).
+- The "Actionable Names" table previously listed every company; it now shows PA+,
+  expensive-quality and Watchlist names with base *and* bear MoS, and lists the
+  Low Conviction / Ignore tickers in one line. A legend explains the columns.
+- Thesis lines end with the action and size; up to two red flags per name, trimmed
+  at a word boundary instead of cut mid-word at 120 characters.
+- Fixed a misleading bear-case red flag: "Positive base-case MoS assumes growth
+  holds" was printed even when the base case was negative.
+
+### Command line
+- `--help` is organized into groups (data sources / filters / output / portfolio /
+  monitoring) with an examples section; new `--version`.
+- **Input validation:** `--top 0`, negative `--days`/`--min-score`/`--min-*`,
+  `--watch-interval` under 60s, non-positive `--portfolio-size`, and `--brief` with
+  `--no-report` are rejected with a clear message instead of silently misbehaving.
+  `--alert-email` without `--watch` and `--days` with a non-USAspending source print a note.
+- **New `--tickers GD,HII,…`** focuses the console, report and exports on specific
+  names (and says when a requested ticker had no contracts in the run).
+- **`--portfolio [PATH]`** now does something: it reviews positions from any file
+  (`data/portfolio.json` is still picked up automatically). Held positions that won
+  no contracts in the current window now get a live price for P&L instead of "—",
+  and the review checks against the full universe, not the display-filtered list.
+- **Console ranking** gains `Sig` (Signal Strength) and `Action` (with size) columns
+  and a legend; the bear-case shield is shown as `S+16%` so columns stay aligned
+  (the 🛡 emoji is double-width in most terminals); money columns are tidied
+  (`+$380`, not `$+380`); prints a hint when filters leave no companies.
+- The module docstring no longer claims `--source mock` is fully offline (it still
+  fetches live fundamentals unless you add `--no-live`).
+
+### Exports
+- **`--json` is now a complete, self-describing export** (schema v2): a top-level
+  object with run metadata (contract source, live vs. mock fundamentals, lookback,
+  fallback note, whether change tracking ran, filters, 10-yr yield) and one record
+  per company with components, verdict, Signal Strength, action, position size and
+  rationale, price/market cap/DoD %, DCF IVs/MoS/reverse-DCF/discount rate/stress IV,
+  specialist tier, contract counts and red flags. ⚠️ *Breaking:* the file used to be
+  a bare list of score records — read `doc["companies"]` now.
+- `--json PATH` / `--csv PATH` choose the output path; **`--csv`** is new (one flat
+  row per company, for spreadsheets).
+- Signal Strength and position sizing are computed for the full universe before
+  display filters, so `--top 5` shows the same sizes as the full report, and they
+  are available to the console, exports and `--no-report` runs (previously they
+  were only computed inside report generation).
+
+### Report navigation
+- **Linked table of contents** at the top of every full report, including a jump
+  list to each company's deep dive.
+- Section 11's data-completeness and score-stability tables rendered *above* the
+  "## 11" heading (so they looked like part of Section 10); they now sit under it,
+  with the limitations table as "Known Limitations".
+- Section 10 was a second "Sector Peer Comparison"; renamed **Sector Valuation vs.
+  Peer Median** so it's distinguishable from 1d.
+- Sections 8 and 9 (up to 1,000 rows on live runs) collapse into a `<details>`
+  block when longer than 25 rows; unmatched awards are now sorted by value.
+
+### Scoring accuracy
+- **Missing leverage data no longer scores as "no debt".** A missing Debt/EBITDA was
+  read as 0.0× and earned the full 30/30 Balance Sheet points — yfinance leaves it
+  empty when EBITDA ≤ 0, so a loss-making, heavily indebted company (e.g. BA) got the
+  best possible leverage score. Now: net cash → 30, net debt with undefined
+  Debt/EBITDA → 3 plus a red flag, nothing known → neutral 12. Missing net debt is
+  neutral (8/20) instead of "minimal net debt" (16/20). Management's debt-discipline
+  check uses only the ratios that are actually known (both missing → neutral).
+- **Red flags the README documents now actually appear.** Section 3 is filtered by
+  keyword, and single-customer concentration, negative interest coverage, current
+  ratio < 1.0, IDIQ under-funding, very high Debt/EBITDA and high net debt never
+  matched — they were computed and then dropped.
+- **Live runs apply the curated overlay fields the README promised:**
+  `revenue_cagr_3yr` and `revenue_growth_forward` (the 40% / 35% DCF growth anchors)
+  fill in when yfinance lacks them, and a curated `shares_chg_1yr_pct` overrides
+  yfinance's diluted-share delta. Previously only gov%/DoD%/backlog/moat/ROIC were
+  overlaid.
+- Contract duration parses the completion year instead of substring-matching
+  `"203"` — 2040s contracts now count as long-duration in DoD Stability.
+
+### DCF accuracy
+- **Sensitivities are now exact re-runs of each company's DCF** (`dcf.revalue()`),
+  replacing a single rule of thumb (terminal value = 70% of IV, "~10.8% per 1pp",
+  terminal growth assumed to be 3% for everyone). On the mock universe a +1pp
+  discount-rate move actually cuts IVs by ~17–21%, so the old figure understated
+  rate risk by almost half. Affected: the Section 2c WACC and terminal-growth tables,
+  rate-adjusted IVs in Macro Context, the macro IV-impact headline (now the median
+  exact impact), the checklist's macro check, the brief-mode rates line, and the
+  "rate spike" thesis-break scenario (now solves for the exact rate rise that erases
+  the bear-case shield).
+- The terminal-growth table shows each company's actual terminal rate (2.5–3.5%).
+- **New stress scenario** in every DCF Detail table: bear-case growth *and* a 25%
+  FCF-margin compression. The code previously defined bear/bull margin changes that
+  were silently ignored for profitable companies (scenarios only ever varied growth);
+  the dead code is gone, the behavior is documented, and the margin risk is now
+  shown explicitly instead.
+- **Reverse DCF bounds are flagged.** When the solver hits its −5% / 50% search
+  bound the value is shown as `≤−5%/yr` / `≥50%/yr` with a caveat, instead of
+  looking like a precise estimate.
+- A DCF that throws now prints a warning instead of silently dropping valuation.
+
+### Capital-deployment logic (tiers, sizing, actions)
+- **PA+ names trading above base-case intrinsic value are no longer sized into
+  positions.** They were labelled "Research Priority — positive base MoS" and given
+  1.5–3% weights even with a *negative* base MoS (e.g. LMT at −17%). They now land
+  in ⏳ *Wait for Entry* with 0% — matching the tier definitions in the README.
+- **One source of truth.** Tier, size, action label and rationale are computed once
+  (`report.apply_allocations()`) and stored on each `CompanyScore`. Previously the
+  same rules were re-implemented in four places that had drifted (e.g. brief mode
+  said BUY at bear MoS ≥ 0, the sizing table at > 0; one table said "25% only",
+  another "Speculative 25%").
+- **Cluster caps are enforced, not just reported.** Members of an over-cap cluster
+  are scaled down proportionally, so the deployed total is what you'd actually hold.
+  Clusters are now sector-based — the old hand-picked defense set included HII but
+  not GD.
+- "Watchlist buy triggers (price at which name enters PA+ territory)" were base-case
+  IVs, which have nothing to do with the PA+ score threshold, and included Low
+  Conviction/Ignore names. Renamed **Fair-value entry prices**, limited to
+  Watchlist/expensive/wait names, and annotated when the stock is already below.
+- **Executive summary fixes:** "base +-17%" and "(++0.03pp)" double signs; a yield
+  *below* the DCF baseline was described as making IVs "optimistic" (it makes them
+  conservative); rate impact now uses the computed IV impact rather than a separate
+  `×10` approximation; "Actionable weight: 16.5% ()" empty parentheses.
+- **Price-to-upgrade estimates** (Section 1c / "multiple expansion"): dividend yield
+  now rescales with price, EV/EBITDA moves only the equity part of EV, names needing
+  a *small* (<10%) drop were wrongly reported as "a price drop alone cannot push
+  these to PA+", the "Est. Score at Target" column always printed ~68, and names
+  held down by a hard score cap (e.g. ACN's DoD-concentration cap) are called out
+  separately.
+- The Pre-Deployment Checklist no longer says "✅ Ready to Deploy — execute at up to
+  0.0%" for names with no allocation.
+- PA+ threshold and component weights in report math now come from `config.py`
+  instead of hard-coded 68 / 0.25 / 0.20 …
+- Deep dives no longer crash when a DCF scenario has no growth figure.
+
+### Run-history integrity
+- **Mock/offline runs are no longer diffed against live history.** A `--source mock`
+  or `--no-live` run used to load `data/last_scores.json` from the last live run and
+  report large fake score moves, verdict flips and REDUCE signals. Change tracking now
+  only runs live-vs-live; untracked runs say so in the report and show `—` in the
+  console `Chg` column.
+- A "live" run that **fell back to demo contracts** is no longer saved into history
+  (it would have poisoned the next real comparison).
+- Filtered runs (`--top`, `--min-score`, `--specialist-only`, …) now persist the
+  **full** scored universe, so the next unfiltered run doesn't flag dozens of names
+  as "new".
+- `--watch` alerts use the same checker as the rest of the tool (adds the 7-day
+  earnings alert the loop was missing) and are suppressed for untracked runs.
+- Portfolio thesis checks (SELL / REDUCE / REVIEW / WATCH) are one shared function
+  used by both the console review and the report section.
+- Report timestamps were labelled "UTC" but were local time; they now show the real
+  local timezone. The "Report saved" line is no longer printed twice, and the output
+  directory is created if missing.
+- History/snapshot write failures print a warning instead of failing silently.
+
+### Data-source integrity
+- **Fallback banner now actually fires.** `load_from_usaspending()` used to catch
+  its own network errors and empty results and quietly return the bundled demo
+  contracts, so the report's `🔶 DATA SOURCE FALLBACK` banner never appeared for
+  the most common failure modes. It now raises `USAspendingUnavailable`, and
+  `load_and_enrich()` performs the fallback *and* records the note for the report.
+- `--source live` (defense.gov scrape) failures no longer crash the run; they fall
+  back to demo data with the same banner.
+- **`--days` works.** It was accepted but ignored (every run fetched the whole fiscal
+  year). Default is still fiscal-year-to-date; `--days N` now fetches a rolling
+  N-day window.
+- **Award-type mapping fixed.** USAspending code `D` (definitive contract) was mapped
+  to "Modification" and `C` (delivery order) to "Modification". Codes and their
+  text labels (`DEFINITIVE CONTRACT`, `DELIVERY ORDER`, `BPA CALL`, …) now map to
+  New Award / Delivery Order / Task Order. The Contract Catalyst score gives funded
+  delivery/task orders +9 (previously they fell into the +4 "unknown type" bucket).
+- A failure on a later results page keeps the awards already fetched instead of
+  discarding them.
