@@ -107,6 +107,23 @@ def run_dcf(
     caveats = []
     data_quality = _assess_data_quality(f, caveats)
 
+    # Without an FCF margin there is no cash flow to discount. The model used to
+    # assume 8% and report the result as an intrinsic value — and that invented
+    # MoS then drove tiering and position size. Decline to value instead.
+    if f.free_cash_flow_margin is None:
+        wacc, rate_adjustments = _discount_rate(f, sector, contracts_sole_source)
+        caveats.append("FCF margin unknown — no DCF valuation. Add free_cash_flow_margin to the "
+                       "curated overlay or run with --xbrl to value this company.")
+        return DCFResult(
+            ticker=ticker, company_name=name, current_price=current_price,
+            shares_outstanding_millions=shares_millions, market_cap_millions=f.market_cap_millions,
+            base_owner_earnings_millions=None, discount_rate_base=wacc,
+            discount_rate_adjustments=rate_adjustments,
+            verdict="Not valued — FCF margin unknown", data_quality="insufficient",
+            valuation_note="No free-cash-flow margin available, so no intrinsic value was estimated.",
+            caveats=caveats, valuation_score=50.0,
+        )
+
     # ── Base owner earnings ───────────────────────────────────────────────────
     oe_millions, oe_notes = _owner_earnings(f, caveats)
 
@@ -421,8 +438,11 @@ def _discount_rate(
     # The tool's DCF is calibrated for government contract cash flows (durable, sole-source,
     # cost-plus). A company whose business is >75% commercial gets model-risk premium because
     # the DCF's growth and terminal-value assumptions don't translate cleanly to commercial cycles.
-    dod = f.dod_revenue_pct or 0
-    if dod >= 70 and sole_source:
+    dod = f.dod_revenue_pct
+    if dod is None:
+        rate += 0.5
+        adj.append("+0.5%: DoD revenue share unknown → cash-flow durability unverified")
+    elif dod >= 70 and sole_source:
         rate -= 1.0
         adj.append("−1.0%: High DoD concentration (≥70%) + sole-source → more durable cash flows")
     elif dod >= 50:
@@ -457,8 +477,10 @@ def _discount_rate(
         adj.append(f"+0.5%: Elevated leverage (D/E {de:.1f}x)")
 
     # Size
-    mc = f.market_cap_millions or 0
-    if mc < 1000:
+    mc = f.market_cap_millions
+    if mc is None:
+        adj.append("±0%: Market cap unknown — no size adjustment")
+    elif mc < 1000:
         rate += 1.5
         adj.append("+1.5%: Small cap (<$1B) → liquidity and concentration risk")
     elif mc < 3000:
@@ -466,8 +488,10 @@ def _discount_rate(
         adj.append("+0.75%: Small-mid cap (<$3B) → modest size premium")
 
     # Profitability
-    fcf = f.free_cash_flow_margin or 0
-    if fcf < 0:
+    fcf = f.free_cash_flow_margin
+    if fcf is None:
+        pass  # no valuation is produced without an FCF margin (see run_dcf)
+    elif fcf < 0:
         rate += 2.0
         adj.append("+2.0%: Negative FCF → significant execution risk premium")
     elif fcf < 3:

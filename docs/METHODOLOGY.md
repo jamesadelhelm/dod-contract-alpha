@@ -255,6 +255,9 @@ Cybersecurity, AI/Data and Space; 3.0% otherwise.
 - **Reverse DCF:** solves for the constant growth rate over years 1–10 (years 6–10 at 60% of
   it) that makes enterprise value equal market cap plus net debt. The search is bounded at
   −5% and 50%. A result at a bound is shown as `≤−5%/yr` or `≥50%/yr`.
+- **No FCF margin:** no valuation is produced. The model no longer assumes a margin.
+  The discount-rate rationale also no longer states unknown DoD %, size or margin as
+  zero.
 - **Negative intrinsic value:** when projected cash flows are negative, MoS is not
   meaningful. It is suppressed, and the verdict reads "Negative IV — capital destruction risk".
 - **DCF verdicts:** base MoS ≥ 35% Significantly Undervalued · ≥ 20% Undervalued · ≥ 10%
@@ -278,8 +281,9 @@ display filter.
 | Tier | Condition (PA+ only) |
 |------|----------------------|
 | `tier1` Highest Conviction | not flagged overvalued, base MoS > 0, bear MoS ≥ 0 |
-| `tier2` Research Priority | not flagged overvalued, base MoS > 0 (or no DCF), bear MoS < 0 |
+| `tier2` Research Priority | not flagged overvalued, base MoS > 0, bear MoS < 0 |
 | `wait` Wait for Entry | base MoS ≤ 0, or the post-DCF overvaluation flag (base MoS < −30%) |
+| `unvalued` | no base-case MoS (DCF couldn't run, e.g. FCF margin unknown). Action "Research (no valuation)", 0% |
 
 | Bear-case MoS | Fraction of the 6% base position | Action |
 |---------------|---------------------------------:|--------|

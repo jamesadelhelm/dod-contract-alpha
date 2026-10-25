@@ -253,6 +253,7 @@ its DCF margins of safety:
 | | Base MoS > 0, bear MoS −30% to −15% | Start 50% | 3% |
 | | Base MoS > 0, bear MoS < −30% | Speculative 25% | 1.5% |
 | ⏳ **Wait for Entry** | Base MoS ≤ 0, or overvaluation flag | Wait for entry | 0% |
+| 🔍 **Unvalued** | No DCF possible (e.g. FCF margin unknown) | Research (no valuation) | 0% |
 
 Watchlist names are **Monitor**, High Quality But Expensive names are **Wait for entry**, and
 everything else is **Pass**. Sizes are halved within 21 days of earnings. Correlated clusters

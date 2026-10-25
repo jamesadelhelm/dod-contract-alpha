@@ -4,6 +4,20 @@ All notable changes to the DoD Contract Intelligence Agent. Newest first.
 
 ## Unreleased
 
+### No valuation from invented inputs
+- **The DCF no longer invents a cash-flow margin.** With the FCF margin unknown it
+  assumed 8% and reported the result as intrinsic value and MoS, and that drove the
+  deployment tier and position size. It now declines to value ("Not valued — FCF
+  margin unknown").
+- PA+ names without a valuation get a new 🔍 **Unvalued** tier: action "Research (no
+  valuation)", 0% allocation, a bullet in the executive summary and a matching
+  checklist verdict. Previously a missing MoS fell into the 50%-sized "Research
+  Priority" tier.
+- The discount-rate rationale no longer states unknowns as facts ("Very low DoD
+  concentration (0%)", "Small cap (<$1B)", "Very thin FCF margin"). Unknown DoD share
+  adds an explicit +0.5% "unverified durability" premium; unknown size makes no
+  adjustment.
+
 ### More missing-data-as-best-case fixes
 - **Contract Catalyst** divided by revenue and market cap that defaulted to **$1M**
   when unknown, so any award read as "2,000% of revenue" and earned the maximum (a

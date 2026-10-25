@@ -73,6 +73,7 @@ def deployment_tier(s: CompanyScore) -> str:
       "tier1" — Highest Conviction: bear-case MoS ≥ 0 (downside protected)
       "tier2" — Research Priority: positive base-case MoS, negative bear-case MoS
       "wait"  — quality qualifies but the price doesn't: trades at/above base-case IV
+      "unvalued" — no DCF margin of safety (missing inputs); research before sizing
       ""      — not a PA+ name
     """
     if not _is_pa_plus(s):
@@ -81,7 +82,9 @@ def deployment_tier(s: CompanyScore) -> str:
         return "wait"
     base = s.dcf.margin_of_safety_base if s.dcf else None
     bear = s.dcf.bear_mos if s.dcf else None
-    if base is not None and base <= 0:
+    if base is None:
+        return "unvalued"  # no margin of safety can be established → no allocation
+    if base <= 0:
         return "wait"
     if bear is not None and bear >= 0:
         return "tier1"
@@ -137,6 +140,8 @@ def action_label(s: CompanyScore) -> str:
     tier = deployment_tier(s)
     if tier in ("tier1", "tier2"):
         return _bear_band(s.dcf.bear_mos if s.dcf else None)[1]
+    if tier == "unvalued":
+        return "Research (no valuation)"
     if tier == "wait" or s.verdict == Verdict.HIGH_QUALITY_BUT_EXPENSIVE:
         return "Wait for entry"
     if s.verdict == Verdict.WATCHLIST:
@@ -1145,7 +1150,12 @@ def _conviction_checklist(
     hard_go  = fails == 0 and warnings == 0 and not unknown
     soft_go  = fails == 0 and (warnings > 0 or unknown)
 
-    if size_pct <= 0:
+    if size_pct <= 0 and getattr(s, "deployment_tier", "") == "unvalued":
+        lines.append(
+            "**🔍 Not Deployable — No Valuation** — the DCF lacks inputs, so the sizing framework "
+            "allocates 0% until a margin of safety can be estimated."
+        )
+    elif size_pct <= 0:
         lines.append(
             "**⏳ Not Deployable at This Price** — the checks above are for reference; the price "
             "is at or above base-case intrinsic value, so the sizing framework allocates 0%."
@@ -1814,6 +1824,7 @@ def _executive_summary_lines(ranked_scores: List[CompanyScore], macro_context: O
     _tier1_ex   = [s for s in _pa_plus if s.deployment_tier == "tier1"]
     _tier2_ex   = [s for s in _pa_plus if s.deployment_tier == "tier2"]
     _blocked_ex = [s for s in _pa_plus if s.deployment_tier == "wait"]
+    _unvalued_ex = [s for s in _pa_plus if s.deployment_tier == "unvalued"]
 
     _total_pct_ex = sum(s.position_size_pct for s in ranked_scores)
     _cash_pct_ex  = 100.0 - _total_pct_ex
@@ -1881,6 +1892,13 @@ def _executive_summary_lines(ranked_scores: List[CompanyScore], macro_context: O
         exec_lines.append(
             f"⏳ **Quality above price:** {', '.join(_blocked_desc(s) for s in _blocked_ex)} score PA+ "
             "but trade at or above base-case intrinsic value — no allocation until the price offers a margin of safety."
+        )
+
+    if _unvalued_ex:
+        exec_lines.append(
+            f"🔍 **PA+ but not valued:** {', '.join(f'**{s.ticker}**' for s in _unvalued_ex)} — the DCF lacks "
+            "inputs (usually the FCF margin), so no margin of safety exists to size against. Fill the curated "
+            "overlay or run with `--xbrl`, then re-run."
         )
 
     if not _pa_plus:
@@ -3122,6 +3140,11 @@ def generate_report(
             if s.position_size_pct > 0:
                 key_sigs.append(
                     f"Recommended weight: **{s.position_size_pct:.1f}%** of portfolio — {s.position_rationale}."
+                )
+            elif s.deployment_tier == "unvalued":
+                key_sigs.append(
+                    "🔍 **No allocation** — no DCF valuation (missing inputs), so there is no margin of "
+                    "safety to size against. Research before deploying."
                 )
             elif s.deployment_tier == "wait":
                 key_sigs.append(

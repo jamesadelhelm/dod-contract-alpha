@@ -118,3 +118,39 @@ class TestReportUsesExactSensitivity:
         row = next(l for l in table.splitlines() if l.startswith("| TEST |"))
         assert f"| {s.dcf.terminal_growth:.1f}% |" in row
         assert s.dcf.terminal_growth != 3.0  # the old table hard-coded 3.0% for everyone
+
+
+class TestMissingFcfMargin:
+    """No FCF margin → no valuation. The model used to assume 8% and report the
+    result as an intrinsic value, which then sized positions."""
+
+    def _dcf(self):
+        f = CompanyFundamentals(ticker="X", annual_revenue_millions=2000, market_cap_millions=3000,
+                                current_price=30, shares_millions=100)
+        return run_dcf(f, Sector.AEROSPACE, current_price=30, shares_millions=100)
+
+    def test_no_intrinsic_value_is_invented(self):
+        d = self._dcf()
+        assert d.base is None and d.margin_of_safety_base is None
+        assert "FCF margin unknown" in d.verdict and d.data_quality == "insufficient"
+
+    def test_rate_rationale_does_not_state_unknowns_as_zero(self):
+        adj = " | ".join(self._dcf().discount_rate_adjustments)
+        assert "(0%)" not in adj and "Very thin FCF" not in adj and "Small cap" not in adj
+        assert "DoD revenue share unknown" in adj
+
+    def test_unvalued_pa_plus_gets_no_allocation(self):
+        from src.models import Verdict
+        from src.report import apply_allocations, generate_report
+        from src.scoring import score_company
+        from src.models import Contract
+        f = CompanyFundamentals(ticker="X", annual_revenue_millions=2000, market_cap_millions=3000,
+                                current_price=30, shares_millions=100)
+        s = score_company("X", "X Corp", [Contract(awardee_name="X", ticker="X", contract_value=50.0)],
+                          f=f, sector=Sector.AEROSPACE)
+        s.verdict = Verdict.POTENTIALLY_ATTRACTIVE
+        apply_allocations([s], {"X": f})
+        assert s.deployment_tier == "unvalued" and s.position_size_pct == 0
+        assert s.action == "Research (no valuation)"
+        report = generate_report([s], [], s.recent_contracts, run_date="x", live=False, fundamentals_map={"X": f})
+        assert "PA+ but not valued" in report and "Not Deployable — No Valuation" in report
