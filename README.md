@@ -180,6 +180,7 @@ throttled or blocked.
 |------|--------|
 | `--output PATH` | Markdown report path (default `reports/report_YYYYMMDD_HHMM.md`) |
 | `--brief` | Write the one-page executive summary instead of the full report |
+| `--deep-dives {all,actionable,none}` | Which companies get a Section 7 deep dive. `actionable` = PA+, expensive-quality and Watchlist; it shortens long live reports. Default `all` |
 | `--no-report` | Print the ranking only |
 | `--json [PATH]` | Also write a JSON export: run metadata plus, per company, scores, DCF, action, size and red flags |
 | `--csv [PATH]` | Also write a CSV ranking, one row per company |
@@ -423,6 +424,7 @@ Positions that won no contracts in the current window still get a current price.
 |-------|--------|
 | **No backtesting** | Weights and thresholds come from first principles, not realized returns. This is the most important limitation for real capital |
 | **USAspending lag** | New awards appear 30–90 days late. Fiscal-year mode captures the big awards since Oct 1; `--source live` covers same-day announcements |
+| **Award amounts are lifetime totals** | USAspending reports each award's cumulative obligations, and an award qualifies if it had *any* activity in the window. A long-running contract modified this year counts at its full multi-year value, so contract-materiality and velocity figures can overstate new business |
 | **Funded vs. ceiling** | USAspending search results report one award amount, so the IDIQ funded-vs-ceiling haircut can only fire on sources that report both (e.g. the sample contracts). Verify task-order funding before treating a ceiling as revenue |
 | **yfinance accuracy** | Multiples can differ from Bloomberg/FactSet by 5–15%. Treat them as directional |
 | **Curated overlay staleness** | DoD %, backlog and moat are hand-maintained. Confirm against the latest 10-K |

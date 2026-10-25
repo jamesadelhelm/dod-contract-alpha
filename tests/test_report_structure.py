@@ -85,3 +85,26 @@ class TestCollapsibleTables:
         assert _open_collapsible(1000, "contract awards")[0].startswith("<details><summary>Show all 1000")
         assert _close_collapsible(1000)[-1] == "</details>"
         assert _open_collapsible(5, "x") == [] and _close_collapsible(5) == []
+
+
+class TestDeepDiveScope:
+    def _run(self, tmp_path, mode):
+        out = tmp_path / f"{mode}.md"
+        r = subprocess.run([sys.executable, "main.py", "--source", "mock", "--no-live",
+                            "--deep-dives", mode, "--output", str(out)],
+                           cwd=REPO_ROOT, capture_output=True, text=True, timeout=60)
+        assert r.returncode == 0, r.stderr
+        return out.read_text()
+
+    def test_actionable_omits_low_conviction_and_ignore(self, tmp_path):
+        report = self._run(tmp_path, "actionable")
+        dives = report.split("## 7. Company Deep Dives", 1)[1].split("## 8.", 1)[0]
+        assert "### 🟡 HII" in dives and "### 🔵 CACI" in dives
+        assert "### 🔴 RKLB" not in dives
+        assert "Deep dives omitted" in dives and "RKLB" in dives
+
+    def test_none_keeps_toc_valid(self, tmp_path):
+        report = self._run(tmp_path, "none")
+        toc = report.split("## Contents", 1)[1].split("\n---", 1)[0]
+        anchors = _all_anchors(report)
+        assert all(l in anchors for l in re.findall(r"\]\(#([^)]+)\)", toc))

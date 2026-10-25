@@ -4,6 +4,17 @@ All notable changes to the DoD Contract Intelligence Agent. Newest first.
 
 ## Unreleased
 
+### Report scope and honesty
+- **`--deep-dives {all,actionable,none}`**: limit Section 7 to PA+, expensive-quality
+  and Watchlist names (the mock report drops from ~2,680 to ~1,980 lines; live reports
+  with 30+ companies shrink more). Omitted names are listed. The default stays `all`.
+- Section 6 and the README now state that USAspending award amounts are **cumulative
+  lifetime obligations** for any award with activity in the window. Old multi-year
+  awards modified this year count in full, so velocity and contract-materiality can be
+  *overstated*; the old note only warned about understatement.
+- `--watch` no longer prints "No material changes" for a run where no comparison was
+  possible (offline or fallback data). It says tracking was off.
+
 ### `--edgar` 10-K extraction
 - Percentages are only taken from share-of-revenue statements. A match whose own
   text describes a change ("increase", "growth", "budget", "margin", …) or lacks

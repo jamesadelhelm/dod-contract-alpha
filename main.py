@@ -111,6 +111,9 @@ def build_parser() -> argparse.ArgumentParser:
                      help="markdown report path (default: reports/report_YYYYMMDD_HHMM.md)")
     out.add_argument("--brief", action="store_true",
                      help="write a condensed one-page executive summary instead of the full report")
+    out.add_argument("--deep-dives", choices=["all", "actionable", "none"], default="all", dest="deep_dives",
+                     help="which companies get a Section 7 deep dive: all (default), actionable "
+                          "(PA+, expensive-quality and Watchlist), or none — shortens long live reports")
     out.add_argument("--no-report", action="store_true",
                      help="skip the markdown report; print the ranking only")
     out.add_argument("--json", nargs="?", const="", default=None, metavar="PATH",
@@ -718,6 +721,7 @@ def run_pipeline(args) -> RunResult:
             data_source_note=data_source_fallback,
             tracking_note=tracking_note,
             universe_scores=all_scores,
+            deep_dives=args.deep_dives,
             lookback_days=args.days if args.source == "usaspending" and not data_source_fallback else None,
         )
         save_report(report_content, output_path)
@@ -850,6 +854,8 @@ def _run_watch_loop(args) -> None:
                             from_email=getattr(args, "smtp_from", None),
                             smtp_server=getattr(args, "smtp_server", "smtp.gmail.com"),
                         )
+                elif not result.tracking:
+                    print("  Change tracking off for this run (offline/demo data) — no comparison made.")
                 else:
                     print("  No material changes.")
             else:

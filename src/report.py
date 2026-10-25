@@ -1946,6 +1946,7 @@ def generate_report(
     tracking_note: Optional[str] = None,
     universe_scores: Optional[List[CompanyScore]] = None,
     lookback_days: Optional[int] = None,
+    deep_dives: str = "all",
 ) -> str:
     """
     Render the markdown report. `ranked_scores` is what to display (after any
@@ -2648,10 +2649,11 @@ def generate_report(
         "",
         f"> **Contract velocity** ({_window_label}, {_window_start} → {_today}): contract awards in this "
         f"run's {len(all_contracts):,}-award sample, annualized, vs. the historical DoD revenue run-rate. "
-        "📈 accelerating / ➡️ on-track (±15%) / 📉 below run-rate. **Note:** large primes (GD, LMT, NOC) "
-        "win hundreds of awards a year and the sample keeps only the largest, so their velocity is "
-        "understated. Most reliable for specialist/mid-cap names. Award amounts can span several years "
-        "of work, so treat a single large award as a signal to check, not a forecast.",
+        "📈 accelerating / ➡️ on-track (±15%) / 📉 below run-rate. **Read with care:** USAspending award "
+        "amounts are each award's *cumulative* obligations, and an old multi-year award modified in the "
+        "window counts in full, which can overstate velocity. Conversely the sample keeps only the largest "
+        "awards, which can understate it for primes with hundreds of awards a year. Most reliable for "
+        "specialist/mid-cap names; treat a large ratio as a prompt to check the award history, not a forecast.",
         "",
         "| Ticker | DoD Rev% | Gov Rev% | Backlog/Rev | Moat | Sole Source | Window Awards | Velocity | DoD Stability |",
         "|--------|:--------:|:--------:|:-----------:|:----:|:-----------:|:-------------:|:--------:|:-------------:|",
@@ -2701,7 +2703,22 @@ def generate_report(
         "",
     ]
 
-    for s in ranked_scores:
+    _actionable = PA_PLUS | {Verdict.HIGH_QUALITY_BUT_EXPENSIVE, Verdict.WATCHLIST}
+    if deep_dives == "none":
+        dive_scores = []
+    elif deep_dives == "actionable":
+        dive_scores = [s for s in ranked_scores if s.verdict in _actionable]
+    else:
+        dive_scores = list(ranked_scores)
+    skipped = [s.ticker for s in ranked_scores if s not in dive_scores]
+    if skipped:
+        lines += [
+            f"*Deep dives omitted (`--deep-dives {deep_dives}`): {', '.join(skipped)}. "
+            "Run with `--deep-dives all` to include them.*",
+            "",
+        ]
+
+    for s in dive_scores:
         emoji = VERDICT_EMOJI.get(s.verdict, "⚪")
         f_ctx  = (fundamentals_map or {}).get(s.ticker)
 
