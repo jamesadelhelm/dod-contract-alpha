@@ -120,17 +120,7 @@ def fetch_edgar_data(ticker: str) -> EdgarResult:
         _extract_pension(text, result)
         _extract_key_programs(text, result)
 
-        # Compute derived fields
-        if result.us_government_revenue_millions and result.total_revenue_millions:
-            if result.total_revenue_millions > 0:
-                result.us_government_revenue_pct = round(
-                    result.us_government_revenue_millions / result.total_revenue_millions * 100, 1
-                )
-        if result.total_backlog_millions and result.total_revenue_millions:
-            if result.total_revenue_millions > 0:
-                result.backlog_to_revenue = round(
-                    result.total_backlog_millions / result.total_revenue_millions, 2
-                )
+        _derive_and_validate(result)
 
         # Assess confidence
         filled = sum(1 for v in [
@@ -144,6 +134,35 @@ def fetch_edgar_data(ticker: str) -> EdgarResult:
         result.parse_notes.append(f"Extraction error: {e}")
 
     return result
+
+
+def _derive_and_validate(result: EdgarResult) -> None:
+    """
+    Fill derived ratios and drop values that fail sanity or consistency checks.
+    A stated percentage beats one derived from two separately regex-matched
+    dollar figures, and every derived ratio is range-checked.
+    """
+    if (result.us_government_revenue_pct is None
+            and result.us_government_revenue_millions and result.total_revenue_millions):
+        pct = result.us_government_revenue_millions / result.total_revenue_millions * 100
+        if 5 <= pct <= 100:
+            result.us_government_revenue_pct = round(pct, 1)
+        else:
+            result.parse_notes.append(f"Derived gov revenue {pct:.0f}% out of range — ignored")
+    if result.total_backlog_millions and result.total_revenue_millions:
+        ratio = result.total_backlog_millions / result.total_revenue_millions
+        if 0.1 <= ratio <= 15:
+            result.backlog_to_revenue = round(ratio, 2)
+        else:
+            result.parse_notes.append(f"Backlog/revenue {ratio:.2f}× out of range — ignored")
+    # DoD revenue is a subset of total U.S. government revenue
+    if (result.dod_revenue_pct is not None and result.us_government_revenue_pct is not None
+            and result.dod_revenue_pct > result.us_government_revenue_pct + 1):
+        result.parse_notes.append(
+            f"DoD {result.dod_revenue_pct:.0f}% > U.S. government {result.us_government_revenue_pct:.0f}% — "
+            "inconsistent, DoD figure dropped"
+        )
+        result.dod_revenue_pct = None
 
 
 # ── CIK resolution ────────────────────────────────────────────────────────────
@@ -324,6 +343,29 @@ def _parse_dollar(text: str) -> Optional[float]:
     return round(val, 1)
 
 
+# A percentage next to these words describes a *change* ("a 10% increase in DoD
+# funding"), not a share of revenue.
+_CHANGE_WORDS = re.compile(
+    r"increas|decreas|grew|growth|grow|declin|budget|compared|change|rate|margin|tax|interest",
+    re.IGNORECASE,
+)
+
+
+def _first_share_match(patterns: List[str], text: str) -> Optional[re.Match]:
+    """First match of any pattern whose sentence context reads as a share of revenue."""
+    for pat in patterns:
+        for m in re.finditer(pat, text):
+            context = text[max(0, m.start() - 40):m.end() + 20]
+            if _CHANGE_WORDS.search(m.group(0)):
+                continue
+            if not re.search(r"revenue|sales", context, re.IGNORECASE):
+                continue
+            val = float(m.group(1))
+            if 5 <= val <= 100:
+                return m
+    return None
+
+
 def _extract_revenue_breakdown(text: str, result: EdgarResult) -> None:
     """
     Find government / DoD revenue disclosures in 10-K text.
@@ -340,15 +382,10 @@ def _extract_revenue_breakdown(text: str, result: EdgarResult) -> None:
         r'approximately\s+(\d{1,3}(?:\.\d)?)\s*%[^.]{0,80}?[Uu]\.?[Ss]\.?\s*[Gg]overnment',
         r'[Uu]\.?[Ss]\.?\s*[Gg]overnment\s+(?:contracts?|customers?)[^.]{0,80}?(\d{1,3}(?:\.\d)?)\s*%',
     ]
-    for pat in gov_pct_patterns:
-        m = re.search(pat, text)
-        if m:
-            val = float(m.group(1))
-            if 5 <= val <= 100:
-                result.us_government_revenue_pct = val
-                snippet = text[max(0, m.start()-50):m.end()+50]
-                result.raw_snippets["gov_revenue_pct"] = snippet.strip()
-                break
+    m = _first_share_match(gov_pct_patterns, text)
+    if m:
+        result.us_government_revenue_pct = float(m.group(1))
+        result.raw_snippets["gov_revenue_pct"] = text[max(0, m.start()-50):m.end()+50].strip()
 
     # DoD revenue percentage
     dod_pct_patterns = [
@@ -358,15 +395,10 @@ def _extract_revenue_breakdown(text: str, result: EdgarResult) -> None:
         r'(\d{1,3}(?:\.\d)?)\s*%[^.]{0,60}?DoD',
         r'[Dd]efense[^.]{0,80}?(\d{1,3}(?:\.\d)?)\s*%\s*of\s*(?:total\s*|net\s*)?revenue',
     ]
-    for pat in dod_pct_patterns:
-        m = re.search(pat, text)
-        if m:
-            val = float(m.group(1))
-            if 5 <= val <= 100:
-                result.dod_revenue_pct = val
-                snippet = text[max(0, m.start()-50):m.end()+50]
-                result.raw_snippets["dod_revenue_pct"] = snippet.strip()
-                break
+    m = _first_share_match(dod_pct_patterns, text)
+    if m:
+        result.dod_revenue_pct = float(m.group(1))
+        result.raw_snippets["dod_revenue_pct"] = text[max(0, m.start()-50):m.end()+50].strip()
 
     # Government revenue in dollars
     gov_dollar_patterns = [
@@ -518,16 +550,23 @@ def overlay_edgar_into_fundamentals(
     Live yfinance data takes priority for financial ratios;
     EDGAR takes priority for government revenue % and backlog (it's the primary source).
     """
-    # Government revenue — EDGAR is authoritative, always overwrite
-    if edgar.us_government_revenue_pct is not None:
-        f.government_revenue_pct = edgar.us_government_revenue_pct
-
-    if edgar.dod_revenue_pct is not None:
-        f.dod_revenue_pct = edgar.dod_revenue_pct
-
-    # Backlog — EDGAR is authoritative
-    if edgar.backlog_to_revenue is not None:
-        f.backlog_to_revenue = edgar.backlog_to_revenue
+    # Regex extraction from free text is only trusted to REPLACE curated values when
+    # it found at least two corroborating fields (medium/high confidence). A
+    # low-confidence hit only fills fields that are empty.
+    trusted = edgar.extraction_confidence in ("medium", "high")
+    replaced = []
+    for fld, val in (("government_revenue_pct", edgar.us_government_revenue_pct),
+                     ("dod_revenue_pct", edgar.dod_revenue_pct),
+                     ("backlog_to_revenue", edgar.backlog_to_revenue)):
+        if val is None:
+            continue
+        current = getattr(f, fld)
+        if current is None or trusted:
+            if current is not None and abs(current - val) > 1e-9:
+                replaced.append(f"{fld} {current:g}→{val:g}")
+            setattr(f, fld, val)
+    if replaced:
+        f.data_notes = (f.data_notes + " EDGAR replaced: " + ", ".join(replaced) + ".").strip()
 
     # Revenue sanity check — if EDGAR total revenue is within 20% of yfinance, trust yfinance
     if edgar.total_revenue_millions and f.annual_revenue_millions is None:

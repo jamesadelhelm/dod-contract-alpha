@@ -4,6 +4,20 @@ All notable changes to the DoD Contract Intelligence Agent. Newest first.
 
 ## Unreleased
 
+### `--edgar` 10-K extraction
+- Percentages are only taken from share-of-revenue statements. A match whose own
+  text describes a change ("increase", "growth", "budget", "margin", …) or lacks
+  revenue/sales context is skipped. Previously the first % near "DoD" anywhere in
+  the filing won.
+- A stated government % is no longer overridden by one derived from two separately
+  regex-matched dollar figures. Derived government % (5–100%) and backlog/revenue
+  (0.1–15×) are range-checked, and a DoD % above the government % is dropped as
+  inconsistent.
+- **Low-confidence extractions no longer overwrite curated data.** Only extractions
+  that corroborate at least two fields replace curated DoD %, government % or
+  backlog. Low-confidence hits just fill empty fields, and every replacement is
+  noted in the company's data notes.
+
 ### Live-run experience
 - **Material changes print in every live run** (SELL / REDUCE / REVIEW / NEW BUY /
   imminent earnings), not only in `--watch` mode, so a downgrade on a name you hold
