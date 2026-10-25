@@ -193,6 +193,7 @@ throttled or blocked.
 | `--no-report` | Print the ranking only |
 | `--json [PATH]` | Also write a JSON export: run metadata plus, per company, scores, DCF, action, size and red flags |
 | `--csv [PATH]` | Also write a CSV ranking, one row per company |
+| `--history TICKER` | Print a ticker's saved score history (date, score, price, bear MoS, verdict, action) and allocation signals from live runs, then exit |
 | `--compare OLD.json NEW.json` | Diff two `--json` exports (scores, verdicts, actions, sizes, new or removed names) and exit. Useful before and after editing `config.py` or the curated overlay |
 
 **Portfolio**

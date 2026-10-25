@@ -117,3 +117,21 @@ class TestPrefetch:
                             lambda t, n="", live=False: seen.append(t) or object())
         main_module._prefetch_fundamentals({"A": "a", "B": "b"}, live=False)
         assert seen == ["A", "B"]
+
+
+class TestHistoryCommand:
+    def test_prints_history_and_signals(self, capsys):
+        main_module._SCORE_HISTORY_PATH.write_text(json.dumps({"GD": [
+            {"date": "2026-01-01", "score": 72.0, "verdict": "Potentially Attractive",
+             "bear_mos": -0.3, "price": 280.0, "action": "BUY"}]}))
+        main_module._SIGNAL_LOG_PATH.write_text(json.dumps({"GD": [
+            {"opened": "2026-01-01", "open_price": 280.0, "open_score": 72.0, "action": "BUY",
+             "closed": None, "close_price": None, "close_reason": None}]}))
+        assert main_module.cli(["--history", "gd"]) == 0
+        out = capsys.readouterr().out
+        assert "GD — score history (1 live run)" in out
+        assert "$280.00" in out and "+0%" in out and "opened 2026-01-01" in out
+
+    def test_unknown_ticker(self, capsys):
+        assert main_module.cli(["--history", "ZZZZ"]) == 1
+        assert "No saved history" in capsys.readouterr().out

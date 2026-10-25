@@ -120,6 +120,8 @@ def build_parser() -> argparse.ArgumentParser:
     out.add_argument("--json", nargs="?", const="", default=None, metavar="PATH",
                      help="also save a JSON export (scores, DCF, sizing, run metadata); "
                           "default path reports/scores_YYYYMMDD_HHMM.json")
+    out.add_argument("--history", type=str.upper, default=None, metavar="TICKER",
+                     help="print a ticker's saved score history and allocation signals (from live runs) and exit")
     out.add_argument("--compare", nargs=2, default=None, metavar=("OLD.json", "NEW.json"),
                      help="diff two --json exports (scores, verdicts, actions, sizes) and exit — "
                           "e.g. before/after editing config.py weights or the curated overlay")
@@ -915,9 +917,36 @@ def _run_compare(paths) -> int:
     return 0
 
 
+def _run_history(ticker: str) -> int:
+    """Print saved score history and signal-log entries for one ticker."""
+    history = _load_score_history().get(ticker, [])
+    signals = _load_signal_log().get(ticker, [])
+    if not history and not signals:
+        print(f"No saved history for {ticker}. History accumulates from live runs "
+              "(not --source mock / --no-live).")
+        return 1
+    print(f"{ticker} — score history ({len(history)} live run{'s' if len(history) != 1 else ''})")
+    print(f"{'Date':<11} {'Score':>6} {'Price':>9} {'Bear MoS':>9}  {'Verdict':<27} Action")
+    for h in history:
+        price = f"${h['price']:.2f}" if h.get("price") else "—"
+        bm = h.get("bear_mos")
+        bear = "—" if bm is None else ("+0%" if abs(bm) < 0.5 else f"{bm:+.0f}%")
+        print(f"{h.get('date', '?'):<11} {h.get('score', 0):>6.1f} {price:>9} {bear:>9}  "
+              f"{h.get('verdict', '—'):<27} {h.get('action') or '—'}")
+    if signals:
+        print(f"\nAllocation signals ({len(signals)})")
+        for e in signals:
+            status = (f"closed {e['closed']} @ ${e['close_price']:.2f} ({e.get('close_reason') or ''})"
+                      if e.get("closed") else "open")
+            print(f"  opened {e['opened']} @ ${e['open_price']:.2f} — {e['action']} — {status}")
+    return 0
+
+
 def cli(argv=None) -> int:
     """Console entry point (`python main.py …` or the installed `dod-agent …`)."""
     cli_args = parse_args(argv)
+    if cli_args.history:
+        return _run_history(cli_args.history)
     if cli_args.compare:
         return _run_compare(cli_args.compare)
     if cli_args.watch:

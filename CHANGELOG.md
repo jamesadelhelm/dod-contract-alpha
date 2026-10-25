@@ -5,6 +5,9 @@ All notable changes to the DoD Contract Intelligence Agent. Newest first.
 ## Unreleased
 
 ### Signal track record
+- **`--history TICKER`** prints a company's saved live-run score history (date, score,
+  price, bear MoS, verdict, action) and its allocation signals, without running the
+  pipeline.
 - **The tool now builds its own out-of-sample record.** Each live run logs allocation
   signals to `data/signal_log.json`. A signal opens when a name first gets an
   allocation and closes when the allocation goes to 0, with dates and prices. Section
