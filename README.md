@@ -464,7 +464,8 @@ pip install -e ".[dev]"      # or: pip install pytest
 python3 -m pytest            # full suite, offline, a few seconds
 ```
 
-The suite runs entirely offline. It includes end-to-end CLI runs against the mock data, plus
+The suite runs entirely offline, and GitHub Actions runs it on Python 3.9–3.13 for every
+push and pull request (`.github/workflows/tests.yml`). It includes end-to-end CLI runs against the mock data, plus
 tests that keep this README in sync with the data files and the CLI flags.
 
 ```

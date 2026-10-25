@@ -5,6 +5,9 @@ All notable changes to the DoD Contract Intelligence Agent. Newest first.
 ## Unreleased
 
 ### Packaging
+- **CI:** a GitHub Actions workflow runs the offline suite on Python 3.9–3.13. Locally
+  the suite was verified on 3.10 and 3.14, and a test parses every source file with 3.9
+  grammar so 3.10+ syntax can't slip in.
 - **`dod-agent` command:** `pip install -e ".[dev]"` installs a console entry point
   that works from any directory with the same flags as `python main.py`. The install
   is editable because data and reports live in the repo.
