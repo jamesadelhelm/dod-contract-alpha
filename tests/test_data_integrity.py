@@ -39,3 +39,24 @@ def test_total_gov_pct_never_below_dod_only_pct():
         "DoD-only % in mock_fundamentals.json for: "
         + ", ".join(f"{t} (total={g}% < DoD={d}%)" for t, g, d in violations)
     )
+
+
+def test_gov_revenue_table_never_fills_dod_share():
+    from src.fundamentals import _apply_gov_revenue_table
+    from src.models import CompanyFundamentals
+    f = CompanyFundamentals(ticker="HUM")
+    _apply_gov_revenue_table(f)
+    assert f.dod_revenue_pct is None          # Medicare/Medicaid revenue is not DoD exposure
+    assert f.government_revenue_pct is not None
+
+
+def test_provenance_line_counts_sources():
+    from src.models import CompanyFundamentals
+    from src.report import _provenance_line
+    from types import SimpleNamespace
+    scores = [SimpleNamespace(ticker=t) for t in ("A", "B", "C")]
+    fmap = {"A": CompanyFundamentals(ticker="A", data_source="yfinance+overlay"),
+            "B": CompanyFundamentals(ticker="B", data_source="yfinance")}
+    line = _provenance_line(scores, fmap, live=True)
+    assert "1 live + curated overlay" in line and "1 live only" in line and "1 no fundamentals" in line
+    assert "directional" in line

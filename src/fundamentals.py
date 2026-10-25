@@ -306,20 +306,25 @@ def get_fundamentals_from_yfinance(ticker: str) -> Optional[CompanyFundamentals]
             f_live.data_source = "yfinance+overlay"
             f_live.data_notes += " Curated overlay: gov_rev%, DoD%, backlog, moat, ROIC."
 
-        # ── Apply curated government revenue % table ──────────────────────────
-        # Mock JSON can override this (more specific), but sector estimates never should.
-        # CURATED_GOV_REVENUE_PCT provides verified 10-K values for all 32 tickers;
-        # without it, scoring.py falls back to sector guess * 0.55 discount.
-        if f_live.dod_revenue_pct is None:
-            curated = CURATED_GOV_REVENUE_PCT.get(ticker.upper())
-            if curated is not None:
-                f_live.dod_revenue_pct = curated
+        # ── Fallback: config.CURATED_GOV_REVENUE_PCT ──────────────────────────
+        # That table holds TOTAL U.S.-government revenue % (DoD + civil + CMS…), so it
+        # may only fill government_revenue_pct. It used to be written into
+        # dod_revenue_pct, which would count e.g. Medicare revenue as DoD exposure.
+        _apply_gov_revenue_table(f_live)
 
         return f_live
 
     except Exception as e:
         print(f"[yfinance] Error fetching {ticker}: {e}")
         return None
+
+
+def _apply_gov_revenue_table(f: CompanyFundamentals) -> None:
+    """Fill government_revenue_pct (never dod_revenue_pct) from config's total-gov table."""
+    if f.government_revenue_pct is None:
+        curated = CURATED_GOV_REVENUE_PCT.get(f.ticker.upper())
+        if curated is not None:
+            f.government_revenue_pct = curated
 
 
 def _overlay(f: CompanyFundamentals, mock: dict) -> None:

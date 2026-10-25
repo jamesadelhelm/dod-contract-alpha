@@ -469,15 +469,12 @@ def _generate_changes_section(ranked_scores, last_scores, fundamentals_map, scor
         lines.append(f"**New in this run:** {', '.join(new_entries)}")
         lines.append("")
     if removed:
-        if len(removed) > 6:
-            # Large drop-off usually indicates source/filter switch rather than real signal.
-            # Suppress the full list to avoid noise; show count only.
-            lines.append(
-                f"**Universe change:** {len(removed)} companies from the prior run are not in "
-                "this run's contract universe — likely a source switch (live→mock or filter change)."
-            )
-        else:
-            lines.append(f"**No longer appearing:** {', '.join(sorted(removed))}")
+        # History only ever holds full live runs, so a drop-off means those companies
+        # had no qualifying awards in this run's contract window.
+        lines.append(
+            f"**No longer appearing ({len(removed)}):** {', '.join(sorted(removed))} — no qualifying "
+            "awards in this run's contract window (a different --days window changes the universe)."
+        )
         lines.append("")
 
     # ── Exit / position management signals ───────────────────────────────────
@@ -1817,6 +1814,30 @@ def _generate_brief_report(
     return "\n".join(lines)
 
 
+def _provenance_line(ranked_scores, fundamentals_map, live: bool) -> str:
+    """One-line summary of where each company's fundamentals came from."""
+    fmap = fundamentals_map or {}
+    counts = {"curated": 0, "live": 0, "none": 0}
+    for s in ranked_scores:
+        f = fmap.get(s.ticker)
+        src = (getattr(f, "data_source", "") or "") if f else ""
+        if src in ("yfinance+overlay", "mock"):
+            counts["curated"] += 1
+        elif src == "yfinance":
+            counts["live"] += 1
+        else:
+            counts["none"] += 1
+    if not ranked_scores:
+        return ""
+    if live:
+        parts = [f"{counts['curated']} live + curated overlay", f"{counts['live']} live only (no DoD %/backlog/moat curation)"]
+    else:
+        parts = [f"{counts['curated']} curated offline data"]
+    parts.append(f"{counts['none']} no fundamentals")
+    note = " — treat live-only and no-data scores as directional." if counts["live"] or counts["none"] else ""
+    return f"**Fundamentals coverage:** {' · '.join(parts)}{note}"
+
+
 def _executive_summary_lines(ranked_scores: List[CompanyScore], macro_context: Optional[MacroContext]) -> List[str]:
     """Situation-summary bullets shared by the full report and --brief."""
     # Pre-compute tiers for executive summary (from apply_allocations above)
@@ -2016,6 +2037,9 @@ def generate_report(
             f"> 🔶 **DATA SOURCE FALLBACK:** {data_source_note}",
             "",
         ]
+    prov = _provenance_line(ranked_scores, fundamentals_map, live)
+    if prov:
+        lines += [f"> {prov}", ""]
     lines += [
         "---",
         "",

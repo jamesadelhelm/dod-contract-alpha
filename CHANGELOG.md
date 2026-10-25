@@ -4,6 +4,19 @@ All notable changes to the DoD Contract Intelligence Agent. Newest first.
 
 ## Unreleased
 
+### Data provenance
+- **Report header shows fundamentals coverage**: how many companies have live +
+  curated data, live-only data (no DoD %/backlog/moat curation) or none, with a
+  "treat as directional" note when any rely on less.
+- `config.CURATED_GOV_REVENUE_PCT` holds *total* U.S.-government revenue %, but it was
+  written into `dod_revenue_pct` (counting e.g. Medicare as DoD exposure). It now only
+  fills `government_revenue_pct`. The fallback never fired for current tickers, since
+  all have curated DoD figures. **Review needed:** the table disagrees with the curated
+  overlay's government % for several healthcare names (HUM 22 vs 92, UNH 20 vs 60, CNC
+  8 vs 95, CI 15 vs 3). The overlay wins, and the numbers were left for you to verify.
+- "No longer appearing" lists every dropped ticker. The old message blamed a
+  "live→mock source switch", which can no longer happen.
+
 ### No valuation from invented inputs
 - **The DCF no longer invents a cash-flow margin.** With the FCF margin unknown it
   assumed 8% and reported the result as intrinsic value and MoS, and that drove the
