@@ -184,6 +184,7 @@ throttled or blocked.
 | `--no-report` | Print the ranking only |
 | `--json [PATH]` | Also write a JSON export: run metadata plus, per company, scores, DCF, action, size and red flags |
 | `--csv [PATH]` | Also write a CSV ranking, one row per company |
+| `--compare OLD.json NEW.json` | Diff two `--json` exports (scores, verdicts, actions, sizes, new or removed names) and exit. Useful before and after editing `config.py` or the curated overlay |
 
 **Portfolio**
 
@@ -212,6 +213,12 @@ python3 main.py --tickers GD,HII,LDOS --brief     # quick check on names you fol
 python3 main.py --xbrl --json --csv               # production run with exports
 python3 main.py --portfolio-size 250000           # dollar amounts + share counts
 python3 main.py --min-liquidity 2                 # drop names trading < $2M/day
+
+# What did my config change do? Export before and after, then diff:
+python3 main.py --source mock --no-live --no-report --json before.json
+#   …edit config.py or data/mock_fundamentals.json…
+python3 main.py --source mock --no-live --no-report --json after.json
+python3 main.py --compare before.json after.json
 ```
 
 ---

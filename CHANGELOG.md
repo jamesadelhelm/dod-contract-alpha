@@ -4,6 +4,15 @@ All notable changes to the DoD Contract Intelligence Agent. Newest first.
 
 ## Unreleased
 
+### `--compare`
+- **`python main.py --compare OLD.json NEW.json`** diffs two `--json` exports:
+  per-company score Δ, verdict, action and size changes, plus new and removed names
+  and total deployed %. It works for any two runs, offline included, which makes it
+  the way to see what an edit to `config.py` or the curated overlay actually does
+  (recipe in the README). It warns when the runs used different display filters, and
+  rejects pre-v2 exports with a clear message. The JSON run metadata now records
+  `--tickers`.
+
 ### Report scope and honesty
 - **`--deep-dives {all,actionable,none}`**: limit Section 7 to PA+, expensive-quality
   and Watchlist names (the mock report drops from ~2,680 to ~1,980 lines; live reports

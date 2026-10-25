@@ -14,6 +14,7 @@ Quick examples (run `python main.py --help` for every option):
 from __future__ import annotations
 
 import os
+import sys
 import json
 import argparse
 from datetime import datetime
@@ -119,6 +120,9 @@ def build_parser() -> argparse.ArgumentParser:
     out.add_argument("--json", nargs="?", const="", default=None, metavar="PATH",
                      help="also save a JSON export (scores, DCF, sizing, run metadata); "
                           "default path reports/scores_YYYYMMDD_HHMM.json")
+    out.add_argument("--compare", nargs=2, default=None, metavar=("OLD.json", "NEW.json"),
+                     help="diff two --json exports (scores, verdicts, actions, sizes) and exit — "
+                          "e.g. before/after editing config.py weights or the curated overlay")
     out.add_argument("--csv", nargs="?", const="", default=None, metavar="PATH",
                      help="also save a CSV ranking (one row per company) for spreadsheets; "
                           "default path reports/scores_YYYYMMDD_HHMM.csv")
@@ -690,7 +694,7 @@ def run_pipeline(args) -> RunResult:
             "private_contracts": len(private_contracts),
             "ten_year_yield_pct": macro_ctx.ten_year_yield,
             "filters": {k: getattr(args, k) for k in
-                        ("min_score", "top", "specialist_only", "min_market_cap", "min_liquidity")},
+                        ("min_score", "top", "tickers", "specialist_only", "min_market_cap", "min_liquidity")},
         }
         write_json(json_path, scores, fundamentals_map, run_meta)
         print(f"\nJSON scores saved → {json_path}")
@@ -872,8 +876,21 @@ def _run_watch_loop(args) -> None:
             return
 
 
+def _run_compare(paths) -> int:
+    from src.export import compare_exports, load_export
+    try:
+        old, new = (load_export(p) for p in paths)
+    except (OSError, ValueError) as e:
+        print(f"Cannot compare: {e}")
+        return 2
+    print(compare_exports(old, new))
+    return 0
+
+
 if __name__ == "__main__":
     cli_args = parse_args()
+    if cli_args.compare:
+        sys.exit(_run_compare(cli_args.compare))
     if cli_args.watch:
         _run_watch_loop(cli_args)
     else:

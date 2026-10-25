@@ -138,3 +138,68 @@ def write_csv(path: str, scores, fundamentals_map=None) -> None:
                 "data_completeness_pct": s.data_completeness_pct,
                 "red_flag_count": len(s.red_flags or []),
             })
+
+
+# ── Comparing two exports ──────────────────────────────────────────────────────
+
+def load_export(path: str) -> dict:
+    """Load a --json export (schema v2+). Raises ValueError for unsupported files."""
+    with open(path) as fh:
+        doc = json.load(fh)
+    if not isinstance(doc, dict) or "companies" not in doc:
+        raise ValueError(f"{path}: not a schema-v2 --json export (re-export with this version)")
+    return doc
+
+
+def compare_exports(old: dict, new: dict, min_score_delta: float = 0.5) -> str:
+    """
+    Plain-text diff of two --json exports: changed verdicts, actions, sizes and
+    scores (|Δ| ≥ min_score_delta), plus names that entered or left. Works for any
+    two runs — e.g. before/after editing config.py weights or the curated overlay.
+    """
+    o = {c["ticker"]: c for c in old["companies"]}
+    n = {c["ticker"]: c for c in new["companies"]}
+    lines = [
+        f"Comparing {old.get('generated_at', '?')} → {new.get('generated_at', '?')}",
+        f"  old: {old.get('run', {}).get('contracts_source', '?')} contracts, "
+        f"{old.get('run', {}).get('fundamentals', '?')} fundamentals",
+        f"  new: {new.get('run', {}).get('contracts_source', '?')} contracts, "
+        f"{new.get('run', {}).get('fundamentals', '?')} fundamentals",
+        "",
+    ]
+    rows = []
+    for t in n.keys() & o.keys():
+        a, b = o[t], n[t]
+        d_score = b["final_score"] - a["final_score"]
+        a_dep, b_dep = a.get("deployment", {}), b.get("deployment", {})
+        changed = []
+        if a["verdict"] != b["verdict"]:
+            changed.append(f"verdict {a['verdict']} → {b['verdict']}")
+        if a_dep.get("action") != b_dep.get("action"):
+            changed.append(f"action {a_dep.get('action')} → {b_dep.get('action')}")
+        if abs((a_dep.get("position_size_pct") or 0) - (b_dep.get("position_size_pct") or 0)) >= 0.05:
+            changed.append(f"size {a_dep.get('position_size_pct', 0):.1f}% → {b_dep.get('position_size_pct', 0):.1f}%")
+        if changed or abs(d_score) >= min_score_delta:
+            rows.append((abs(d_score), t, a["final_score"], b["final_score"], d_score, "; ".join(changed)))
+
+    if rows:
+        lines.append(f"{'Ticker':<7} {'Old':>6} {'New':>6} {'Δ':>6}  Changes")
+        lines.append("-" * 80)
+        for _, t, a_s, b_s, d, ch in sorted(rows, reverse=True):
+            lines.append(f"{t:<7} {a_s:>6.1f} {b_s:>6.1f} {d:>+6.1f}  {ch}")
+    else:
+        lines.append("No score, verdict, action or size changes.")
+
+    added, removed = sorted(n.keys() - o.keys()), sorted(o.keys() - n.keys())
+    if (added or removed) and old.get("run", {}).get("filters") != new.get("run", {}).get("filters"):
+        lines += ["", "Note: the runs used different display filters (--top, --tickers, …), "
+                      "so New/Gone may reflect filtering rather than the contract universe."]
+    if added:
+        lines += ["", f"New: {', '.join(added)}"]
+    if removed:
+        lines += ["", f"Gone: {', '.join(removed)}"]
+
+    def _deployed(doc):
+        return sum((c.get("deployment") or {}).get("position_size_pct") or 0 for c in doc["companies"])
+    lines += ["", f"Deployed: {_deployed(old):.1f}% → {_deployed(new):.1f}%"]
+    return "\n".join(lines)
