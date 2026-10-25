@@ -191,6 +191,7 @@ throttled or blocked.
 | `--brief` | Write the one-page executive summary instead of the full report |
 | `--deep-dives {all,actionable,none}` | Which companies get a Section 7 deep dive. `actionable` = PA+, expensive-quality and Watchlist; it shortens long live reports. Default `all` |
 | `--no-report` | Print the ranking only |
+| `--quiet`, `-q` | Suppress progress output and the full ranking. Print only actionable names, material changes, data warnings and output paths, for cron and `--watch` |
 | `--json [PATH]` | Also write a JSON export: run metadata plus, per company, scores, DCF, action, size and red flags |
 | `--csv [PATH]` | Also write a CSV ranking, one row per company |
 | `--history TICKER` | Print a ticker's saved score history (date, score, price, bear MoS, verdict, action) and allocation signals from live runs, then exit |

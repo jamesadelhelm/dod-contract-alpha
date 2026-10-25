@@ -115,6 +115,9 @@ def build_parser() -> argparse.ArgumentParser:
     out.add_argument("--deep-dives", choices=["all", "actionable", "none"], default="all", dest="deep_dives",
                      help="which companies get a Section 7 deep dive: all (default), actionable "
                           "(PA+, expensive-quality and Watchlist), or none — shortens long live reports")
+    out.add_argument("--quiet", "-q", action="store_true",
+                     help="suppress progress output and the full ranking; print only actionable names, "
+                          "material changes, data warnings and output paths (for cron / --watch)")
     out.add_argument("--no-report", action="store_true",
                      help="skip the markdown report; print the ranking only")
     out.add_argument("--json", nargs="?", const="", default=None, metavar="PATH",
@@ -476,11 +479,15 @@ def _print_portfolio_review(portfolio: dict, scores: list, fundamentals_map: dic
 class RunResult:
     """What one pipeline run produced — consumed by the CLI and by --watch."""
 
-    def __init__(self, scores, fundamentals_map, tracking: bool, alerts=None):
+    def __init__(self, scores, fundamentals_map, tracking: bool, alerts=None,
+                 report_path=None, fallback_note=None, exports=None):
         self.scores = scores
         self.fundamentals_map = fundamentals_map
         self.tracking = tracking
         self.alerts = alerts or []  # material changes vs. the previous live run
+        self.report_path = report_path
+        self.fallback_note = fallback_note
+        self.exports = exports or []
 
 
 def run_pipeline(args) -> RunResult:
@@ -711,6 +718,7 @@ def run_pipeline(args) -> RunResult:
 
     # ── JSON / CSV exports ────────────────────────────────────────────────────
     stamp = datetime.now().strftime('%Y%m%d_%H%M')
+    json_path = csv_path = output_path = None
     if args.json is not None:
         json_path = args.json or str(REPORTS_DIR / f"scores_{stamp}.json")
         run_meta = {
@@ -762,7 +770,10 @@ def run_pipeline(args) -> RunResult:
         print(f"\nReport → {output_path}")
 
     print("\nDone.\n")
-    return RunResult(scores, fundamentals_map, tracking, alerts)
+    return RunResult(scores, fundamentals_map, tracking, alerts,
+                     report_path=output_path if not args.no_report else None,
+                     fallback_note=data_source_fallback,
+                     exports=[p for p in (json_path, csv_path) if p])
 
 
 def main(argv=None):
@@ -873,7 +884,7 @@ def _run_watch_loop(args) -> None:
         try:
             # The pipeline computes alerts against the previous run's snapshot
             # before overwriting it (and only for tracked live runs).
-            result = run_pipeline(args)
+            result = _run_quiet(args) if getattr(args, "quiet", False) else run_pipeline(args)
             scores = result.scores
             if scores:
                 print(f" {len(scores)} companies scored.")
@@ -917,6 +928,29 @@ def _run_compare(paths) -> int:
     return 0
 
 
+def _run_quiet(args) -> RunResult:
+    """Run the pipeline with its console output captured; print a compact summary."""
+    import contextlib
+    import io
+    buf = io.StringIO()
+    with contextlib.redirect_stdout(buf):
+        result = run_pipeline(args)
+    if result.fallback_note:
+        print(f"⚠️  DATA SOURCE FALLBACK: {result.fallback_note}")
+    actionable = [s for s in result.scores if s.position_size_pct > 0 or s.deployment_tier in ("wait", "unvalued")]
+    deployed = sum(s.position_size_pct for s in result.scores)
+    print(f"{len(result.scores)} companies scored · {deployed:.1f}% deployable")
+    for s in actionable:
+        size = f" {s.position_size_pct:.1f}%" if s.position_size_pct > 0 else ""
+        print(f"  {s.ticker:<6} {s.final_score:5.1f}  {s.action}{size}")
+    for a in result.alerts:
+        print(f"  {a}")
+    for path in [result.report_path, *result.exports]:
+        if path:
+            print(f"→ {path}")
+    return result
+
+
 def _run_history(ticker: str) -> int:
     """Print saved score history and signal-log entries for one ticker."""
     history = _load_score_history().get(ticker, [])
@@ -951,6 +985,8 @@ def cli(argv=None) -> int:
         return _run_compare(cli_args.compare)
     if cli_args.watch:
         _run_watch_loop(cli_args)
+    elif cli_args.quiet:
+        _run_quiet(cli_args)
     else:
         run_pipeline(cli_args)
     return 0

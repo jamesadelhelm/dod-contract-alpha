@@ -4,6 +4,12 @@ All notable changes to the DoD Contract Intelligence Agent. Newest first.
 
 ## Unreleased
 
+### Quiet mode
+- **`--quiet` / `-q`** captures the pipeline's console output and prints a compact
+  summary: number of companies scored, deployable %, each allocated / wait / unvalued
+  name with its action, material changes, and output paths. A data-source fallback
+  warning is always printed. It also works with `--watch`, for cron-style monitoring.
+
 ### Signal track record
 - **`--history TICKER`** prints a company's saved live-run score history (date, score,
   price, bear MoS, verdict, action) and its allocation signals, without running the

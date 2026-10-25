@@ -135,3 +135,23 @@ class TestHistoryCommand:
     def test_unknown_ticker(self, capsys):
         assert main_module.cli(["--history", "ZZZZ"]) == 1
         assert "No saved history" in capsys.readouterr().out
+
+
+class TestQuiet:
+    def test_quiet_output_is_compact(self, capsys, tmp_path):
+        main_module.cli(["--source", "mock", "--no-live", "-q", "--output", str(tmp_path / "r.md")])
+        out = capsys.readouterr().out
+        assert "[1/4]" not in out and "Results" not in out
+        assert "companies scored" in out and "HII" in out and "BUY" in out
+        assert f"→ {tmp_path / 'r.md'}" in out
+        assert len(out.splitlines()) < 15
+
+    def test_quiet_never_hides_a_data_fallback(self, capsys, monkeypatch, tmp_path):
+        real = main_module.load_and_enrich
+
+        def fallback(source, days_back=None):
+            contracts, _ = real("mock")
+            return contracts, "USAspending fetch failed (test)"
+        monkeypatch.setattr(main_module, "load_and_enrich", fallback)
+        main_module.cli(["--no-live", "-q", "--no-report"])
+        assert "DATA SOURCE FALLBACK: USAspending fetch failed (test)" in capsys.readouterr().out
