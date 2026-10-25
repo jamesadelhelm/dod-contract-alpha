@@ -1113,6 +1113,20 @@ def _validate_fundamentals(f: CompanyFundamentals) -> List[str]:
                 "Verify FCF trend in cash flow statement before relying on operating margin."
             )
 
+    # FCF yield (price-based, usually TTM) vs. FCF implied by the normalized margin.
+    # The Graham component reads the first, the DCF the second; when they disagree by
+    # more than 2× the two halves of the valuation are looking at different businesses.
+    if (f.fcf_yield is not None and f.fcf_yield > 0 and f.free_cash_flow_margin is not None
+            and f.free_cash_flow_margin > 0 and f.annual_revenue_millions and f.market_cap_millions):
+        implied = f.free_cash_flow_margin * f.annual_revenue_millions / f.market_cap_millions
+        if implied > 0 and not (0.5 <= f.fcf_yield / implied <= 2.0):
+            flags.append(
+                f"⚠️ DATA CHECK: FCF yield {f.fcf_yield:.1f}% vs. {implied:.1f}% implied by the "
+                f"{f.free_cash_flow_margin:.1f}% normalized FCF margin — the valuation multiples and the "
+                "DCF disagree on cash generation by more than 2×. Check for a revenue base that predates an "
+                "acquisition, a TTM cash-flow swing, or a stale market cap."
+            )
+
     # Dividend sustainability: does FCF actually cover the dividend?
     # A high yield with low FCF coverage is a dividend cut risk.
     div_yield = getattr(f, "dividend_yield", None)

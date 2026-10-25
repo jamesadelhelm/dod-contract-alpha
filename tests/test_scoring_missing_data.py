@@ -99,3 +99,22 @@ class TestOverlayFields:
         f = _f(shares_chg_1yr_pct=12.0)  # e.g. inflated by acquisition share issuance
         _overlay(f, {"shares_chg_1yr_pct": -2.5})
         assert f.shares_chg_1yr_pct == -2.5
+
+
+class TestFcfConsistencyCheck:
+    def _flags(self, **kw):
+        from src.scoring import _validate_fundamentals
+        base = dict(free_cash_flow_margin=10.0, annual_revenue_millions=1000.0, market_cap_millions=2000.0)
+        base.update(kw)
+        return [f for f in _validate_fundamentals(_f(**base)) if "valuation multiples and the DCF" in f]
+
+    def test_consistent_inputs_pass(self):
+        assert not self._flags(fcf_yield=5.0)   # implied 5%
+
+    def test_more_than_2x_apart_is_flagged(self):
+        assert self._flags(fcf_yield=11.0)
+        assert self._flags(fcf_yield=2.0)
+
+    def test_missing_inputs_skip(self):
+        assert not self._flags(fcf_yield=None)
+        assert not self._flags(fcf_yield=11.0, market_cap_millions=None)

@@ -4,6 +4,14 @@ All notable changes to the DoD Contract Intelligence Agent. Newest first.
 
 ## Unreleased
 
+### Data checks
+- New `⚠️ DATA CHECK` when FCF yield and the FCF implied by the normalized margin
+  (margin × revenue ÷ market cap) differ by more than 2×. The Graham multiples and the
+  DCF then disagree about cash generation; a common cause is a revenue base from before
+  an acquisition. An audit of the curated dataset found this in 3 of 39 companies
+  (AVAV, FLR, UNH). Curated values were not changed without sources; the check makes
+  the conflict visible and counts against Signal Strength.
+
 ### `--compare`
 - **`python main.py --compare OLD.json NEW.json`** diffs two `--json` exports:
   per-company score Δ, verdict, action and size changes, plus new and removed names

@@ -361,6 +361,8 @@ Signal Strength.
 - ROIC > 80%
 - Operating margin > 15% with FCF margin < −5%
 - FCF below 30% of operating margin (when FCF margin < 5%)
+- FCF yield more than 2× above or below the yield implied by the normalized FCF margin ×
+  revenue ÷ market cap. The multiples and the DCF disagree on cash generation
 - Dividend yield > 2% with a payout ratio > 100%, or FCF margin below half the yield
 
 ---
