@@ -176,6 +176,13 @@ def apply_allocations(ranked_scores: List[CompanyScore], fundamentals_map: Optio
 SCORE_BAR_CHARS = 20
 
 
+def fmt_usd(x) -> str:
+    """Dollar amount for prices / per-share values: cents below $10 ($0.84, $7.25), whole dollars above."""
+    if x is None:
+        return "—"
+    return f"${x:,.2f}" if abs(x) < 10 else f"${x:,.0f}"
+
+
 def _bar(score: float, max_score: float = 100, width: int = 20) -> str:
     filled = int(round(score / max_score * width))
     return "█" * filled + "░" * (width - filled)
@@ -596,8 +603,8 @@ def _what_would_change(
             if expansion_price and f and f.current_price:
                 pct_rise = (expansion_price / f.current_price - 1) * 100
                 scenarios.append(
-                    f"📈 **Multiple expansion**: a rally to ~${expansion_price:.0f} "
-                    f"(+{pct_rise:.0f}% from ${f.current_price:.0f}) with unchanged earnings would cut "
+                    f"📈 **Multiple expansion**: a rally to ~{fmt_usd(expansion_price)} "
+                    f"(+{pct_rise:.0f}% from {fmt_usd(f.current_price)}) with unchanged earnings would cut "
                     f"Graham Value from {frm} to ~{to} and flip the verdict to Watchlist. "
                     "Don't chase momentum; set a maximum entry price."
                 )
@@ -797,10 +804,10 @@ def _generate_macro_context_section(
                     adj_bear = _iv_at(s, "bear", wacc_delta=macro.rate_delta_pp) if s.dcf.bear_iv else None
                     f_m = (fundamentals_map or {}).get(s.ticker)
                     cur = f_m.current_price if f_m and f_m.current_price else None
-                    cur_str = f" vs ${cur:.0f} now" if cur else ""
-                    bear_adj_str = f" | bear IV → ${adj_bear:.0f}" if adj_bear else ""
+                    cur_str = f" vs {fmt_usd(cur)} now" if cur else ""
+                    bear_adj_str = f" | bear IV → {fmt_usd(adj_bear)}" if adj_bear else ""
                     lines.append(
-                        f">   - **{s.ticker}**: base IV ${s.dcf.base_iv:.0f} → **${adj_base:.0f}**{bear_adj_str}{cur_str}"
+                        f">   - **{s.ticker}**: base IV {fmt_usd(s.dcf.base_iv)} → **{fmt_usd(adj_base)}**{bear_adj_str}{cur_str}"
                     )
                 lines.append("")
         else:
@@ -963,8 +970,8 @@ def _shield_at_live_rate(s: CompanyScore, f, delta_pp: float) -> str:
     if bear_adj is None or not cur:
         return "Verify bear IV holds at current rates."
     if bear_adj >= cur:
-        return f"Bear IV at the live rate ${bear_adj:.0f} ≥ ${cur:.0f} — shield intact."
-    return f"Bear IV at the live rate ${bear_adj:.0f} < ${cur:.0f} — no bear-case shield at today's rates."
+        return f"Bear IV at the live rate {fmt_usd(bear_adj)} ≥ {fmt_usd(cur)} — shield intact."
+    return f"Bear IV at the live rate {fmt_usd(bear_adj)} < {fmt_usd(cur)} — no bear-case shield at today's rates."
 
 
 def _conviction_checklist(
@@ -1014,7 +1021,7 @@ def _conviction_checklist(
     if f and f.analyst_recommendation and f.analyst_count:
         rec = f.analyst_recommendation.lower()
         n   = f.analyst_count
-        tgt_str = f" | target ${f.analyst_target_price:.0f} ({f.upside_to_target:+.0f}%)" if f.analyst_target_price and f.upside_to_target else ""
+        tgt_str = f" | target {fmt_usd(f.analyst_target_price)} ({f.upside_to_target:+.0f}%)" if f.analyst_target_price and f.upside_to_target else ""
         if rec in ("strong_buy", "buy"):
             status, detail = "✅", f"**{rec}** consensus ({n} analysts){tgt_str} — Street aligned with our thesis"
         elif rec in ("hold", "neutral"):
@@ -1333,10 +1340,10 @@ def _generate_watchlist_upgrade_targets(
             "|--------|----:|--------------:|:-----------:|--------:|----------:|---------------------:|",
         ]
         for s, f, upgrade_price, gap_pct, base_iv, projected in sorted(candidates, key=lambda x: -x[3]):
-            price_str   = f"${f.current_price:.0f}"
-            upgrade_str = f"${upgrade_price:.0f}"
+            price_str   = f"{fmt_usd(f.current_price)}"
+            upgrade_str = f"{fmt_usd(upgrade_price)}"
             gap_str     = f"{gap_pct:.0f}%" + (" (close)" if gap_pct > -10 else "")
-            biv_str     = f"${base_iv:.0f}" if base_iv else "—"
+            biv_str     = f"{fmt_usd(base_iv)}" if base_iv else "—"
             est_score   = f"~{projected:.1f}"
             lines.append(
                 f"| {s.ticker} | {price_str} | {upgrade_str} | {gap_str} | {biv_str} "
@@ -1472,8 +1479,8 @@ def _generate_pa_buy_priority(
             f"🛡️ +{bear_mos:.0f}%" if bear_mos is not None and bear_mos >= 0
             else (f"{bear_mos:.0f}%" if bear_mos is not None else "—")
         )
-        price_str   = f"${cur_price:.0f}" if cur_price else "—"
-        bear_iv_str = f"${bear_iv:.0f}"   if bear_iv  else "—"
+        price_str   = f"{fmt_usd(cur_price)}" if cur_price else "—"
+        bear_iv_str = f"{fmt_usd(bear_iv)}"   if bear_iv  else "—"
 
         if bear_iv and cur_price and cur_price > 0:
             gap_pct = (bear_iv - cur_price) / cur_price * 100
@@ -1665,9 +1672,9 @@ def _generate_tier2_entry_targets(
         else:
             drop_str = "—"
 
-        cur_str  = f"${cur:.0f}"     if cur     else "—"
-        biv_str  = f"${bear_iv:.0f}" if bear_iv else "—"
-        base_str = f"${base_iv:.0f}" if base_iv else "—"
+        cur_str  = f"{fmt_usd(cur)}"     if cur     else "—"
+        biv_str  = f"{fmt_usd(bear_iv)}" if bear_iv else "—"
+        base_str = f"{fmt_usd(base_iv)}" if base_iv else "—"
         mos_str  = f"{bear_mos:.0f}%"
 
         if bear_mos >= -10:
@@ -1755,7 +1762,7 @@ def _generate_brief_report(
     ]
     for s in shown:
         f_ctx = (fundamentals_map or {}).get(s.ticker)
-        price_str = f"${f_ctx.current_price:.0f}" if f_ctx and f_ctx.current_price else "—"
+        price_str = f"{fmt_usd(f_ctx.current_price)}" if f_ctx and f_ctx.current_price else "—"
         d = s.dcf
         base_str = f"{d.margin_of_safety_base:+.0f}%" if d and d.margin_of_safety_base is not None else "—"
         if d and d.bear_mos is not None:
@@ -1788,7 +1795,7 @@ def _generate_brief_report(
             f_ctx = (fundamentals_map or {}).get(s.ticker)
             parts = []
             if f_ctx and f_ctx.current_price and s.dcf and s.dcf.base_iv:
-                parts.append(f"${f_ctx.current_price:.0f} → base IV ${s.dcf.base_iv:.0f} "
+                parts.append(f"{fmt_usd(f_ctx.current_price)} → base IV {fmt_usd(s.dcf.base_iv)} "
                              f"({s.dcf.margin_of_safety_base:+.0f}%)")
             if f_ctx:
                 moat = (getattr(f_ctx, "moat_rating", None) or "").strip()
@@ -2091,7 +2098,7 @@ def generate_report(
     for i, s in enumerate(ranked_scores, 1):
         emoji = VERDICT_EMOJI.get(s.verdict, "⚪")
         f_ctx = (fundamentals_map or {}).get(s.ticker)
-        price_str = f"${f_ctx.current_price:.0f}" if f_ctx and f_ctx.current_price else "—"
+        price_str = f"{fmt_usd(f_ctx.current_price)}" if f_ctx and f_ctx.current_price else "—"
         mos_str = "—"
         bear_str = "—"
         is_ignore = s.verdict == Verdict.IGNORE
@@ -2233,12 +2240,12 @@ def generate_report(
             f_wt = (fundamentals_map or {}).get(s.ticker)
             cur = f_wt.current_price if f_wt and f_wt.current_price else None
             if cur and cur > s.dcf.base_iv:
-                gap_str = f" — ${cur:.0f} now; needs to fall {(cur - s.dcf.base_iv) / cur * 100:.0f}%"
+                gap_str = f" — {fmt_usd(cur)} now; needs to fall {(cur - s.dcf.base_iv) / cur * 100:.0f}%"
             elif cur:
                 gap_str = f" — already {(s.dcf.base_iv - cur) / cur * 100:.0f}% below; the score, not the price, is the gap"
             else:
                 gap_str = ""
-            fair_value_rows.append(f"**{s.ticker}**: base IV **${s.dcf.base_iv:.0f}**{gap_str}")
+            fair_value_rows.append(f"**{s.ticker}**: base IV **{fmt_usd(s.dcf.base_iv)}**{gap_str}")
         if fair_value_rows:
             lines.append("**Fair-value entry prices** (base-case DCF intrinsic value — below this the base case shows a margin of safety):")
             for row in fair_value_rows:
@@ -2265,7 +2272,7 @@ def generate_report(
         tier_label = "🟢 Highest Conviction" if s.deployment_tier == "tier1" else "🟡 Research Priority"
         bmos_str = (f"🛡️ {b_mos:+.0f}%" if b_mos >= 0 else f"{b_mos:+.0f}%") if b_mos is not None else "—"
         # Entry target: bear IV is the price at which the downside scenario breaks even.
-        entry_str = f"${bear_iv:.0f} (bear IV)" if bear_iv is not None and bear_iv > 0 else "—"
+        entry_str = f"{fmt_usd(bear_iv)} (bear IV)" if bear_iv is not None and bear_iv > 0 else "—"
         action_str = f"**{s.action}**" if s.action == "BUY" else s.action
         deployable_rows.append((s.ticker, tier_label, bmos_str, entry_str, action_str,
                                 s.position_rationale, s.position_size_pct, cur_price))
@@ -2288,7 +2295,7 @@ def generate_report(
             header, divider,
         ]
         for ticker, tier_label, bmos_str, entry_str, action_str, rationale, size_pct, cur_price in deployable_rows:
-            price_str = f"${cur_price:.0f}" if cur_price else "—"
+            price_str = f"{fmt_usd(cur_price)}" if cur_price else "—"
             row = f"| {ticker} | {price_str} | {entry_str} | {action_str} | {tier_label} | {bmos_str} | {rationale} | {size_pct:.1f}% |"
             if portfolio_size and portfolio_size > 0:
                 dollar_amt = portfolio_size * size_pct / 100.0
@@ -2452,12 +2459,12 @@ def generate_report(
     ]
     for s in ranked_scores:
         f_ctx = (fundamentals_map or {}).get(s.ticker)
-        price_str = f"${f_ctx.current_price:.0f}" if f_ctx and f_ctx.current_price else "—"
+        price_str = f"{fmt_usd(f_ctx.current_price)}" if f_ctx and f_ctx.current_price else "—"
         if s.dcf:
             d = s.dcf
-            bear  = f"${d.bear_iv:.0f}"  if d.bear_iv  is not None else "—"
-            base  = f"${d.base_iv:.0f}"  if d.base_iv  is not None else "—"
-            bull  = f"${d.bull_iv:.0f}"  if d.bull_iv  is not None else "—"
+            bear  = f"{fmt_usd(d.bear_iv)}"  if d.bear_iv  is not None else "—"
+            base  = f"{fmt_usd(d.base_iv)}"  if d.base_iv  is not None else "—"
+            bull  = f"{fmt_usd(d.bull_iv)}"  if d.bull_iv  is not None else "—"
             mos   = f"{d.margin_of_safety_base:+.0f}%" if d.margin_of_safety_base is not None else "—"
             bmos  = (f"🛡️ {d.bear_mos:+.0f}%" if d.bear_mos > 0 else f"{d.bear_mos:+.0f}%") if d.bear_mos is not None else "—"
             impl  = _fmt_implied_growth(d)
@@ -2494,7 +2501,7 @@ def generate_report(
 
         drops = [(1 - r[4] / r[2]) * 100 for r in rows if r[4] is not None and r[2]]
         drop_range = f"~{min(drops):.0f}–{max(drops):.0f}%" if drops else "materially"
-        _fmt_iv = lambda v: f"${v:.0f}" if v is not None else "—"
+        _fmt_iv = fmt_usd
         lines += [
             "",
             "### 2c. Rate & Terminal-Growth Sensitivity — PA+ Names",
@@ -2507,7 +2514,7 @@ def generate_report(
         ]
         for ticker, wacc, base_iv, iv05, iv10, iv15, shield in rows:
             lines.append(
-                f"| {ticker} | {wacc:.1f}% | ${base_iv:.0f} | {_fmt_iv(iv05)} | {_fmt_iv(iv10)} | {_fmt_iv(iv15)} | {shield} |"
+                f"| {ticker} | {wacc:.1f}% | {fmt_usd(base_iv)} | {_fmt_iv(iv05)} | {_fmt_iv(iv10)} | {_fmt_iv(iv15)} | {shield} |"
             )
         lines.append("")
 
@@ -2524,7 +2531,7 @@ def generate_report(
             d = s_tg.dcf
             tg = d.terminal_growth if d.terminal_growth is not None else d.params.get("terminal_growth")
             lines.append(
-                f"| {s_tg.ticker} | {tg:.1f}% | ${d.base_iv:.0f} "
+                f"| {s_tg.ticker} | {tg:.1f}% | {fmt_usd(d.base_iv)} "
                 f"| {_fmt_iv(_iv_at(s_tg, tg_delta=-0.5))} | {_fmt_iv(_iv_at(s_tg, tg_delta=-1.0))} "
                 f"| {_fmt_iv(_iv_at(s_tg, tg_delta=0.5))} |"
             )
@@ -2570,7 +2577,7 @@ def generate_report(
             continue
         price_str = f"${f_a.current_price:.2f}" if f_a.current_price else "—"
         range_str = (
-            f"${f_a.price_52w_low:.0f}–${f_a.price_52w_high:.0f}"
+            f"{fmt_usd(f_a.price_52w_low)}–{fmt_usd(f_a.price_52w_high)}"
             if f_a.price_52w_low and f_a.price_52w_high else "—"
         )
         off_str  = f"{f_a.pct_off_52w_high:+.0f}%" if f_a.pct_off_52w_high is not None else "—"
@@ -2578,7 +2585,7 @@ def generate_report(
         short_str= f"{f_a.short_pct_of_float:.1f}%" if f_a.short_pct_of_float is not None else "—"
         if f_a.short_pct_of_float is not None and f_a.short_pct_of_float > 15 and s.final_score >= 58:
             short_str = f"⚠️{short_str}"
-        tgt_str  = f"${f_a.analyst_target_price:.0f}" if f_a.analyst_target_price else "—"
+        tgt_str  = f"{fmt_usd(f_a.analyst_target_price)}" if f_a.analyst_target_price else "—"
         up_str   = f"{f_a.upside_to_target:+.0f}%" if f_a.upside_to_target is not None else "—"
         n_str    = str(f_a.analyst_count) if f_a.analyst_count else "—"
         rec_str  = f_a.analyst_recommendation or "—"
@@ -2768,14 +2775,14 @@ def generate_report(
             if f_ctx.current_price:
                 ctx_parts.append(f"**${f_ctx.current_price:.2f}**")
             if f_ctx.price_52w_high and f_ctx.price_52w_low:
-                ctx_parts.append(f"52W ${f_ctx.price_52w_low:.0f}–${f_ctx.price_52w_high:.0f}")
+                ctx_parts.append(f"52W {fmt_usd(f_ctx.price_52w_low)}–{fmt_usd(f_ctx.price_52w_high)}")
                 if f_ctx.pct_off_52w_high is not None:
                     ctx_parts.append(f"({f_ctx.pct_off_52w_high:+.0f}% off high)")
             if f_ctx.return_1yr is not None:
                 ctx_parts.append(f"1yr {f_ctx.return_1yr:+.1f}%")
             if f_ctx.analyst_target_price and f_ctx.upside_to_target is not None:
                 ctx_parts.append(
-                    f"Street target ${f_ctx.analyst_target_price:.0f} ({f_ctx.upside_to_target:+.0f}% upside)"
+                    f"Street target {fmt_usd(f_ctx.analyst_target_price)} ({f_ctx.upside_to_target:+.0f}% upside)"
                 )
             if f_ctx.analyst_recommendation and f_ctx.analyst_count:
                 ctx_parts.append(
@@ -2817,7 +2824,7 @@ def generate_report(
             # Build thesis components
             parts = []
             if base_iv and base_mos is not None:
-                parts.append(f"${cur:.0f} → base IV ${base_iv:.0f} ({base_mos:+.0f}% {'upside' if base_mos >= 0 else 'downside'})")
+                parts.append(f"{fmt_usd(cur)} → base IV {fmt_usd(base_iv)} ({base_mos:+.0f}% {'upside' if base_mos >= 0 else 'downside'})")
             if moat_str and dod_pct is not None:
                 bl_str = f", {bl:.1f}× backlog" if bl else ""
                 parts.append(f"{moat_str}, {dod_pct:.0f}% DoD revenue{bl_str}")
@@ -3041,7 +3048,7 @@ def generate_report(
                     ("📊 Base", d.base_iv, ann_base),
                     ("🐂 Bull", d.bull_iv, ann_bull),
                 ]:
-                    iv_str  = f"${iv:.0f}" if iv is not None else "—"
+                    iv_str  = f"{fmt_usd(iv)}" if iv is not None else "—"
                     ann_str = f"{ann:+.1f}%/yr" if ann is not None else "—"
                     if ann is None:
                         verdict_str = "—"
@@ -3069,7 +3076,7 @@ def generate_report(
                             if _ann_return(d.bear_iv, yrs) is not None and _ann_return(d.bear_iv, yrs) >= 0:
                                 lines.append(
                                     f"> ⚠️ Bear case break-even: ~{yrs} years to recover cost "
-                                    f"(bear IV ${d.bear_iv:.0f} vs. current ${cur:.0f}). "
+                                    f"(bear IV {fmt_usd(d.bear_iv)} vs. current {fmt_usd(cur)}). "
                                     "Sizing discipline critical — avoid full position in bear scenario."
                                 )
                                 lines.append("")
@@ -3120,7 +3127,7 @@ def generate_report(
                         f"actual YoY revenue growth is {actual_growth:+.1f}%. "
                         f"The stock prices in near-stagnation — if the business merely sustains "
                         f"at {base_g:.0f}%/yr (base case), intrinsic value is "
-                        f"${d.base_iv:.0f}/share ({d.margin_of_safety_base:+.0f}% MoS)."
+                        f"{fmt_usd(d.base_iv)}/share ({d.margin_of_safety_base:+.0f}% MoS)."
                     )
                 elif implied < base_g - 2:
                     key_sigs.append(
@@ -3173,7 +3180,7 @@ def generate_report(
             elif s.deployment_tier == "wait":
                 key_sigs.append(
                     "⏳ **No allocation** — the price is at or above base-case intrinsic value. "
-                    f"Fair-value entry: ${s.dcf.base_iv:.0f} (base IV)." if s.dcf.base_iv
+                    f"Fair-value entry: {fmt_usd(s.dcf.base_iv)} (base IV)." if s.dcf.base_iv
                     else "⏳ **No allocation** — the price is at or above base-case intrinsic value."
                 )
             if key_sigs:

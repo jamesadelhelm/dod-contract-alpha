@@ -24,7 +24,7 @@ from collections import defaultdict
 from src.parse_contracts import load_and_enrich
 from src.fundamentals import get_fundamentals_or_stub, get_macro_context
 from src.scoring import score_company
-from src.report import generate_report, save_report, assess_position, annotate_scores
+from src.report import generate_report, save_report, assess_position, annotate_scores, fmt_usd
 from src.export import write_json, write_csv
 from src.models import CompanyScore, CompanyFundamentals, Verdict, Sector
 from config import REPORTS_DIR, TICKER_SECTOR_OVERRIDES, DATA_DIR
@@ -371,7 +371,7 @@ def _print_ranking(scores: list, fundamentals_map: dict, last_scores: dict, trac
             else:
                 bear_str = "+0%" if abs(bm) < 0.5 else f"{bm:+.0f}%"
         f_row = fundamentals_map.get(s.ticker)
-        price_str = f"${f_row.current_price:.0f}" if f_row and f_row.current_price else "—"
+        price_str = fmt_usd(f_row.current_price) if f_row and f_row.current_price else "—"
         prev = last_scores.get(s.ticker)
         if not tracking:
             chg_str = "—"

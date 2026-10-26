@@ -131,3 +131,15 @@ def test_live_psc_descriptions(desc, expected):
 def test_generic_psc_defers_to_text():
     desc = "F-35 LOT 18 SUSTAINMENT | PSC: NATIONAL DEFENSE R&D SERVICES; DEPARTMENT OF DEFENSE"
     assert classify_sector(Contract(awardee_name="X CORP", description=desc)).value == "Aerospace"
+
+
+@_pytest.mark.parametrize("desc, expected", [
+    ("GROUND-BASED STRATEGIC DETERRENT (GBSD) EMD | PSC: NATIONAL DEFENSE R&D SERVICES; ATOMIC ENERGY "
+     "DEFENSE ACTIVITIES; R&D ADMINISTRATIVE EXPENSES", "Traditional Defense Prime"),
+    ("WILD IRIS | PSC: TRANSPORTATION/TRAVEL/RELOCATION- TRANSPORTATION: SPACE TRANSPORTATION/LAUNCH", "Space"),
+    ("NAVAL REACTORS | PSC: NUCLEAR REACTORS", "Energy / Nuclear"),
+])
+def test_live_rule_regressions(desc, expected):
+    # Found in a second live run: Sentinel ICBM R&D landed in Energy / Nuclear and
+    # launch services in Logistics.
+    assert classify_sector(Contract(awardee_name="X CORP", description=desc)).value == expected

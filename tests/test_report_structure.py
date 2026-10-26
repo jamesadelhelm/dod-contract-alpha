@@ -108,3 +108,9 @@ class TestDeepDiveScope:
         toc = report.split("## Contents", 1)[1].split("\n---", 1)[0]
         anchors = _all_anchors(report)
         assert all(l in anchors for l in re.findall(r"\]\(#([^)]+)\)", toc))
+
+
+def test_fmt_usd_keeps_cents_for_small_values():
+    from src.report import fmt_usd
+    assert fmt_usd(0.84) == "$0.84" and fmt_usd(7.249) == "$7.25"
+    assert fmt_usd(349.4) == "$349" and fmt_usd(1234.5) == "$1,234" and fmt_usd(None) == "—"
