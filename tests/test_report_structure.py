@@ -114,3 +114,28 @@ def test_fmt_usd_keeps_cents_for_small_values():
     from src.report import fmt_usd
     assert fmt_usd(0.84) == "$0.84" and fmt_usd(7.249) == "$7.25"
     assert fmt_usd(349.4) == "$349" and fmt_usd(1234.5) == "$1,234" and fmt_usd(None) == "—"
+
+
+def test_sole_source_rate_uses_only_checked_awards():
+    from src.models import CompanyFundamentals, Contract, Sector, Verdict
+    from src.report import generate_report
+    from src.scoring import score_company
+    cs = [Contract(awardee_name="X", ticker="X", contract_value=100.0, is_sole_source=True, competition_known=True),
+          Contract(awardee_name="X", ticker="X", contract_value=90.0, is_sole_source=False, competition_known=True),
+          Contract(awardee_name="X", ticker="X", contract_value=10.0),   # never looked up
+          Contract(awardee_name="X", ticker="X", contract_value=5.0)]
+    f = CompanyFundamentals(ticker="X")
+    s = score_company("X", "X", cs, f=f, sector=Sector.AEROSPACE)
+    out = generate_report([s], [], cs, run_date="x", live=True, fundamentals_map={"X": f})
+    assert "50% sole-source (1/2 checked of 4)" in out
+
+
+def test_transaction_descriptions_are_not_repeated(monkeypatch):
+    from src import fetch_usaspending as fu
+    aw = {"k": {"award_id": "A1", "generated_id": "k", "recipient": "X", "obligated": 50e6, "actions": 1,
+                "latest_action": "2026-01-01", "largest": 50e6, "description": "FY26 PRODUCTION BUY",
+                "award_type": "DELIVERY ORDER", "sub_agency": "Department of the Army", "new_in_window": False}}
+    meta = {"A1": {"Description": "fy26 production buy", "PSC": {"description": "GUIDED MISSILES"}}}
+    c = fu.transactions_to_contracts(aw, meta, 5.0)[0]
+    assert c["description"] == "FY26 PRODUCTION BUY | PSC: GUIDED MISSILES"
+    assert c["agency"] == c["branch"] == "Department of the Army"

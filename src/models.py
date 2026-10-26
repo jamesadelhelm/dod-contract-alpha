@@ -74,6 +74,7 @@ class Contract:
     pricing_type: Optional[str] = None
     usaspending_id: Optional[str] = None             # generated award id (award detail lookups)
     lifetime_value_millions: Optional[float] = None  # award's cumulative obligations, all years
+    competition_known: Optional[bool] = None         # True once extent-competed was looked up
 
 
 @dataclass

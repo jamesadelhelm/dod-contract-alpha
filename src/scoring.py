@@ -1070,9 +1070,9 @@ def _validate_fundamentals(f: CompanyFundamentals) -> List[str]:
     # EV/EBITDA sanity
     if f.ev_ebitda is not None and f.ev_ebitda < 0:
         flags.append(
-            f"⚠️ DATA CHECK: EV/EBITDA {f.ev_ebitda:.1f}x is negative — this occurs when a company "
-            "has more cash than its market cap (net-cash). Not an error, but EV/EBITDA scoring "
-            "is not meaningful in this state; treat EV/EBITDA component as N/A."
+            f"⚠️ DATA CHECK: EV/EBITDA {f.ev_ebitda:.1f}x is negative — almost always negative EBITDA "
+            "(operating losses); rarely, net cash larger than the market cap. Either way the multiple is "
+            "not meaningful and earns no Graham points — value the company on its path to profitability."
         )
 
     # FCF yield sanity

@@ -3216,10 +3216,15 @@ def generate_report(
         # Contract quality scorecard
         if s.recent_contracts:
             n = len(s.recent_contracts)
-            n_ss    = sum(1 for c in s.recent_contracts if c.is_sole_source)
+            # Sole-source rate over awards whose competition status was actually looked
+            # up (live runs enrich each company's largest awards); the rest are unknown,
+            # not "competed".
+            known = [c for c in s.recent_contracts if c.competition_known] or s.recent_contracts
+            n_known_comp = len(known) or n
+            n_ss    = sum(1 for c in known if c.is_sole_source)
             n_idiq  = sum(1 for c in s.recent_contracts if c.is_idiq)
             avg_val = (sum(c.contract_value for c in s.recent_contracts) / n) if n else 0
-            ss_pct  = n_ss / n * 100 if n else 0
+            ss_pct  = n_ss / n_known_comp * 100 if n_known_comp else 0
 
             # Pricing type breakdown (uses new pricing_type field from USAspending codes)
             n_fp  = sum(1 for c in s.recent_contracts if c.pricing_type == "Fixed-Price")
@@ -3227,9 +3232,10 @@ def generate_report(
             n_tm  = sum(1 for c in s.recent_contracts if c.pricing_type == "T&M")
             n_known = n_fp + n_cp + n_tm
 
+            ss_basis = f"{n_ss}/{n_known_comp}" + (f" checked of {n}" if n_known_comp < n else "")
             ss_note = (
-                f"**{ss_pct:.0f}% sole-source** ({n_ss}/{n})" if ss_pct >= 50
-                else f"{ss_pct:.0f}% sole-source ({n_ss}/{n})"
+                f"**{ss_pct:.0f}% sole-source** ({ss_basis})" if ss_pct >= 50
+                else f"{ss_pct:.0f}% sole-source ({ss_basis})"
             )
             if n_known > 0:
                 fp_pct = n_fp / n_known * 100

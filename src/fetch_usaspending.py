@@ -445,8 +445,10 @@ def transactions_to_contracts(awards: Dict[str, Dict], meta: Dict[str, Dict],
             contract_type = "Modification" if award_type == "DEFINITIVE CONTRACT" else _AWARD_TYPE_MAP.get(award_type, "Modification")
         psc = (m.get("PSC") or {}).get("description") or ""
         naics = (m.get("NAICS") or {}).get("description") or ""
-        desc = " | ".join(x for x in [a["description"], m.get("Description") or "",
-                                      f"PSC: {psc}" if psc else "", f"NAICS: {naics}" if naics else ""] if x)
+        texts = [a["description"], m.get("Description") or ""]
+        texts = [t for i, t in enumerate(texts) if t and t.strip().upper() not in
+                 {x.strip().upper() for x in texts[:i]}]  # drop a repeated award description
+        desc = " | ".join(texts + [x for x in [f"PSC: {psc}" if psc else "", f"NAICS: {naics}" if naics else ""] if x])
         lifetime = m.get("Award Amount")
         out.append({
             "awardee_name": a["recipient"] or "Unknown",
@@ -454,7 +456,7 @@ def transactions_to_contracts(awards: Dict[str, Dict], meta: Dict[str, Dict],
             "funded_amount": round(obligated_m, 3),           # obligations are funded money
             "lifetime_value_millions": round(lifetime / 1e6, 1) if lifetime else None,
             "contract_type": contract_type,
-            "agency": "Department of Defense",
+            "agency": a["sub_agency"] or "Department of Defense",
             "branch": a["sub_agency"] or "",
             "description": desc[:1000],
             "completion_date": m.get("End Date"),
@@ -565,7 +567,7 @@ def obligations_by_ticker(recipients: List[tuple]) -> Dict[str, float]:
     return {t: round(v, 1) for t, v in totals.items()}
 
 
-def enrich_competition(contracts, max_per_ticker: int = 5, workers: int = 6) -> int:
+def enrich_competition(contracts, max_per_ticker: int = 10, workers: int = 6) -> int:
     """
     Fill pricing type and sole-source / competed status from the award detail
     endpoint for each public company's largest awards (description text almost
@@ -588,6 +590,7 @@ def enrich_competition(contracts, max_per_ticker: int = 5, workers: int = 6) -> 
         if not d:
             continue
         n += 1
+        c.competition_known = True
         c.is_sole_source = d["is_sole_source"]
         c.is_competitive = d["is_competitive"]
         if d["pricing_type"]:
