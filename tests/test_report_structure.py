@@ -139,3 +139,27 @@ def test_transaction_descriptions_are_not_repeated(monkeypatch):
     c = fu.transactions_to_contracts(aw, meta, 5.0)[0]
     assert c["description"] == "FY26 PRODUCTION BUY | PSC: GUIDED MISSILES"
     assert c["agency"] == c["branch"] == "Department of the Army"
+
+
+def _table_errors(markdown: str):
+    lines, errors, cols = markdown.split("\n"), [], None
+    for i, line in enumerate(lines):
+        if line.startswith("|") and i + 1 < len(lines) and lines[i + 1].startswith("|--"):
+            cols = line.count("|")
+        elif line.startswith("|") and not line.startswith("|--") and cols is not None:
+            if line.count("|") != cols:
+                errors.append((i + 1, line[:100]))
+        elif not line.startswith("|"):
+            cols = None
+    return errors
+
+
+def test_every_table_row_has_header_column_count(report):
+    # Regression: checklist details contained " | " and split cells on live data.
+    assert _table_errors(report) == []
+
+
+def test_formatting_helpers_signs():
+    from src.report import fmt_pct, fmt_usd
+    assert fmt_usd(-2.58) == "-$2.58" and fmt_usd(-178.2) == "-$178"
+    assert fmt_pct(-0.4) == "+0%" and fmt_pct(-17.2) == "-17%" and fmt_pct(None) == "—"

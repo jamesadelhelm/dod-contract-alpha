@@ -763,7 +763,7 @@ def _verdict(
     iv_base = base_s.intrinsic_value_per_share
     if iv_base is not None and iv_base < 0:
         note = (
-            f"All DCF scenarios produce negative intrinsic value (base: ${iv_base:.2f}/share) "
+            f"All DCF scenarios produce negative intrinsic value (base: {_usd2(iv_base)}/share) "
             "because projected free cash flows are negative — the business is currently destroying "
             "capital rather than creating it. DCF margin-of-safety is not meaningful here; this is "
             "a fundamental solvency question, not a valuation one."
@@ -780,7 +780,7 @@ def _verdict(
         iv_low  = bear_s.intrinsic_value_per_share
         iv_high = bull_s.intrinsic_value_per_share
         if iv_base:
-            note += f" Base IV estimate: ${iv_base:.2f}/share (range: ${iv_low:.2f}–${iv_high:.2f})." if iv_low and iv_high else ""
+            note += f" Base IV estimate: {_usd2(iv_base)}/share (range: {_usd2(iv_low)}–{_usd2(iv_high)})." if iv_low and iv_high else ""
         return "Price unknown — verify manually", note, 50.0
 
     # Margin of safety thresholds
@@ -814,8 +814,8 @@ def _verdict(
     parts = []
     if iv_base and iv_low and iv_high:
         parts.append(
-            f"Base intrinsic value estimate: ${iv_base:.2f}/share "
-            f"(bear: ${iv_low:.2f} — bull: ${iv_high:.2f})."
+            f"Base intrinsic value estimate: {_usd2(iv_base)}/share "
+            f"(bear: {_usd2(iv_low)} — bull: {_usd2(iv_high)})."
         )
     parts.append(f"Margin of safety at base case: {mos_base:+.1f}%.")
 
@@ -852,7 +852,7 @@ def _verdict(
     if dod_pct is not None and dod_pct < 20 and mkt_cap is not None and mkt_cap > 15_000:
         caveat_txt = (
             f"DCF uses total-company FCF — DoD revenue is only ~{dod_pct:.0f}% of the business. "
-            f"The {mos_base:+.0f}% margin of safety reflects the entire enterprise (including "
+            f"The {'+0' if abs(mos_base) < 0.5 else f'{mos_base:+.0f}'}% margin of safety reflects the entire enterprise (including "
             "commercial/government-other revenue), NOT the DoD contract thesis specifically. "
             "Treat as a total-company valuation check, not a DoD catalyst entry signal."
         )
@@ -887,6 +887,11 @@ def _assess_data_quality(f: CompanyFundamentals, caveats: list) -> str:
 
 
 # ── Helpers ───────────────────────────────────────────────────────────────────
+
+def _usd2(x: float) -> str:
+    """$12.34 / -$5.23 (sign before the dollar sign)."""
+    return f"-${abs(x):,.2f}" if x < 0 else f"${x:,.2f}"
+
 
 def _safe(val: Optional[float], default: float = 0.0) -> float:
     return val if val is not None else default

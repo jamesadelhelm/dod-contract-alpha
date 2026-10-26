@@ -177,10 +177,26 @@ SCORE_BAR_CHARS = 20
 
 
 def fmt_usd(x) -> str:
-    """Dollar amount for prices / per-share values: cents below $10 ($0.84, $7.25), whole dollars above."""
+    """Dollar amount for prices / per-share values: cents below $10 ($0.84, $7.25), whole dollars above;
+    the sign goes before the $ (-$2.58)."""
     if x is None:
         return "—"
-    return f"${x:,.2f}" if abs(x) < 10 else f"${x:,.0f}"
+    body = f"${abs(x):,.2f}" if abs(x) < 10 else f"${abs(x):,.0f}"
+    return f"-{body}" if x < 0 else body
+
+
+def _moat_label(rating) -> str:
+    """"None" is a real rating (no moat), not a missing value."""
+    if not rating:
+        return "—"
+    return "No moat" if str(rating).strip() == "None" else str(rating)
+
+
+def fmt_pct(x) -> str:
+    """Signed whole percent; values that round to zero read "+0%" (never "-0%")."""
+    if x is None:
+        return "—"
+    return "+0%" if abs(x) < 0.5 else f"{x:+.0f}%"
 
 
 def _bar(score: float, max_score: float = 100, width: int = 20) -> str:
@@ -267,15 +283,15 @@ def _compute_conviction_score(
         parts.append("no bear IV (+0)")
     elif bm >= 5:
         pts += 3
-        parts.append(f"bear MoS {bm:+.0f}% (+3)")
+        parts.append(f"bear MoS {fmt_pct(bm)} (+3)")
     elif bm >= 0:
         pts += 2
-        parts.append(f"bear MoS {bm:+.0f}% (+2)")
+        parts.append(f"bear MoS {fmt_pct(bm)} (+2)")
     elif bm >= -15:
         pts += 1
-        parts.append(f"bear MoS {bm:+.0f}% (+1)")
+        parts.append(f"bear MoS {fmt_pct(bm)} (+1)")
     else:
-        parts.append(f"bear MoS {bm:+.0f}% (+0)")
+        parts.append(f"bear MoS {fmt_pct(bm)} (+0)")
 
     # ── Component 3: data completeness ───────────────────────────────────────
     pct = getattr(s, "data_completeness_pct", 0.0) or 0.0
@@ -677,7 +693,7 @@ def _what_would_change(
             if rate_to_break is not None:
                 total_yield = macro.dcf_baseline_rf + rate_to_break
                 scenarios.append(
-                    f"📈 **Rate spike**: Bear MoS is currently 🛡️ {s.dcf.bear_mos:+.0f}%. "
+                    f"📈 **Rate spike**: Bear MoS is currently 🛡️ {fmt_pct(s.dcf.bear_mos)}. "
                     f"A discount-rate rise of +{rate_to_break:.2f}pp (10-yr ≈ {total_yield:.2f}%) "
                     f"would erase the bear-case downside protection. "
                     "If yields approach this level, reduce to 75% sizing and re-run."
@@ -1030,7 +1046,7 @@ def _conviction_checklist(
     if f and f.analyst_recommendation and f.analyst_count:
         rec = f.analyst_recommendation.lower()
         n   = f.analyst_count
-        tgt_str = f" | target {fmt_usd(f.analyst_target_price)} ({f.upside_to_target:+.0f}%)" if f.analyst_target_price and f.upside_to_target else ""
+        tgt_str = f" · target {fmt_usd(f.analyst_target_price)} ({f.upside_to_target:+.0f}%)" if f.analyst_target_price and f.upside_to_target else ""
         if rec in ("strong_buy", "buy"):
             status, detail = "✅", f"**{rec}** consensus ({n} analysts){tgt_str} — Street aligned with our thesis"
         elif rec in ("hold", "neutral"):
@@ -1052,7 +1068,7 @@ def _conviction_checklist(
             rng = f.price_52w_high - f.price_52w_low
             if rng > 0:
                 pct_from_low = (f.current_price - f.price_52w_low) / rng * 100
-                range_str = f" | {pct_from_low:.0f}% from 52w low"
+                range_str = f" · {pct_from_low:.0f}% from 52w low"
         if off <= -25:
             status, detail = "✅", f"{off:+.0f}% off 52-week high{range_str} — significant pullback, not chasing"
         elif off <= -10:
@@ -1523,7 +1539,7 @@ def _generate_pa_buy_priority(
     if top.deployment_tier == "tier1" and top_bear_mos is not None:
         reasoning.append(
             f"🥇 **{top.ticker}** is the highest-priority entry — the bear DCF scenario still "
-            f"yields {top_bear_mos:+.0f}% margin of safety. No pullback required before initiating."
+            f"yields {fmt_pct(top_bear_mos)} margin of safety. No pullback required before initiating."
         )
     else:
         reasoning.append(
@@ -1773,9 +1789,9 @@ def _generate_brief_report(
         f_ctx = (fundamentals_map or {}).get(s.ticker)
         price_str = f"{fmt_usd(f_ctx.current_price)}" if f_ctx and f_ctx.current_price else "—"
         d = s.dcf
-        base_str = f"{d.margin_of_safety_base:+.0f}%" if d and d.margin_of_safety_base is not None else "—"
+        base_str = f"{fmt_pct(d.margin_of_safety_base)}" if d and d.margin_of_safety_base is not None else "—"
         if d and d.bear_mos is not None:
-            bear_str = f"🛡️ {d.bear_mos:+.0f}%" if s.deployment_tier == "tier1" else f"{d.bear_mos:+.0f}%"
+            bear_str = f"🛡️ {fmt_pct(d.bear_mos)}" if s.deployment_tier == "tier1" else f"{fmt_pct(d.bear_mos)}"
         else:
             bear_str = "—"
         action = f"**{s.action}**" if s.action == "BUY" else s.action
@@ -1805,7 +1821,7 @@ def _generate_brief_report(
             parts = []
             if f_ctx and f_ctx.current_price and s.dcf and s.dcf.base_iv:
                 parts.append(f"{fmt_usd(f_ctx.current_price)} → base IV {fmt_usd(s.dcf.base_iv)} "
-                             f"({s.dcf.margin_of_safety_base:+.0f}%)")
+                             f"({fmt_pct(s.dcf.margin_of_safety_base)})")
             if f_ctx:
                 moat = (getattr(f_ctx, "moat_rating", None) or "").strip()
                 dod = f_ctx.dod_revenue_pct
@@ -1815,7 +1831,7 @@ def _generate_brief_report(
                     parts.append(f"{moat} moat, {dod:.0f}% DoD{bl_str}")
             if s.dcf and s.dcf.bear_mos is not None:
                 bm = s.dcf.bear_mos
-                parts.append(f"🛡️ bear {bm:+.0f}%" if bm >= 0 else f"bear {bm:+.0f}%")
+                parts.append(f"🛡️ bear {fmt_pct(bm)}" if bm >= 0 else f"bear {fmt_pct(bm)}")
             parts.append(f"→ **{s.action}**" + (f" {s.position_size_pct:.1f}%" if s.position_size_pct > 0 else ""))
             lines.append(f"**{s.ticker}** ({s.company_name}): {' | '.join(parts)}")
             for flag in (s.red_flags or [])[:2]:
@@ -1894,7 +1910,7 @@ def _executive_summary_lines(ranked_scores: List[CompanyScore], macro_context: O
     # PA+ landscape
     if _tier1_ex:
         shield_names = ", ".join(
-            f"**{s.ticker}** ({s.dcf.bear_mos:+.0f}% bear MoS)" for s in _tier1_ex
+            f"**{s.ticker}** ({fmt_pct(s.dcf.bear_mos)} bear MoS)" for s in _tier1_ex
         )
         top = _tier1_ex[0]
         exec_lines.append(
@@ -1915,7 +1931,7 @@ def _executive_summary_lines(ranked_scores: List[CompanyScore], macro_context: O
             d = s.dcf
             if d and d.margin_of_safety_base is not None and d.bear_mos is not None:
                 return (f"**{s.ticker}** (score {s.final_score:.0f}, base "
-                        f"{d.margin_of_safety_base:+.0f}%, bear {d.bear_mos:+.0f}%)")
+                        f"{fmt_pct(d.margin_of_safety_base)}, bear {fmt_pct(d.bear_mos)})")
             return f"**{s.ticker}** (score {s.final_score:.0f})"
         exec_lines.append(
             f"🟡 **Starter positions ({len(_tier2_ex)} name{'s' if len(_tier2_ex)>1 else ''}):** "
@@ -1925,7 +1941,7 @@ def _executive_summary_lines(ranked_scores: List[CompanyScore], macro_context: O
     if _blocked_ex:
         def _blocked_desc(s):
             mos = s.dcf.margin_of_safety_base if s.dcf else None
-            return f"**{s.ticker}** ({mos:+.0f}% vs base IV)" if mos is not None else f"**{s.ticker}**"
+            return f"**{s.ticker}** ({fmt_pct(mos)} vs base IV)" if mos is not None else f"**{s.ticker}**"
         exec_lines.append(
             f"⏳ **Quality above price:** {', '.join(_blocked_desc(s) for s in _blocked_ex)} score PA+ "
             "but trade at or above base-case intrinsic value — no allocation until the price offers a margin of safety."
@@ -2122,15 +2138,15 @@ def generate_report(
             if is_ignore and mos_val > 0:
                 mos_str = "—†"
             else:
-                mos_str = "+0%" if abs(mos_val) < 0.5 else f"{mos_val:+.0f}%"
+                mos_str = "+0%" if abs(mos_val) < 0.5 else f"{fmt_pct(mos_val)}"
         if s.dcf and s.dcf.bear_mos is not None:
             bm = s.dcf.bear_mos
             if is_ignore and bm > 0:
                 bear_str = "—†"  # same logic: suppress commercial bear MoS artifact
             elif bm > 0 and is_pa_plus:
-                bear_str = f"🛡️{bm:+.0f}%"
+                bear_str = f"🛡️{fmt_pct(bm)}"
             else:
-                bear_str = "+0%" if abs(bm) < 0.5 else f"{bm:+.0f}%"
+                bear_str = "+0%" if abs(bm) < 0.5 else f"{fmt_pct(bm)}"
         sig_str = f"{s.signal_strength}/10"
         lines.append(
             f"| {i} | **{s.ticker}** | {price_str} | {s.company_name} | {s.sector.value} "
@@ -2282,7 +2298,7 @@ def generate_report(
         bear_iv = s.dcf.bear_iv if s.dcf else None
         cur_price = f_ds.current_price if f_ds and f_ds.current_price else None
         tier_label = "🟢 Highest Conviction" if s.deployment_tier == "tier1" else "🟡 Research Priority"
-        bmos_str = (f"🛡️ {b_mos:+.0f}%" if b_mos >= 0 else f"{b_mos:+.0f}%") if b_mos is not None else "—"
+        bmos_str = (f"🛡️ {fmt_pct(b_mos)}" if b_mos >= 0 else f"{fmt_pct(b_mos)}") if b_mos is not None else "—"
         # Entry target: bear IV is the price at which the downside scenario breaks even.
         entry_str = f"{fmt_usd(bear_iv)} (bear IV)" if bear_iv is not None and bear_iv > 0 else "—"
         action_str = f"**{s.action}**" if s.action == "BUY" else s.action
@@ -2477,9 +2493,9 @@ def generate_report(
             bear  = f"{fmt_usd(d.bear_iv)}"  if d.bear_iv  is not None else "—"
             base  = f"{fmt_usd(d.base_iv)}"  if d.base_iv  is not None else "—"
             bull  = f"{fmt_usd(d.bull_iv)}"  if d.bull_iv  is not None else "—"
-            mos   = f"{d.margin_of_safety_base:+.0f}%" if d.margin_of_safety_base is not None else "—"
+            mos   = f"{fmt_pct(d.margin_of_safety_base)}" if d.margin_of_safety_base is not None else "—"
             shield = d.bear_mos is not None and d.bear_mos > 0 and s.verdict != Verdict.IGNORE
-            bmos  = (f"🛡️ {d.bear_mos:+.0f}%" if shield else f"{d.bear_mos:+.0f}%") if d.bear_mos is not None else "—"
+            bmos  = (f"🛡️ {fmt_pct(d.bear_mos)}" if shield else f"{fmt_pct(d.bear_mos)}") if d.bear_mos is not None else "—"
             impl  = _fmt_implied_growth(d)
             rate  = f"{d.discount_rate_base:.1f}%"
             verd  = d.verdict[:30] if d.verdict else "—"
@@ -2763,7 +2779,7 @@ def generate_report(
         else:
             velocity_str = f"{ratio:.1f}×"
         lines.append(
-            f"| {s.ticker} | {dod_pct} | {gov_pct} | {bl} | {f.moat_rating or '—'} "
+            f"| {s.ticker} | {dod_pct} | {gov_pct} | {bl} | {_moat_label(f.moat_rating)} "
             f"| {ss} | {ytd_str} | {velocity_str} | {s.dod_stability.raw:.0f} |"
         )
     if _med:
@@ -2853,7 +2869,7 @@ def generate_report(
             # Build thesis components
             parts = []
             if base_iv and base_mos is not None:
-                parts.append(f"{fmt_usd(cur)} → base IV {fmt_usd(base_iv)} ({base_mos:+.0f}% {'upside' if base_mos >= 0 else 'downside'})")
+                parts.append(f"{fmt_usd(cur)} → base IV {fmt_usd(base_iv)} ({fmt_pct(base_mos)} {'upside' if base_mos >= 0 else 'downside'})")
             if moat_str and dod_pct is not None:
                 bl_str = f", {bl:.1f}× backlog" if bl else ""
                 parts.append(f"{moat_str}, {dod_pct:.0f}% DoD revenue{bl_str}")
@@ -3021,7 +3037,7 @@ def generate_report(
                 ("🧯 Stress (bear + margin −25%)", d.bear_growth, stress, stress_mos),
             ]:
                 g_str  = f"{g:.0f}%/yr" if g  is not None else "—"
-                iv_str = f"${iv:.2f}"   if iv is not None else "—"
+                iv_str = (f"-${abs(iv):,.2f}" if iv < 0 else f"${iv:,.2f}") if iv is not None else "—"
                 mos_str= f"{mos:+.1f}%" if mos is not None else "—"
                 lines.append(f"| {label} | {g_str} | {iv_str} | {mos_str} |")
             lines.append("")
@@ -3132,7 +3148,7 @@ def generate_report(
                                 rr_label = "⚠️ Unfavorable — bear risk rivals base upside; size conservatively"
                         lines.append(
                             f"> **Risk/Reward:** Base upside **+{base_up:.0f}%** vs. bear downside"
-                            f" **{bear_dn:+.0f}%** → R/R **{rr_str}** — {rr_label}"
+                            f" **{fmt_pct(bear_dn)}** → R/R **{rr_str}** — {rr_label}"
                         )
                         lines.append("")
 
@@ -3156,7 +3172,7 @@ def generate_report(
                         f"actual YoY revenue growth is {actual_growth:+.1f}%. "
                         f"The stock prices in near-stagnation — if the business merely sustains "
                         f"at {base_g:.0f}%/yr (base case), intrinsic value is "
-                        f"{fmt_usd(d.base_iv)}/share ({d.margin_of_safety_base:+.0f}% MoS)."
+                        f"{fmt_usd(d.base_iv)}/share ({fmt_pct(d.margin_of_safety_base)} MoS)."
                     )
                 elif implied < base_g - 2:
                     key_sigs.append(

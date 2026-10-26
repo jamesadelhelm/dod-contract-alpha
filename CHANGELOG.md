@@ -34,6 +34,15 @@ Deliberately **not** changed:
 The gov-share extractor also handles "% of our total consolidated **sales**" phrasing
 (it missed Lockheed's 72%).
 
+### Report rendering fixes (from scanning a live report)
+- **Pre-Deployment Checklist tables were malformed.** Detail text contained " | "
+  ("(21 analysts) | target $407"), which splits markdown cells, on every PA+ name with
+  live consensus data. Separators are now " · ", and a new test checks that every
+  table row matches its header's column count.
+- Negative values read "-$2.58" (not "$-2.58"); margins that round to zero read "+0%"
+  (not "-0%"); a moat rating of "None" reads "No moat" instead of looking like a
+  missing value.
+
 ### `--watch` fixes (from a live run)
 - **The earnings alert repeated every cycle.** "📅 EARNINGS GD in 4 days" counted as a
   material change on every run, so an hourly watch with `--alert-email` would send it
