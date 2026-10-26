@@ -38,25 +38,44 @@ class USAspendingUnavailable(RuntimeError):
     """
 
 
+MAX_RETRIES = 3          # transient failures (dropped connections, 429, 5xx) are retried
+RETRY_BACKOFF = 1.0      # seconds; doubles each attempt (1s, 2s, 4s)
+_RETRYABLE_STATUS = {429, 500, 502, 503, 504}
+
+
 def _post(endpoint: str, payload: dict, timeout: int = 20) -> dict:
-    """POST to the API. Raises USAspendingUnavailable on any network or HTTP failure."""
+    """
+    POST to the API with retries for transient failures. Raises
+    USAspendingUnavailable once retries are exhausted or on a non-retryable error.
+    (A single dropped connection used to send a whole live run to demo data.)
+    """
     url = f"{BASE_URL}{endpoint}"
-    try:
-        time.sleep(REQUEST_DELAY)
-        r = requests.post(url, json=payload, headers=HEADERS, timeout=timeout)
-        r.raise_for_status()
-        return r.json()
-    except requests.exceptions.HTTPError as e:
-        body = ""
+    last_error = None
+    for attempt in range(MAX_RETRIES + 1):
+        if attempt:
+            wait = RETRY_BACKOFF * 2 ** (attempt - 1)
+            print(f"[USAspending] {last_error} — retrying in {wait:.0f}s ({attempt}/{MAX_RETRIES})")
+            time.sleep(wait)
         try:
-            body = e.response.json()
-        except Exception:
-            body = e.response.text[:300]
-        raise USAspendingUnavailable(
-            f"HTTP {e.response.status_code} on {endpoint}: {body}"
-        ) from e
-    except Exception as e:
-        raise USAspendingUnavailable(f"request to {endpoint} failed: {e}") from e
+            time.sleep(REQUEST_DELAY)
+            r = requests.post(url, json=payload, headers=HEADERS, timeout=timeout)
+            if r.status_code in _RETRYABLE_STATUS:
+                last_error = f"HTTP {r.status_code} on {endpoint}"
+                continue
+            r.raise_for_status()
+            return r.json()
+        except requests.exceptions.HTTPError as e:
+            body = ""
+            try:
+                body = e.response.json()
+            except Exception:
+                body = e.response.text[:300]
+            raise USAspendingUnavailable(f"HTTP {e.response.status_code} on {endpoint}: {body}") from e
+        except (requests.exceptions.ConnectionError, requests.exceptions.Timeout) as e:
+            last_error = f"request to {endpoint} failed: {e}"
+        except Exception as e:
+            raise USAspendingUnavailable(f"request to {endpoint} failed: {e}") from e
+    raise USAspendingUnavailable(f"{last_error} (after {MAX_RETRIES} retries)")
 
 
 def _get(endpoint: str, params: dict = None, timeout: int = 20) -> Optional[dict]:
@@ -475,13 +494,22 @@ def transactions_to_contracts(awards: Dict[str, Dict], meta: Dict[str, Dict],
 
 def fetch_award_competition(generated_id: str) -> Optional[Dict]:
     """Pricing type and extent-competed for one award (award detail endpoint)."""
-    try:
-        time.sleep(REQUEST_DELAY)
-        r = requests.get(f"{BASE_URL}/awards/{generated_id}/", headers=HEADERS, timeout=30)
-        if r.status_code != 200:
+    ltd = None
+    for attempt in range(2):  # one retry — these run concurrently and are optional
+        try:
+            time.sleep(REQUEST_DELAY + attempt * RETRY_BACKOFF)
+            r = requests.get(f"{BASE_URL}/awards/{generated_id}/", headers=HEADERS, timeout=30)
+            if r.status_code in _RETRYABLE_STATUS:
+                continue
+            if r.status_code != 200:
+                return None
+            ltd = r.json().get("latest_transaction_contract_data") or {}
+            break
+        except (requests.exceptions.ConnectionError, requests.exceptions.Timeout):
+            continue
+        except Exception:
             return None
-        ltd = r.json().get("latest_transaction_contract_data") or {}
-    except Exception:
+    if ltd is None:
         return None
     comp = (ltd.get("extent_competed") or "").strip().upper()
     return {
@@ -567,7 +595,36 @@ def obligations_by_ticker(recipients: List[tuple]) -> Dict[str, float]:
     return {t: round(v, 1) for t, v in totals.items()}
 
 
-def enrich_competition(contracts, max_per_ticker: int = 10, workers: int = 6) -> int:
+# Competition status and pricing type are fixed when an award is made, so award-detail
+# lookups are cached on disk: repeat runs then make almost no detail requests (they
+# were ~300 per run, enough to get rate-limited by USAspending).
+DETAIL_CACHE_TTL_DAYS = 30
+
+
+def _detail_cache_path():
+    from config import DATA_DIR
+    return DATA_DIR / "award_detail_cache.json"
+
+
+def _load_detail_cache() -> Dict[str, Dict]:
+    import json
+    try:
+        cache = json.loads(_detail_cache_path().read_text())
+    except Exception:
+        return {}
+    cutoff = (datetime.date.today() - datetime.timedelta(days=DETAIL_CACHE_TTL_DAYS)).isoformat()
+    return {k: v for k, v in cache.items() if v.get("fetched", "") >= cutoff}
+
+
+def _save_detail_cache(cache: Dict[str, Dict]) -> None:
+    import json
+    try:
+        _detail_cache_path().write_text(json.dumps(cache))
+    except Exception as e:
+        print(f"[USAspending] ⚠️  Could not save award detail cache: {e}")
+
+
+def enrich_competition(contracts, max_per_ticker: int = 10, workers: int = 4) -> int:
     """
     Fill pricing type and sole-source / competed status from the award detail
     endpoint for each public company's largest awards (description text almost
@@ -583,8 +640,17 @@ def enrich_competition(contracts, max_per_ticker: int = 10, workers: int = 6) ->
                for c in sorted(cs, key=lambda x: x.contract_value or 0, reverse=True)[:max_per_ticker]]
     if not targets:
         return 0
-    with ThreadPoolExecutor(max_workers=workers) as pool:
-        details = list(pool.map(lambda c: fetch_award_competition(c.usaspending_id), targets))
+    cache = _load_detail_cache()
+    missing = [c for c in targets if c.usaspending_id not in cache]
+    if missing:
+        with ThreadPoolExecutor(max_workers=workers) as pool:
+            fetched = list(pool.map(lambda c: fetch_award_competition(c.usaspending_id), missing))
+        today = datetime.date.today().isoformat()
+        for c, d in zip(missing, fetched):
+            if d:
+                cache[c.usaspending_id] = {**d, "fetched": today}
+        _save_detail_cache(cache)
+    details = [cache.get(c.usaspending_id) for c in targets]
     n = 0
     for c, d in zip(targets, details):
         if not d:

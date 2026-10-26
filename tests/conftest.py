@@ -17,3 +17,5 @@ def _isolate_persisted_state(tmp_path, monkeypatch):
                        ("_SIGNAL_LOG_PATH", "signal_log.json"),
                        ("_PORTFOLIO_PATH", "portfolio.json")):
         monkeypatch.setattr(main_module, attr, tmp_path / name)
+    import src.fetch_usaspending as fu
+    monkeypatch.setattr(fu, "_detail_cache_path", lambda: tmp_path / "award_detail_cache.json")

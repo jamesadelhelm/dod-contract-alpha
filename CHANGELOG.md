@@ -34,6 +34,17 @@ Deliberately **not** changed:
 The gov-share extractor also handles "% of our total consolidated **sales**" phrasing
 (it missed Lockheed's 72%).
 
+### Resilience and API load (from live runs)
+- **A single dropped connection sent a whole live run to demo data.** USAspending
+  requests now retry transient failures (connection errors, timeouts, 429/5xx) with
+  exponential backoff (1s, 2s, 4s); award-detail lookups retry once.
+- **Award details are cached on disk** (`data/award_detail_cache.json`, 30-day expiry).
+  Competition status and pricing type are fixed at award time, and re-fetching
+  ~300 of them every run is what got this machine temporarily rate-limited by
+  USAspending during testing. Concurrency dropped from 6 workers to 4.
+- The fallback warning explains a refused connection ("usually temporary rate
+  limiting — wait and re-run").
+
 ### Report rendering fixes (from scanning a live report)
 - **Pre-Deployment Checklist tables were malformed.** Detail text contained " | "
   ("(21 analysts) | target $407"), which splits markdown cells, on every PA+ name with

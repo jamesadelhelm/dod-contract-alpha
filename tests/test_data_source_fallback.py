@@ -58,6 +58,7 @@ def _fake_api(transactions, award_meta=None, capture=None):
 @pytest.fixture(autouse=True)
 def _no_sleep(monkeypatch):
     monkeypatch.setattr(fu, "REQUEST_DELAY", 0)
+    monkeypatch.setattr(fu, "RETRY_BACKOFF", 0)
     # never hit the award-detail endpoint from tests
     monkeypatch.setattr(fu, "fetch_award_competition", lambda gid: None)
 
@@ -218,3 +219,59 @@ class TestRecipientObligations:
         totals = fu.obligations_by_ticker(fu.fetch_recipient_obligations(datetime.date(2025, 1, 1),
                                                                          datetime.date(2026, 1, 1)))
         assert totals == {"GD": 14000.0}
+
+
+class TestRetries:
+    def test_transient_connection_error_is_retried(self, monkeypatch):
+        import requests
+        monkeypatch.setattr(fu, "RETRY_BACKOFF", 0)
+        calls = {"n": 0}
+
+        class Ok:
+            status_code = 200
+            def raise_for_status(self): pass
+            def json(self): return {"results": []}
+
+        def flaky(*a, **k):
+            calls["n"] += 1
+            if calls["n"] < 3:
+                raise requests.exceptions.ConnectionError("Remote end closed connection without response")
+            return Ok()
+        monkeypatch.setattr(fu.requests, "post", flaky)
+        assert fu._post("/x/", {}) == {"results": []}
+        assert calls["n"] == 3
+
+    def test_retries_exhausted_raises(self, monkeypatch):
+        import requests
+        monkeypatch.setattr(fu, "RETRY_BACKOFF", 0)
+
+        def down(*a, **k):
+            raise requests.exceptions.ConnectionError("down")
+        monkeypatch.setattr(fu.requests, "post", down)
+        with pytest.raises(fu.USAspendingUnavailable, match="after 3 retries"):
+            fu._post("/x/", {})
+
+    def test_503_is_retried_then_succeeds(self, monkeypatch):
+        monkeypatch.setattr(fu, "RETRY_BACKOFF", 0)
+        responses = iter([503, 200])
+
+        class R:
+            def __init__(self, code): self.status_code = code
+            def raise_for_status(self): pass
+            def json(self): return {"ok": True}
+        monkeypatch.setattr(fu.requests, "post", lambda *a, **k: R(next(responses)))
+        assert fu._post("/x/", {}) == {"ok": True}
+
+
+class TestDetailCache:
+    def test_award_details_are_cached_between_runs(self, monkeypatch):
+        from src.models import Contract
+        calls = []
+        detail = {"pricing_type": "Fixed-Price", "is_sole_source": False, "is_competitive": True, "offers": "3"}
+        monkeypatch.setattr(fu, "fetch_award_competition", lambda gid: calls.append(gid) or detail)
+        mk = lambda: [Contract(awardee_name="X", ticker="GD", contract_value=10.0, usaspending_id="CONT_A")]
+        assert fu.enrich_competition(mk()) == 1
+        cs = mk()
+        assert fu.enrich_competition(cs) == 1
+        assert calls == ["CONT_A"]                         # second run served from cache
+        assert cs[0].is_competitive and cs[0].competition_known

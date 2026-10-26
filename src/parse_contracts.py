@@ -282,6 +282,9 @@ def _warn_fallback(note: str) -> None:
     print("=" * 60)
     print("  ⚠️  WARNING: live contract data unavailable")
     print(f"  {note}")
+    if "Remote end closed connection" in note or "Connection aborted" in note:
+        print("  USAspending is refusing connections — usually temporary rate limiting after")
+        print("  many requests. Wait 15–60 minutes and re-run.")
     print("  The report is based on BUNDLED DEMO DATA, not live awards.")
     print("  Do not act on this output until a live run succeeds.")
     print("=" * 60)

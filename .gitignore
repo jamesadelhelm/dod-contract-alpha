@@ -24,6 +24,7 @@ data/resolved_cache.json
 data/last_scores.json
 data/score_history.json
 data/signal_log.json
+data/award_detail_cache.json
 
 # API keys / secrets
 .env
