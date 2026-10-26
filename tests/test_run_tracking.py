@@ -48,7 +48,7 @@ class TestPipelinePersistence:
     def test_filtered_run_persists_full_universe(self):
         captured = {}
 
-        def fake_save(scores, fmap):
+        def fake_save(scores, fmap, *a):
             captured["n"] = len(scores)
 
         with patch.object(main_module, "_tracking_status", return_value=(True, None)), \
@@ -97,3 +97,25 @@ class TestAssessPosition:
 def test_daily_announcement_source_not_tracked():
     tracking, why = main_module._tracking_status(_args(source="live"), live=True, data_source_fallback=None)
     assert not tracking and "--source live" in why
+
+
+def test_changes_section_warns_when_enrichment_differs():
+    from src.report import _generate_changes_section
+    s = _score(Verdict.POTENTIALLY_ATTRACTIVE, 72.0, 5.0)
+    s.ticker = "GD"
+    s.dcf.bear_mos = 5.0
+    from types import SimpleNamespace as NS
+    comp = NS(raw=70.0)
+    for attr in ("buffett_quality", "graham_value", "dod_stability", "management", "contract_catalyst", "balance_sheet"):
+        setattr(s, attr, comp)
+    last = {"GD": {"score": 70.0, "verdict": "Potentially Attractive", "bear_mos": 5.0, "date": "2026-01-01",
+                   "enrichment": "edgar"}}
+    lines = _generate_changes_section([s], last, {}, {}, enrichment="none")
+    assert any("different SEC enrichment" in l for l in lines)
+    lines = _generate_changes_section([s], {"GD": dict(last["GD"], enrichment="none")}, {}, {}, enrichment="none")
+    assert not any("different SEC enrichment" in l for l in lines)
+
+
+def test_enrichment_label():
+    assert main_module._enrichment_label(_args(xbrl=True, edgar=False)) == "xbrl"
+    assert main_module._enrichment_label(_args(xbrl=False, edgar=False)) == "none"

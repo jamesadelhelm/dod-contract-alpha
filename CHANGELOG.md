@@ -4,6 +4,14 @@ All notable changes to the DoD Contract Intelligence Agent. Newest first.
 
 ## Unreleased
 
+### History integrity across enrichment modes
+- Run snapshots record which SEC enrichment was used (`--xbrl` / `--edgar`). When the
+  previous run used different enrichment, Changes Since Last Run says so. A live
+  check showed a standard run diffed against an `--edgar` run reporting a verdict
+  flip (LDOS) that came purely from the data source.
+- The DCF table no longer shows the 🛡️ shield for Ignore-rated names, consistent with
+  the rest of the report.
+
 ### `--audit-curated`
 - **`python main.py --audit-curated [--tickers …]`** compares the curated overlay's
   government %, DoD % and backlog/revenue with each company's latest 10-K. It flags

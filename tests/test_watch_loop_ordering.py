@@ -20,7 +20,7 @@ def test_alerts_compare_against_previous_snapshot_before_it_is_overwritten():
         calls.append(("check", dict(last)))
         return real(scores, last, fmap)
 
-    def fake_save(scores, fmap):
+    def fake_save(scores, fmap, *a):
         calls.append(("save", None))
 
     # Pretend HII was Potentially Attractive last run and LDOS was too.

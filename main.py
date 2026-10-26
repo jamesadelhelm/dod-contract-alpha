@@ -283,13 +283,20 @@ def _load_last_scores() -> dict:
     return {}
 
 
-def _save_last_scores(scores: list, fundamentals_map: dict) -> None:
+def _enrichment_label(args) -> str:
+    """Which SEC enrichment a run used — recorded so runs on different data sources aren't diffed silently."""
+    parts = [name for name, on in (("xbrl", getattr(args, "xbrl", False)), ("edgar", getattr(args, "edgar", False))) if on]
+    return "+".join(parts) or "none"
+
+
+def _save_last_scores(scores: list, fundamentals_map: dict, enrichment: str = "none") -> None:
     """Persist current run scores for next-run delta comparison."""
     try:
         data = {}
         for s in scores:
             f = fundamentals_map.get(s.ticker)
             data[s.ticker] = {
+                "enrichment": enrichment,
                 "score": round(s.final_score, 1),
                 "verdict": s.verdict.value,
                 "price": round(f.current_price, 2) if f and f.current_price else None,
@@ -731,7 +738,7 @@ def run_pipeline(args) -> RunResult:
     # a --top/--min-score run doesn't make every other name look "new" next time.
     signal_log = {}
     if tracking:
-        _save_last_scores(all_scores, fundamentals_map)
+        _save_last_scores(all_scores, fundamentals_map, _enrichment_label(args))
         _update_score_history(all_scores, fundamentals_map)
         signal_log = _update_signal_log(all_scores, fundamentals_map)
 
@@ -788,6 +795,7 @@ def run_pipeline(args) -> RunResult:
             tracking_note=tracking_note,
             universe_scores=all_scores,
             deep_dives=args.deep_dives,
+            enrichment=_enrichment_label(args),
             signal_log=signal_log,
             lookback_days=_fetch_meta().get("effective_days") if args.source == "usaspending" and not data_source_fallback else None,
             dod_obligations=_fetch_meta().get("obligations_by_ticker") if not data_source_fallback else None,

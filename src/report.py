@@ -353,7 +353,8 @@ def _score_trend(ticker: str, current_score: float, history: dict) -> str:
     return " →"
 
 
-def _generate_changes_section(ranked_scores, last_scores, fundamentals_map, score_history=None) -> List[str]:
+def _generate_changes_section(ranked_scores, last_scores, fundamentals_map, score_history=None,
+                              enrichment: str = "none") -> List[str]:
     """Generate 'Changes Since Last Run' markdown lines from persisted last_scores.json."""
     if not last_scores:
         return ["*No prior run data — this is the first recorded run.*", ""]
@@ -437,6 +438,14 @@ def _generate_changes_section(ranked_scores, last_scores, fundamentals_map, scor
         return [f"*No significant changes since {last_date}.*", ""]
 
     lines = [f"*Compared to run on {last_date}*", ""]
+    prior = {v.get("enrichment", "none") for v in last_scores.values()}
+    if prior and prior != {enrichment}:
+        lines += [
+            f"> ⚠️ The previous run used different SEC enrichment ({', '.join(sorted(prior))} vs. "
+            f"{enrichment} now — `--xbrl` / `--edgar`), so part of each change below reflects data "
+            "sources, not the company. Use the same flags run to run for clean comparisons.",
+            "",
+        ]
 
     if changes:
         changes.sort(key=lambda x: abs(x["score_delta"]), reverse=True)
@@ -1993,6 +2002,7 @@ def generate_report(
     deep_dives: str = "all",
     signal_log: Optional[Dict] = None,
     dod_obligations: Optional[Dict[str, float]] = None,
+    enrichment: str = "none",
 ) -> str:
     """
     Render the markdown report. `ranked_scores` is what to display (after any
@@ -2084,7 +2094,8 @@ def generate_report(
             "",
         ]
     else:
-        lines += _generate_changes_section(ranked_scores, last_scores, fundamentals_map, score_history)
+        lines += _generate_changes_section(ranked_scores, last_scores, fundamentals_map, score_history,
+                                           enrichment=enrichment)
     lines += ["---", ""]
 
     # ── 1. Action Summary ─────────────────────────────────────────────────────
@@ -2467,7 +2478,8 @@ def generate_report(
             base  = f"{fmt_usd(d.base_iv)}"  if d.base_iv  is not None else "—"
             bull  = f"{fmt_usd(d.bull_iv)}"  if d.bull_iv  is not None else "—"
             mos   = f"{d.margin_of_safety_base:+.0f}%" if d.margin_of_safety_base is not None else "—"
-            bmos  = (f"🛡️ {d.bear_mos:+.0f}%" if d.bear_mos > 0 else f"{d.bear_mos:+.0f}%") if d.bear_mos is not None else "—"
+            shield = d.bear_mos is not None and d.bear_mos > 0 and s.verdict != Verdict.IGNORE
+            bmos  = (f"🛡️ {d.bear_mos:+.0f}%" if shield else f"{d.bear_mos:+.0f}%") if d.bear_mos is not None else "—"
             impl  = _fmt_implied_growth(d)
             rate  = f"{d.discount_rate_base:.1f}%"
             verd  = d.verdict[:30] if d.verdict else "—"
