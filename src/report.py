@@ -461,7 +461,9 @@ def _generate_changes_section(ranked_scores, last_scores, fundamentals_map, scor
                 if ch["verdict_changed"] else ch["new_verdict"]
             )
             if ch["bear_flipped"]:
-                bear_str = f"**{ch['old_bear']:+.0f}% → {ch['new_bear']:+.0f}%** ⚠️ sign flip"
+                gained = ch["new_bear"] > 0
+                bear_str = (f"**{ch['old_bear']:+.0f}% → {ch['new_bear']:+.0f}%** "
+                            + ("🛡️ shield gained" if gained else "⚠️ shield lost"))
             elif ch["old_bear"] is not None and ch["new_bear"] is not None:
                 bd = ch["new_bear"] - ch["old_bear"]
                 bear_str = (
@@ -856,17 +858,15 @@ def assess_position(pos: dict, s: Optional[CompanyScore]) -> tuple[str, Optional
     cur_bear = s.dcf.bear_mos if s.dcf else None
     was_pa   = t_verd in PA_PLUS_VERDICT_VALUES
     now_pa   = cur_v in PA_PLUS_VERDICT_VALUES
-    bear_flipped = (
-        t_bear is not None and cur_bear is not None
-        and (t_bear > 0) != (cur_bear > 0)
-    )
+    # Only losing downside protection is a warning; a negative → positive flip is an improvement.
+    bear_lost = t_bear is not None and cur_bear is not None and t_bear > 0 and cur_bear < 0
     if was_pa and cur_v == "Ignore":
         return "🔴 SELL — verdict collapsed", "verdict collapsed from PA+ to Ignore — thesis broken; exit."
     if was_pa and not now_pa:
         return f"🟠 REDUCE — now {cur_v}", f"downgraded from PA+ to {cur_v} — trim to half; re-evaluate next run."
-    if bear_flipped and was_pa:
-        return "⚠️ REVIEW — bear MoS sign flip", (
-            f"bear MoS flipped {t_bear:+.0f}% → {cur_bear:+.0f}% — re-examine the thesis."
+    if bear_lost and was_pa:
+        return "⚠️ REVIEW — bear-case shield lost", (
+            f"bear MoS fell {t_bear:+.0f}% → {cur_bear:+.0f}% — downside protection gone; re-examine the thesis."
         )
     if t_score is not None and s.final_score < t_score - 3:
         drop = t_score - s.final_score
@@ -891,7 +891,7 @@ def _generate_portfolio_section(
     lines = [
         "## Portfolio Review",
         "",
-        "> *Positions from `data/portfolio.json` compared against current scores.*",
+        "> *Held positions (your portfolio file) compared against current scores.*",
         "> *Thesis-intact check: ✅ = verdict unchanged; ⚠️ = watch; 🟠 = REDUCE; 🔴 = SELL.*",
         "",
         "| Ticker | Shares | Cost | Now | P&L $ | P&L % | Score | Bear MoS | Thesis Status |",
@@ -920,7 +920,7 @@ def _generate_portfolio_section(
             pnlp = (cur_price - cost) / cost * 100 if cost else 0
             total_cost += cv
             total_mkt  += mkt
-            pnl_str  = f"${pnl:+.0f}"
+            pnl_str  = f"{'-' if pnl < 0 else '+'}${abs(pnl):,.0f}"
             pnlp_str = f"{pnlp:+.1f}%"
         else:
             pnl_str = pnlp_str = "—"
@@ -950,7 +950,7 @@ def _generate_portfolio_section(
         lines.append(
             f"**Portfolio totals:** Cost ${total_cost:,.0f} | "
             f"Market value ${total_mkt:,.0f} | "
-            f"P&L ${total_pnl:+,.0f} ({total_pnlp:+.1f}%)"
+            f"P&L {'-' if total_pnl < 0 else '+'}${abs(total_pnl):,.0f} ({total_pnlp:+.1f}%)"
         )
         lines.append("")
 

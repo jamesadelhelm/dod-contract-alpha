@@ -81,9 +81,15 @@ class TestAssessPosition:
         status, _ = assess_position(self.POS, _score(Verdict.WATCHLIST, 62.0, 2.0))
         assert "REDUCE" in status
 
-    def test_bear_flip_is_review(self):
+    def test_losing_the_shield_is_review(self):
         status, _ = assess_position(self.POS, _score(Verdict.POTENTIALLY_ATTRACTIVE, 71.0, -4.0))
         assert "REVIEW" in status
+
+    def test_gaining_the_shield_is_not_a_warning(self):
+        # Regression (live run): LDOS bear MoS -12% → +16% was flagged "REVIEW — re-examine the thesis".
+        pos = dict(self.POS, thesis_bear_mos=-12.0)
+        status, alert = assess_position(pos, _score(Verdict.POTENTIALLY_ATTRACTIVE, 72.0, 16.0))
+        assert status.startswith("✅") and alert is None
 
     def test_score_decay_is_watch(self):
         status, _ = assess_position(self.POS, _score(Verdict.POTENTIALLY_ATTRACTIVE, 68.5, 3.0))
@@ -119,3 +125,15 @@ def test_changes_section_warns_when_enrichment_differs():
 def test_enrichment_label():
     assert main_module._enrichment_label(_args(xbrl=True, edgar=False)) == "xbrl"
     assert main_module._enrichment_label(_args(xbrl=False, edgar=False)) == "none"
+
+
+def test_changes_table_labels_shield_direction():
+    from types import SimpleNamespace as NS
+    from src.report import _generate_changes_section
+    s = _score(Verdict.POTENTIALLY_ATTRACTIVE, 72.0, 16.0)
+    s.ticker = "LDOS"
+    for attr in ("buffett_quality", "graham_value", "dod_stability", "management", "contract_catalyst", "balance_sheet"):
+        setattr(s, attr, NS(raw=70.0))
+    last = {"LDOS": {"score": 72.0, "verdict": "Potentially Attractive", "bear_mos": -12.0, "date": "2026-01-01"}}
+    text = "\n".join(_generate_changes_section([s], last, {}, {}))
+    assert "shield gained" in text and "shield lost" not in text and "REVIEW" not in text

@@ -34,6 +34,14 @@ Deliberately **not** changed:
 The gov-share extractor also handles "% of our total consolidated **sales**" phrasing
 (it missed Lockheed's 72%).
 
+### Portfolio review fixes (from a live run)
+- **Gaining downside protection was flagged as a problem.** A held LDOS position whose
+  bear MoS went −12% → +16% showed "⚠️ REVIEW — bear MoS sign flip, re-examine the
+  thesis". REVIEW now fires only when the shield is *lost* (positive → negative), and
+  the Changes table labels flips "🛡️ shield gained" or "⚠️ shield lost".
+- Report P&L shows `+$236` (not `$+236`), and the section no longer claims positions
+  come from `data/portfolio.json` when another file was given.
+
 ### History integrity across enrichment modes
 - Run snapshots record which SEC enrichment was used (`--xbrl` / `--edgar`). When the
   previous run used different enrichment, Changes Since Last Run says so. A live
