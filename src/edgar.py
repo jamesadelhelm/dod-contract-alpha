@@ -452,6 +452,13 @@ def _extract_backlog(text: str, result: EdgarResult) -> None:
             # total columns) are ambiguous; prefer a prose statement.
             if len(re.findall(r"\$\s*[\d,]{3,}", text[m.start():m.end() + 40])) > 1:
                 continue
+            # Components and segments aren't total backlog: "$2.2 billion (or 9.5% of total
+            # backlog)", "defense backlog of $107 billion", "funded backlog of …"
+            window = text[max(0, m.start() - 25):m.end() + 30]
+            if re.search(r"%\s*of\s*(?:our\s*)?(?:total\s*)?backlog", window, re.IGNORECASE) or \
+               re.search(r"\b(?:defense|commercial|funded|unfunded|segment|international|services|products)\s+backlog",
+                         text[max(0, m.start() - 25):m.end()], re.IGNORECASE):
+                continue
             val = _parse_dollar(m.group(1))
             if val and val > 0:
                 result.total_backlog_millions = val

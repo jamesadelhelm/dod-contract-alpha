@@ -169,3 +169,12 @@ def test_audit_curated_flags_discrepancies(monkeypatch, capsys):
     assert main_module.cli(["--audit-curated", "--tickers", "LMT"]) == 0
     out = capsys.readouterr().out
     assert "⚠️ LMT" in out and "63" in out and "1 discrepancy flagged" in out
+
+
+def test_backlog_components_and_segments_are_skipped():
+    from src.edgar import _extract_backlog
+    text = ("Of this amount, approximately $2.2 billion (or 9.5% of total backlog), $2.4 billion (or 11.1% of total "
+            "backlog) relate to the US. RTX had defense backlog of $107 billion. Our total backlog was $251 billion.")
+    r = EdgarResult(ticker="T")
+    _extract_backlog(text, r)
+    assert r.total_backlog_millions == 251000.0

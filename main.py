@@ -994,8 +994,9 @@ def _run_audit_curated(tickers=None, threshold_pp: float = 10.0) -> int:
         rev = entry.get("annual_revenue_millions")
         b2r = r.backlog_to_revenue or (round(r.total_backlog_millions / rev, 2)
                                        if r.total_backlog_millions and rev else None)
-        rows = [("gov revenue %", entry.get("government_revenue_pct"), r.us_government_revenue_pct,
-                 r.raw_snippets.get("gov_revenue_pct")),
+        gov_src = r.raw_snippets.get("gov_revenue_pct") or (
+            "(derived: government $ ÷ total revenue $ — verify)" if r.us_government_revenue_pct else None)
+        rows = [("gov revenue %", entry.get("government_revenue_pct"), r.us_government_revenue_pct, gov_src),
                 ("DoD revenue %", entry.get("dod_revenue_pct"), r.dod_revenue_pct, r.raw_snippets.get("dod_revenue_pct")),
                 ("backlog/revenue", entry.get("backlog_to_revenue"), b2r, r.raw_snippets.get("backlog"))]
         for field, cur, filed, snippet in rows:
