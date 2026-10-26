@@ -101,9 +101,12 @@ def score_buffett_quality(f: CompanyFundamentals) -> Tuple[float, str, List[str]
         details.append(f"ROIC {roic:.1f}% (+{roic_pts:.0f})")
         if roic < 8:
             flags.append(f"ROIC is low ({roic:.1f}%)")
+    elif f.roic is None:
+        details.append("ROIC unavailable (+0)")
+        flags.append("ROIC not available — conservative score applied")
     else:
-        details.append("ROIC unavailable or negative (+0)")
-        flags.append("ROIC not available or negative — conservative score applied")
+        details.append(f"ROIC {roic:.1f}% — not positive (+0)")
+        flags.append(f"ROIC not positive ({roic:.1f}%)")
 
     # Free cash flow margin — 15 pts
     fcf_margin = _safe(f.free_cash_flow_margin)
@@ -111,9 +114,12 @@ def score_buffett_quality(f: CompanyFundamentals) -> Tuple[float, str, List[str]
         (20, 15), (14, 13), (10, 11), (7, 8), (4, 5), (0.1, 2), (-999, 0)
     ])
     points += fcf_pts
-    details.append(f"FCF margin {fcf_margin:.1f}% (+{fcf_pts:.0f})")
-    if fcf_margin <= 0:
-        flags.append("Negative free cash flow — concern for capital discipline")
+    if f.free_cash_flow_margin is None:
+        details.append("FCF margin N/A (+0)")
+    else:
+        details.append(f"FCF margin {fcf_margin:.1f}% (+{fcf_pts:.0f})")
+        if fcf_margin <= 0:
+            flags.append("Negative free cash flow — concern for capital discipline")
 
     # Operating margin — 15 pts
     op_margin = _safe(f.operating_margin)
@@ -121,9 +127,12 @@ def score_buffett_quality(f: CompanyFundamentals) -> Tuple[float, str, List[str]
         (18, 15), (14, 13), (10, 11), (7, 8), (4, 5), (0.1, 2), (-999, 0)
     ])
     points += op_pts
-    details.append(f"Operating margin {op_margin:.1f}% (+{op_pts:.0f})")
-    if op_margin < 5:
-        flags.append(f"Low operating margin ({op_margin:.1f}%)")
+    if f.operating_margin is None:
+        details.append("Operating margin N/A (+0)")
+    else:
+        details.append(f"Operating margin {op_margin:.1f}% (+{op_pts:.0f})")
+        if op_margin < 5:
+            flags.append(f"Low operating margin ({op_margin:.1f}%)")
 
     # Earnings stability — 15 pts
     stab = _safe(f.earnings_stability_years)
@@ -131,9 +140,12 @@ def score_buffett_quality(f: CompanyFundamentals) -> Tuple[float, str, List[str]
         (20, 15), (15, 13), (10, 10), (7, 8), (5, 5), (3, 3), (1, 1), (0, 0)
     ])
     points += stab_pts
-    details.append(f"Earnings stability {stab:.0f} yrs (+{stab_pts:.0f})")
-    if stab < 5:
-        flags.append(f"Short earnings history ({stab:.0f} years)")
+    if f.earnings_stability_years is None:
+        details.append("Earnings stability N/A (+0)")
+    else:
+        details.append(f"Earnings stability {stab:.0f} yrs (+{stab_pts:.0f})")
+        if stab < 5:
+            flags.append(f"Short earnings history ({stab:.0f} years)")
     # yfinance income_stmt only exposes 4 years of history; if no curated overlay was applied
     # the stability score is capped at 4 regardless of the actual track record.
     if stab == 4 and (f.data_source or "").lower() == "yfinance":
@@ -154,14 +166,18 @@ def score_buffett_quality(f: CompanyFundamentals) -> Tuple[float, str, List[str]
             flags.append(f"High ROE ({roe:.1f}%) may be leverage-inflated (D/E {f.debt_equity:.1f}x)")
         points += roe_pts
         details.append(f"ROE {roe:.1f}% (+{roe_pts:.0f})")
+    elif f.roe is None:
+        details.append("ROE N/A (+0)")
     else:
-        details.append(f"ROE {roe:.1f}% — negative (+0)")
-        flags.append("Negative ROE")
+        details.append(f"ROE {roe:.1f}% — not positive (+0)")
+        if roe < 0:
+            flags.append("Negative ROE")
 
     score = _clamp(points)
 
-    # Override: unprofitable with dilution
-    if fcf_margin <= 0 and op_margin <= 0:
+    # Override: unprofitable (both margins KNOWN and ≤ 0 — missing data is not a loss)
+    if (f.free_cash_flow_margin is not None and f.operating_margin is not None
+            and fcf_margin <= 0 and op_margin <= 0):
         cap = OVERRIDE_RULES["unprofitable_high_dilution_max_buffett"]
         if score > cap:
             score = cap
@@ -540,9 +556,10 @@ def score_management(f: CompanyFundamentals) -> Tuple[float, str, List[str]]:
         r_pts = 3
     else:
         r_pts = 0
-        flags.append("ROIC not positive — capital allocation quality unproven")
+        if f.roic is not None:
+            flags.append("ROIC not positive — capital allocation quality unproven")
     points += r_pts
-    details.append(f"ROIC {roic:.1f}% (+{r_pts:.0f})")
+    details.append(f"ROIC {roic:.1f}% (+{r_pts:.0f})" if f.roic is not None else "ROIC N/A (+0)")
 
     # Share count discipline — 25 pts
     # Buybacks = management returning capital; dilution = management consuming it.
@@ -589,8 +606,11 @@ def score_management(f: CompanyFundamentals) -> Tuple[float, str, List[str]]:
     else:
         f_pts = 0
         flags.append("Negative FCF — execution quality concern")
+    if f.free_cash_flow_margin is None:
+        f_pts = 0
     points += f_pts
-    details.append(f"FCF margin {fcf:.1f}% (+{f_pts:.0f})")
+    details.append(f"FCF margin {fcf:.1f}% (+{f_pts:.0f})" if f.free_cash_flow_margin is not None
+                   else "FCF margin N/A (+0)")
 
     # Insider ownership — skin in the game — 15 pts
     insider = _safe(f.insider_ownership_pct)
@@ -605,7 +625,8 @@ def score_management(f: CompanyFundamentals) -> Tuple[float, str, List[str]]:
     else:
         i_pts = 1
     points += i_pts
-    details.append(f"Insider ownership {insider:.1f}% (+{i_pts:.0f})")
+    details.append(f"Insider ownership {insider:.1f}% (+{i_pts:.0f})" if f.insider_ownership_pct is not None
+                   else f"Insider ownership N/A (+{i_pts:.0f})")
     if insider < 1 and f.insider_ownership_pct is not None:
         flags.append(f"Very low insider ownership ({insider:.1f}%) — management incentive alignment weak")
 

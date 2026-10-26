@@ -150,3 +150,26 @@ class TestUnknownSizeData:
         s = score_company("ZZZ", "Unknown Co", self._c(), f=_f(), sector=Sector.UNCLEAR)
         assert "only ~0%" not in s.why_it_might_not_matter
         assert "DoD revenue share is unknown" in s.why_it_might_not_matter
+
+
+class TestMissingIsNotBad:
+    """Missing metrics must not be reported as negative/low values or raise red flags."""
+
+    def test_no_data_company_has_no_false_red_flags(self):
+        s = score_company("ZZZ", "Z", [Contract(awardee_name="Z", ticker="ZZZ", contract_value=10.0)],
+                          f=_f(), sector=Sector.UNCLEAR)
+        assert not any("Negative ROE" in fl or "Negative free cash flow" in fl or "unprofitable" in fl
+                       for fl in s.red_flags)
+
+    def test_buffett_labels_missing_as_na(self):
+        from src.scoring import score_buffett_quality
+        _, explanation, flags = score_buffett_quality(_f())
+        assert "ROE N/A" in explanation and "FCF margin N/A" in explanation
+        assert not any("Negative" in fl or "Low operating margin" in fl for fl in flags)
+
+    def test_real_negatives_still_flagged(self):
+        from src.scoring import score_buffett_quality
+        score, _, flags = score_buffett_quality(_f(roe=-5.0, free_cash_flow_margin=-3.0, operating_margin=-2.0,
+                                                   moat_rating="Wide", roic=30.0, earnings_stability_years=20))
+        assert "Negative ROE" in flags and any("Negative free cash flow" in fl for fl in flags)
+        assert score <= 45  # unprofitable cap applies to KNOWN losses

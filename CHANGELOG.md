@@ -64,6 +64,12 @@ All notable changes to the DoD Contract Intelligence Agent. Newest first.
   adjustment.
 
 ### More missing-data-as-best-case fixes
+- **Missing metrics are no longer reported as bad ones.** A missing ROE was flagged
+  "Negative ROE", which is a red-flag keyword, so it appeared in Section 3. Missing FCF
+  margin read as "Negative free cash flow", and missing operating margin as "Low
+  operating margin (0.0%)". The unprofitable-business cap could fire when both margins
+  were simply unknown. Missing values now read "N/A", and the cap and flags require
+  known values.
 - **Contract Catalyst** divided by revenue and market cap that defaulted to **$1M**
   when unknown, so any award read as "2,000% of revenue" and earned the maximum (a
   company with no data scored 73/100 on this component). Unknown now earns neutral
