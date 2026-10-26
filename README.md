@@ -199,6 +199,7 @@ throttled or blocked.
 | `--quiet`, `-q` | Suppress progress output and the full ranking. Print only actionable names, material changes, data warnings and output paths, for cron and `--watch` |
 | `--json [PATH]` | Also write a JSON export: run metadata plus, per company, scores, DCF, action, size and red flags |
 | `--csv [PATH]` | Also write a CSV ranking, one row per company |
+| `--audit-curated` | Compare the curated overlay's government %, DoD % and backlog with each company's latest 10-K (SEC EDGAR), print discrepancies of 10+ points with the source sentence, then exit. Combine with `--tickers` |
 | `--history TICKER` | Print a ticker's saved score history (date, score, price, bear MoS, verdict, action) and allocation signals from live runs, then exit |
 | `--compare OLD.json NEW.json` | Diff two `--json` exports (scores, verdicts, actions, sizes, new or removed names) and exit. Useful before and after editing `config.py` or the curated overlay |
 
@@ -384,6 +385,10 @@ yfinance can't, and it is the entire data source for `--no-live` runs.
 | `earnings_stability_years`, `free_cash_flow_margin`, `shares_chg_1yr_pct` | Always override yfinance. yfinance caps earnings history at 4 years, TTM FCF is distorted by capex cycles, and its share-count delta jumps on M&A issuance |
 | `annual_revenue_override: true` | Forces the overlay's `annual_revenue_millions`, for when yfinance's revenue is systematically wrong (e.g. LHX fiscal-year timing) |
 | `curated_as_of` | Date you last checked the entry against filings. Update it whenever you review one. Section 11 shows each company's date, and entries older than 180 days are flagged there and in the Pre-Deployment Checklist |
+
+To check curated entries against the latest filings, run
+`python3 main.py --audit-curated` (or add `--tickers LMT,KTOS`). It lists every gap of 10+
+points with the 10-K sentence it came from, so you can decide what to update.
 
 Minimum useful entry for a new ticker:
 

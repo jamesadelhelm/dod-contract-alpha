@@ -123,6 +123,10 @@ def build_parser() -> argparse.ArgumentParser:
     out.add_argument("--json", nargs="?", const="", default=None, metavar="PATH",
                      help="also save a JSON export (scores, DCF, sizing, run metadata); "
                           "default path reports/scores_YYYYMMDD_HHMM.json")
+    out.add_argument("--audit-curated", action="store_true", dest="audit_curated",
+                     help="compare the curated overlay (gov %%, DoD %%, backlog) with each company's latest "
+                          "10-K from SEC EDGAR and print discrepancies with the source sentence, then exit "
+                          "(all curated tickers, or --tickers LIST)")
     out.add_argument("--history", type=str.upper, default=None, metavar="TICKER",
                      help="print a ticker's saved score history and allocation signals (from live runs) and exit")
     out.add_argument("--compare", nargs=2, default=None, metavar=("OLD.json", "NEW.json"),
@@ -973,6 +977,45 @@ def _run_quiet(args) -> RunResult:
     return result
 
 
+def _run_audit_curated(tickers=None, threshold_pp: float = 10.0) -> int:
+    """Curated overlay vs. latest 10-K disclosures. Network: SEC EDGAR (~2s per company)."""
+    import json as _json
+    from config import MOCK_FUNDAMENTALS_PATH
+    from src.edgar import fetch_edgar_data
+    curated = _json.loads(MOCK_FUNDAMENTALS_PATH.read_text())
+    tickers = tickers or sorted(curated)
+    flagged = 0
+    print(f"Auditing {len(tickers)} curated entries against their latest 10-K (flag ≥ {threshold_pp:.0f}pp)…\n")
+    print(f"{'Ticker':<7} {'Field':<15} {'Curated':>8} {'10-K':>8}  {'As of':<11} Source")
+    print("-" * 110)
+    for t in tickers:
+        entry = curated.get(t, {})
+        r = fetch_edgar_data(t)
+        rev = entry.get("annual_revenue_millions")
+        b2r = r.backlog_to_revenue or (round(r.total_backlog_millions / rev, 2)
+                                       if r.total_backlog_millions and rev else None)
+        rows = [("gov revenue %", entry.get("government_revenue_pct"), r.us_government_revenue_pct,
+                 r.raw_snippets.get("gov_revenue_pct")),
+                ("DoD revenue %", entry.get("dod_revenue_pct"), r.dod_revenue_pct, r.raw_snippets.get("dod_revenue_pct")),
+                ("backlog/revenue", entry.get("backlog_to_revenue"), b2r, r.raw_snippets.get("backlog"))]
+        for field, cur, filed, snippet in rows:
+            if filed is None:
+                continue
+            if field == "backlog/revenue":
+                differs = cur is None or not cur or abs(filed / cur - 1) >= 0.25   # ±25% relative
+            else:
+                differs = cur is None or abs(filed - cur) >= threshold_pp
+            mark = "⚠️ " if differs else "  "
+            flagged += mark != "  "
+            src = (snippet or "")[:70].replace("\n", " ")
+            print(f"{mark}{t:<5} {field:<15} {('—' if cur is None else f'{cur:g}'):>8} {filed:>8g}  "
+                  f"{entry.get('curated_as_of', '—'):<11} {src}")
+    print(f"\n{flagged} discrepanc{'y' if flagged == 1 else 'ies'} flagged. Review each against the filing and "
+          "update data/mock_fundamentals.json (and its curated_as_of) where the 10-K is right. Definitions can "
+          "differ — e.g. a 10-K's government % may count only direct sales, not work through primes.")
+    return 0
+
+
 def _run_history(ticker: str) -> int:
     """Print saved score history and signal-log entries for one ticker."""
     history = _load_score_history().get(ticker, [])
@@ -1001,6 +1044,8 @@ def _run_history(ticker: str) -> int:
 def cli(argv=None) -> int:
     """Console entry point (`python main.py …` or the installed `dod-agent …`)."""
     cli_args = parse_args(argv)
+    if cli_args.audit_curated:
+        return _run_audit_curated(cli_args.tickers)
     if cli_args.history:
         return _run_history(cli_args.history)
     if cli_args.compare:

@@ -150,3 +150,22 @@ def test_real_lhx_percentage_of_revenue_derived_from_sales_to():
             "whether directly or through prime contractors, including foreign military sales funded through the "
             "U.S. Government, was 75% and no other customer accounted for more than 5% of our revenue.")
     assert _extract(text).us_government_revenue_pct == 75.0
+
+
+def test_backlog_table_row_defers_to_prose():
+    from src.edgar import _extract_backlog
+    text = ("Funded Unfunded Total backlog $ 18,380 $ 4,242 $ 22,622 at year end. "
+            "Our total backlog was $22.6 billion as of January 30, 2026.")
+    r = EdgarResult(ticker="T")
+    _extract_backlog(text, r)
+    assert r.total_backlog_millions == 22600.0
+
+
+def test_audit_curated_flags_discrepancies(monkeypatch, capsys):
+    import main as main_module
+    import src.edgar as edgar_mod
+    monkeypatch.setattr(edgar_mod, "fetch_edgar_data", lambda t: EdgarResult(
+        ticker=t, dod_revenue_pct=63.0, raw_snippets={"dod_revenue_pct": "63% from the Department of War"}))
+    assert main_module.cli(["--audit-curated", "--tickers", "LMT"]) == 0
+    out = capsys.readouterr().out
+    assert "⚠️ LMT" in out and "63" in out and "1 discrepancy flagged" in out

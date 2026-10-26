@@ -4,6 +4,15 @@ All notable changes to the DoD Contract Intelligence Agent. Newest first.
 
 ## Unreleased
 
+### `--audit-curated`
+- **`python main.py --audit-curated [--tickers …]`** compares the curated overlay's
+  government %, DoD % and backlog/revenue with each company's latest 10-K. It flags
+  percentage gaps of 10+ points and backlog differences of ±25%, each with the
+  sentence it came from. It's a maintenance tool: the overlay is hand-maintained and
+  the first audit found stale entries (e.g. LMT DoD 73% curated vs 63% in its 10-K).
+- Backlog extraction skips ambiguous table rows (funded / unfunded / total columns)
+  in favor of prose statements.
+
 ### `--edgar` fixed and validated against real 10-Ks
 - **`--edgar` never extracted anything.** The filing-index URL dropped the dashes from
   the accession number, so every fetch 404'd and all 32 live companies came back

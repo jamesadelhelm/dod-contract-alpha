@@ -445,15 +445,21 @@ def _extract_backlog(text: str, result: EdgarResult) -> None:
         r'[Rr]emaining\s+performance\s+obligations[^.]{0,80}?(\$[\d,.]+\s*(?:billion|million))',
         r'[Oo]rder\s+backlog[^.]{0,80}?(\$[\d,.]+\s*(?:billion|million))',
     ]
+    found = False
     for pat in backlog_patterns:
-        m = re.search(pat, text)
-        if m:
+        for m in re.finditer(pat, text):
+            # Table rows ("Total backlog $ 18,380 $ 4,242 $ 22,622" — funded / unfunded /
+            # total columns) are ambiguous; prefer a prose statement.
+            if len(re.findall(r"\$\s*[\d,]{3,}", text[m.start():m.end() + 40])) > 1:
+                continue
             val = _parse_dollar(m.group(1))
             if val and val > 0:
                 result.total_backlog_millions = val
-                snippet = text[max(0, m.start()-30):m.end()+80]
-                result.raw_snippets["backlog"] = snippet.strip()
+                result.raw_snippets["backlog"] = text[max(0, m.start()-30):m.end()+80].strip()
+                found = True
                 break
+        if found:
+            break
 
     funded_patterns = [
         r'[Ff]unded\s+backlog[^.]{0,80}?(\$[\d,.]+\s*(?:billion|million))',
