@@ -283,6 +283,16 @@ def _load_last_scores() -> dict:
     return {}
 
 
+def _earnings_within(f, days: int) -> bool:
+    """True when the company reports earnings in 1..days days."""
+    if not f or not getattr(f, "next_earnings_date", None):
+        return False
+    try:
+        return 0 < (datetime.strptime(f.next_earnings_date, "%Y-%m-%d") - datetime.now()).days <= days
+    except ValueError:
+        return False
+
+
 def _enrichment_label(args) -> str:
     """Which SEC enrichment a run used — recorded so runs on different data sources aren't diffed silently."""
     parts = [name for name, on in (("xbrl", getattr(args, "xbrl", False)), ("edgar", getattr(args, "edgar", False))) if on]
@@ -303,6 +313,8 @@ def _save_last_scores(scores: list, fundamentals_map: dict, enrichment: str = "n
                 "base_mos": round(s.dcf.margin_of_safety_base, 1) if s.dcf and s.dcf.margin_of_safety_base is not None else None,
                 "bear_mos": round(s.dcf.bear_mos, 1) if s.dcf and s.dcf.bear_mos is not None else None,
                 "date": datetime.now().strftime("%Y-%m-%d"),
+                "next_earnings_date": f.next_earnings_date if f else None,
+                "earnings_alerted": _earnings_within(f, 7),
                 # Component scores — enables attribution analysis when score changes materially
                 "components": {
                     "bq": round(s.buffett_quality.raw, 1),
@@ -894,7 +906,11 @@ def _check_material_changes(scores: list, last_scores: dict, fundamentals_map: d
             if f_w and f_w.next_earnings_date:
                 try:
                     days_out = (datetime.strptime(f_w.next_earnings_date, "%Y-%m-%d") - datetime.now()).days
-                    if 0 < days_out <= 7:
+                    # Once per earnings event — the snapshot remembers which date was announced,
+                    # so a 24h --watch doesn't repeat (and re-email) the same alert every cycle.
+                    already = prev and prev.get("next_earnings_date") == f_w.next_earnings_date \
+                        and prev.get("earnings_alerted")
+                    if 0 < days_out <= 7 and not already:
                         alerts.append(f"📅 EARNINGS {s.ticker} in {days_out} day(s) — position automatically halved until post-report")
                 except Exception:
                     pass
@@ -914,14 +930,16 @@ def _run_watch_loop(args) -> None:
     while True:
         iteration += 1
         now_str = datetime.now().strftime("%Y-%m-%d %H:%M")
-        print(f"[{now_str}] Run #{iteration}...", end="", flush=True)
+        quiet = getattr(args, "quiet", False)
+        print(f"[{now_str}] Run #{iteration}...", end="\n" if quiet else "", flush=True)
         try:
             # The pipeline computes alerts against the previous run's snapshot
             # before overwriting it (and only for tracked live runs).
             result = _run_quiet(args) if getattr(args, "quiet", False) else run_pipeline(args)
             scores = result.scores
             if scores:
-                print(f" {len(scores)} companies scored.")
+                if not quiet:
+                    print(f" {len(scores)} companies scored.")
                 alerts_txt = [f"  {a}" for a in result.alerts]
                 if alerts_txt:
                     # The pipeline already printed the alert block above.

@@ -54,3 +54,26 @@ def test_watch_loop_uses_pipeline_alerts():
 def test_untracked_runs_produce_no_alerts():
     result = main_module.run_pipeline(main_module.parse_args(["--source", "mock", "--no-live", "--no-report"]))
     assert result.tracking is False and result.alerts == []
+
+
+def test_earnings_alert_fires_once_per_event():
+    import datetime as dt
+    from types import SimpleNamespace as NS
+    from src.models import CompanyFundamentals, Verdict
+    soon = (dt.date.today() + dt.timedelta(days=4)).isoformat()
+    s = NS(ticker="GD", verdict=Verdict.POTENTIALLY_ATTRACTIVE, final_score=77.0, dcf=NS(bear_mos=14.0))
+    fmap = {"GD": CompanyFundamentals(ticker="GD", next_earnings_date=soon)}
+    base = {"score": 77.0, "verdict": "Potentially Attractive", "bear_mos": 14.0}
+
+    first = main_module._check_material_changes([s], {"GD": dict(base)}, fmap)
+    assert any("EARNINGS GD" in a for a in first)
+
+    repeat = main_module._check_material_changes(
+        [s], {"GD": dict(base, next_earnings_date=soon, earnings_alerted=True)}, fmap)
+    assert not any("EARNINGS" in a for a in repeat)
+
+    rescheduled = (dt.date.today() + dt.timedelta(days=6)).isoformat()
+    fmap["GD"].next_earnings_date = rescheduled
+    moved = main_module._check_material_changes(
+        [s], {"GD": dict(base, next_earnings_date=soon, earnings_alerted=True)}, fmap)
+    assert any("EARNINGS GD" in a for a in moved)

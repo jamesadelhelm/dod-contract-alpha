@@ -34,6 +34,14 @@ Deliberately **not** changed:
 The gov-share extractor also handles "% of our total consolidated **sales**" phrasing
 (it missed Lockheed's 72%).
 
+### `--watch` fixes (from a live run)
+- **The earnings alert repeated every cycle.** "📅 EARNINGS GD in 4 days" counted as a
+  material change on every run, so an hourly watch with `--alert-email` would send it
+  dozens of times. The snapshot now records the alerted earnings date, so it fires once
+  per event (again only if the date moves).
+- Watch output in `--quiet` mode no longer glues the summary onto the "Run #N…" line or
+  prints the company count twice.
+
 ### Portfolio review fixes (from a live run)
 - **Gaining downside protection was flagged as a problem.** A held LDOS position whose
   bear MoS went −12% → +16% showed "⚠️ REVIEW — bear MoS sign flip, re-examine the
