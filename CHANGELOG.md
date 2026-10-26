@@ -4,6 +4,35 @@ All notable changes to the DoD Contract Intelligence Agent. Newest first.
 
 ## Unreleased
 
+### `--edgar` fixed and validated against real 10-Ks
+- **`--edgar` never extracted anything.** The filing-index URL dropped the dashes from
+  the accession number, so every fetch 404'd and all 32 live companies came back
+  empty. It now opens the primary document named in the SEC submissions API,
+  preferring an original 10-K over a 10-K/A. It reads up to 12 MB, since inline-XBRL
+  10-Ks run 10–30 MB, and strips the hidden `ix:header` block.
+- Extraction was then tuned against 27 real filings, each case now a test:
+  - **Not shares of total revenue:**
+    - contract-type splits ("Of our U.S. government revenue, fixed-price contracts
+      accounted for 51%")
+    - segment shares ("Defense Systems represented 13%")
+    - international subsets ("operating internationally represented 42%")
+    - concentration thresholds ("no other customer accounted for more than 5%")
+    - table total rows ("Total … 100.0 %")
+    - combined groupings ("DoW and IC customers")
+  - **Year lists** ("68%, 67% and 69% of total revenues in 2025, 2024 and 2023")
+    take the current year.
+  - **Closest figure wins:** the number nearest the agency name is used, not an
+    earlier one in the same sentence.
+  - "Department of War" / "DoW" are recognized.
+  - "U.S." no longer ends a sentence early in matching.
+  - DoD-subject sentences ("The DoD, our principal U.S. government customer,
+    accounted for 63%") are read as DoD share.
+  - "derived from sales to US Government customers … was 75%" phrasing is handled.
+- When the filing text states backlog but not revenue, backlog/revenue is computed
+  from the company's fundamentals revenue.
+- `--json` run metadata records `--xbrl` / `--edgar`, and `--compare` notes when two
+  runs used different SEC enrichment.
+
 ### `--source live` verified against the real site
 - **The site moved to war.gov.** It renders its listing with a JS component whose links
   sit in `article-url` attributes, so the scraper never reached an announcement. It now

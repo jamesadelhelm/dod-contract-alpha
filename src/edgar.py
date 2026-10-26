@@ -108,7 +108,7 @@ def fetch_edgar_data(ticker: str) -> EdgarResult:
         result.filing_date = filing_date
 
         # Step 3: Fetch filing text
-        text = _fetch_filing_text(cik, accession)
+        text = _fetch_filing_text(filing_url)
         if not text:
             result.parse_notes.append("Could not fetch filing text")
             return result
@@ -215,99 +215,59 @@ def _get_cik(ticker: str) -> Optional[str]:
 
 def _get_latest_10k(cik: str) -> Tuple[Optional[str], Optional[str], Optional[str]]:
     """
-    Fetch the most recent 10-K filing URL for a CIK.
-    Returns (document_url, filing_date, accession_number).
+    Most recent annual report for a CIK, preferring an original 10-K over a 10-K/A
+    (amendments are often Part III only). Returns (primary_document_url,
+    filing_date, accession_without_dashes).
     """
     time.sleep(RATE_LIMIT)
     try:
         url = f"https://data.sec.gov/submissions/CIK{cik}.json"
-        r = requests.get(url, headers={
-            "User-Agent": SEC_USER_AGENT,
-            "Host": "data.sec.gov",
-        }, timeout=10)
-        data = r.json()
-
-        filings = data.get("filings", {}).get("recent", {})
-        forms   = filings.get("form", [])
-        dates   = filings.get("filingDate", [])
-        accessions = filings.get("accessionNumber", [])
-
-        # Find most recent 10-K
-        for i, form in enumerate(forms):
-            if form in ("10-K", "10-K/A"):
-                acc = accessions[i].replace("-", "")
-                date = dates[i]
-                filing_index_url = (
-                    f"https://www.sec.gov/Archives/edgar/data/{int(cik)}/{acc}/"
-                )
-                return filing_index_url, date, acc
-
+        r = requests.get(url, headers={"User-Agent": SEC_USER_AGENT, "Host": "data.sec.gov"}, timeout=10)
+        filings = r.json().get("filings", {}).get("recent", {})
+        forms = filings.get("form", [])
+        for wanted in ("10-K", "10-K/A"):
+            for i, form in enumerate(forms):
+                if form != wanted:
+                    continue
+                acc = filings["accessionNumber"][i].replace("-", "")
+                doc = (filings.get("primaryDocument") or [None] * len(forms))[i]
+                if not doc:
+                    continue
+                return (f"https://www.sec.gov/Archives/edgar/data/{int(cik)}/{acc}/{doc}",
+                        filings["filingDate"][i], acc)
     except Exception:
         pass
-
     return None, None, None
 
 
 # ── Fetch filing text ─────────────────────────────────────────────────────────
 
-def _fetch_filing_text(cik: str, accession: str) -> Optional[str]:
-    """
-    Fetch the full text of a 10-K filing.
-    First gets the index to find the main document, then fetches it.
-    Limits to 2MB to keep memory reasonable.
-    """
+_MAX_FILING_BYTES = 12_000_000  # inline-XBRL 10-Ks run 10–30 MB of HTML
+
+
+def _html_to_text(raw: str) -> str:
+    import html as _html
+    raw = re.sub(r"(?is)<ix:header>.*?</ix:header>", " ", raw)       # hidden XBRL facts block
+    raw = re.sub(r"(?is)<(script|style)[^>]*>.*?</\1>", " ", raw)
+    text = re.sub(r"<[^>]+>", " ", raw)
+    text = _html.unescape(text).replace("\xa0", " ")
+    return re.sub(r"\s+", " ", text)
+
+
+def _fetch_filing_text(doc_url: str) -> Optional[str]:
+    """Text of a 10-K's primary document (first ~12 MB of HTML, tags stripped)."""
     try:
         time.sleep(RATE_LIMIT)
-        # Get filing index
-        index_url = (
-            f"https://www.sec.gov/Archives/edgar/data/{int(cik)}/{accession}/"
-            f"{accession}-index.htm"
-        )
-        r = requests.get(index_url, headers={
-            "User-Agent": SEC_USER_AGENT
-        }, timeout=12)
-
-        # Find the main 10-K document (usually .htm or .txt)
-        doc_pattern = re.compile(
-            r'href="(/Archives/edgar/data/[^"]+\.(?:htm|txt))"[^>]*>(?:[^<]*10-K[^<]*|[^<]*Annual[^<]*)</a>',
-            re.IGNORECASE
-        )
-        matches = doc_pattern.findall(r.text)
-
-        # Also try simpler pattern
-        if not matches:
-            matches = re.findall(
-                r'/Archives/edgar/data/\d+/[^"\']+\.htm',
-                r.text
-            )
-
-        if not matches:
+        r = requests.get(doc_url, headers={"User-Agent": SEC_USER_AGENT}, timeout=40, stream=True)
+        if r.status_code != 200:
             return None
-
-        doc_url = "https://www.sec.gov" + matches[0]
-        time.sleep(RATE_LIMIT)
-        r2 = requests.get(doc_url, headers={
-            "User-Agent": SEC_USER_AGENT
-        }, timeout=20, stream=True)
-
-        # Read up to 2MB
-        chunks = []
-        total = 0
-        for chunk in r2.iter_content(chunk_size=65536):
+        chunks, total = [], 0
+        for chunk in r.iter_content(chunk_size=262_144):
             chunks.append(chunk)
             total += len(chunk)
-            if total > 2_000_000:
+            if total > _MAX_FILING_BYTES:
                 break
-
-        raw = b"".join(chunks).decode("utf-8", errors="ignore")
-
-        # Strip HTML tags for easier regex
-        text = re.sub(r'<[^>]+>', ' ', raw)
-        text = re.sub(r'&nbsp;', ' ', text)
-        text = re.sub(r'&amp;', '&', text)
-        text = re.sub(r'\s+', ' ', text)
-        return text
-
+        return _html_to_text(b"".join(chunks).decode("utf-8", errors="ignore"))
     except Exception:
         return None
 
@@ -349,24 +309,56 @@ _CHANGE_WORDS = re.compile(
     r"increas|decreas|grew|growth|grow|declin|budget|compared|change|rate|margin|tax|interest",
     re.IGNORECASE,
 )
+# A percentage of *government revenue* split by contract type or segment is not a
+# share of total revenue ("Of our U.S. government revenue, fixed-price contracts
+# accounted for 51%"; "Defense Systems represented 13% of total revenues").
+_NOT_A_CUSTOMER_SHARE = re.compile(
+    r"fixed[- ]price|cost[- ]reimburs|cost[- ]plus|time[- ]and[- ]materials|contract type|"
+    r"\bsegment\b|\bsystems represented\b|\bof our u\.?s\.? government revenue|"
+    r"international (?:sales|customers|revenue)|internationally|foreign customers|commercial customers|"
+    # customer-concentration thresholds, not shares: "no other customer accounted for more than 5%"
+    r"no other customer|(?:more|less|greater) than \d",
+    re.IGNORECASE,
+)
 
 
-def _first_share_match(patterns: List[str], text: str) -> Optional[re.Match]:
-    """First match of any pattern whose sentence context reads as a share of revenue."""
+class _Share:
+    """A matched share-of-revenue percentage (value + span for snippets)."""
+    def __init__(self, value: float, m: re.Match):
+        self.value, self._m = value, m
+
+    def start(self):
+        return self._m.start()
+
+    def end(self):
+        return self._m.end()
+
+
+def _first_share_match(patterns: List[str], text: str, exclude: Optional[str] = None) -> Optional["_Share"]:
+    """
+    First match of any pattern whose sentence context reads as a share of total revenue.
+    For year lists ("68%, 67% and 69% of total revenues in 2025, 2024 and 2023") the
+    FIRST percentage is the current year's.
+    """
     for pat in patterns:
         for m in re.finditer(pat, text):
-            context = text[max(0, m.start() - 40):m.end() + 20]
-            if _CHANGE_WORDS.search(m.group(0)):
+            context = text[max(0, m.start() - 60):m.end() + 20]
+            if _CHANGE_WORDS.search(m.group(0)) or _NOT_A_CUSTOMER_SHARE.search(context):
+                continue
+            if exclude and re.search(exclude, text[max(0, m.start() - 40):m.end() + 25]):
                 continue
             if not re.search(r"revenue|sales", context, re.IGNORECASE):
                 continue
-            val = float(m.group(1))
-            if 5 <= val <= 100:
-                return m
+            val = float(m.group(1))  # patterns capture the first figure of a "68%, 67% and 69%" list
+            if 5 <= val < 100:  # 100% is a table's total row, not a customer share
+                return _Share(val, m)
     return None
 
 
 def _extract_revenue_breakdown(text: str, result: EdgarResult) -> None:
+    # The patterns stay within one sentence via [^.]; the periods in "U.S." would
+    # otherwise end it early ("The DoD, our principal U.S. government customer, …").
+    text = re.sub(r"\bU\.S\.(?=\s|$|[A-Za-z])", "US ", text)
     """
     Find government / DoD revenue disclosures in 10-K text.
     Common patterns:
@@ -376,28 +368,42 @@ def _extract_revenue_breakdown(text: str, result: EdgarResult) -> None:
     """
     # Government revenue percentage patterns
     gov_pct_patterns = [
-        r'[Uu]\.?[Ss]\.?\s*[Gg]overnment[^.]{0,80}?(\d{1,3}(?:\.\d)?)\s*%\s*of\s*(?:total\s*)?(?:net\s*)?revenue',
+        # "Revenue from the US Government, including FMS …, was 75%"
+        # …"the percentage of our revenue that was derived from sales to US Government customers, …, was 75%"
+        r'(?:[Rr]evenues?|[Ss]ales)[^.%]{0,40}?(?:derived\s+from|from)\s+(?:sales\s+to\s+)?(?:the\s+)?'
+        r'[Uu]\.?[Ss]\.?\s*[Gg]overnment[^.%]{0,200}?'
+        r'(?:was|were|represented|accounted\s+for)\s+(?:approximately\s+)?(\d{1,3}(?:\.\d)?)\s*%',
+        r'[Uu]\.?[Ss]\.?\s*[Gg]overnment[^.]{0,80}?(\d{1,3}(?:\.\d)?)\s*%(?:,?\s*(?:and\s*)?\d{1,3}(?:\.\d)?\s*%)*\s*of\s*(?:our\s*)?(?:total\s*)?(?:net\s*)?revenue',
         r'(\d{1,3}(?:\.\d)?)\s*%\s*of\s*(?:our\s*)?(?:total\s*)?revenues?[^.]{0,60}?[Uu]\.?[Ss]\.?\s*[Gg]overnment',
         r'[Gg]overnment\s+(?:revenues?|sales?)[^.]{0,80}?(\d{1,3}(?:\.\d)?)\s*%',
         r'approximately\s+(\d{1,3}(?:\.\d)?)\s*%[^.]{0,80}?[Uu]\.?[Ss]\.?\s*[Gg]overnment',
         r'[Uu]\.?[Ss]\.?\s*[Gg]overnment\s+(?:contracts?|customers?)[^.]{0,80}?(\d{1,3}(?:\.\d)?)\s*%',
     ]
-    m = _first_share_match(gov_pct_patterns, text)
+    # A sentence whose subject is the DoD ("The DoD, our principal U.S. government
+    # customer, accounted for 63%") states the DoD share, not total government.
+    m = _first_share_match(gov_pct_patterns, text, exclude=r"\b(?:DoD|DoW)\b|Department of (?:Defense|War)")
     if m:
-        result.us_government_revenue_pct = float(m.group(1))
+        result.us_government_revenue_pct = m.value
         result.raw_snippets["gov_revenue_pct"] = text[max(0, m.start()-50):m.end()+50].strip()
 
     # DoD revenue percentage
+    # "Department of War" is the post-2025 name used in recent filings
     dod_pct_patterns = [
-        r'[Dd]epartment\s+of\s+[Dd]efense[^.]{0,80}?(\d{1,3}(?:\.\d)?)\s*%',
-        r'(\d{1,3}(?:\.\d)?)\s*%[^.]{0,80}?[Dd]epartment\s+of\s+[Dd]efense',
-        r'DoD[^.]{0,80}?(\d{1,3}(?:\.\d)?)\s*%\s*of\s*(?:total\s*)?revenue',
-        r'(\d{1,3}(?:\.\d)?)\s*%[^.]{0,60}?DoD',
-        r'[Dd]efense[^.]{0,80}?(\d{1,3}(?:\.\d)?)\s*%\s*of\s*(?:total\s*|net\s*)?revenue',
+        # agency first: needs a linking verb and no other percentage in between, so
+        # "…attributable to the Department of War, while 46% were attributable to
+        # Intelligence…" doesn't take the next clause's figure
+        r'[Dd]epartment\s+of\s+(?:[Dd]efense|[Ww]ar)[^.%]{0,60}?(?:accounted\s+for|represented|comprised|'
+        r'generated|contributed)[^.%]{0,25}?(\d{1,3}(?:\.\d)?)\s*%',
+        # (?:(?!\d\s*%)[^.]) — no other percentage between the number and the agency name
+        r'(\d{1,3}(?:\.\d)?)\s*%(?:(?!\d\s*%)[^.]){0,80}?[Dd]epartment\s+of\s+(?:[Dd]efense|[Ww]ar)',
+        r'\b(?:DoD|DoW)\b[^.]{0,80}?(\d{1,3}(?:\.\d)?)\s*%\s*of\s*(?:our\s*)?(?:total\s*)?(?:net\s*)?revenue',
+        r'(\d{1,3}(?:\.\d)?)\s*%(?:(?!\d\s*%)[^.]){0,60}?\b(?:DoD|DoW)\b',
     ]
-    m = _first_share_match(dod_pct_patterns, text)
+    # "DoW and IC customers" combines DoD with the intelligence community — not a DoD share
+    m = _first_share_match(dod_pct_patterns, text,
+                           exclude=r"\b(?:DoD|DoW)\s+and\s+(?:IC|intelligence)|intelligence community and")
     if m:
-        result.dod_revenue_pct = float(m.group(1))
+        result.dod_revenue_pct = m.value
         result.raw_snippets["dod_revenue_pct"] = text[max(0, m.start()-50):m.end()+50].strip()
 
     # Government revenue in dollars
@@ -553,6 +559,11 @@ def overlay_edgar_into_fundamentals(
     # Regex extraction from free text is only trusted to REPLACE curated values when
     # it found at least two corroborating fields (medium/high confidence). A
     # low-confidence hit only fills fields that are empty.
+    if (edgar.backlog_to_revenue is None and edgar.total_backlog_millions
+            and f.annual_revenue_millions and f.annual_revenue_millions > 0):
+        ratio = edgar.total_backlog_millions / f.annual_revenue_millions
+        if 0.1 <= ratio <= 15:
+            edgar.backlog_to_revenue = round(ratio, 2)
     trusted = edgar.extraction_confidence in ("medium", "high")
     replaced = []
     for fld, val in (("government_revenue_pct", edgar.us_government_revenue_pct),

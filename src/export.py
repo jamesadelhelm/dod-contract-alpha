@@ -151,6 +151,13 @@ def load_export(path: str) -> dict:
     return doc
 
 
+def _run_desc(doc: dict) -> str:
+    run = doc.get("run", {})
+    enr = [k for k, v in (run.get("enrichment") or {}).items() if v]
+    return (f"{run.get('contracts_source', '?')} contracts, {run.get('fundamentals', '?')} fundamentals"
+            + (f", +{'/'.join(enr)}" if enr else ""))
+
+
 def compare_exports(old: dict, new: dict, min_score_delta: float = 0.5) -> str:
     """
     Plain-text diff of two --json exports: changed verdicts, actions, sizes and
@@ -161,12 +168,13 @@ def compare_exports(old: dict, new: dict, min_score_delta: float = 0.5) -> str:
     n = {c["ticker"]: c for c in new["companies"]}
     lines = [
         f"Comparing {old.get('generated_at', '?')} → {new.get('generated_at', '?')}",
-        f"  old: {old.get('run', {}).get('contracts_source', '?')} contracts, "
-        f"{old.get('run', {}).get('fundamentals', '?')} fundamentals",
-        f"  new: {new.get('run', {}).get('contracts_source', '?')} contracts, "
-        f"{new.get('run', {}).get('fundamentals', '?')} fundamentals",
+        f"  old: {_run_desc(old)}",
+        f"  new: {_run_desc(new)}",
         "",
     ]
+    if old.get("run", {}).get("enrichment") != new.get("run", {}).get("enrichment"):
+        lines += ["Note: the runs used different SEC enrichment (--xbrl / --edgar), so some changes "
+                  "reflect data sources rather than the companies.", ""]
     rows = []
     for t in n.keys() & o.keys():
         a, b = o[t], n[t]

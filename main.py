@@ -747,6 +747,7 @@ def run_pipeline(args) -> RunResult:
             "data_through": _fetch_meta().get("data_through"),
             "data_source_fallback": data_source_fallback,
             "change_tracking": tracking,
+            "enrichment": {"xbrl": bool(args.xbrl), "edgar": bool(args.edgar)},
             "contracts_analyzed": len(contracts),
             "private_contracts": len(private_contracts),
             "ten_year_yield_pct": macro_ctx.ten_year_yield,

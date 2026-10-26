@@ -69,3 +69,84 @@ def test_trusted_extraction_replaces_and_notes_it():
                                                    extraction_confidence="medium"))
     assert f.dod_revenue_pct == 72.0
     assert "dod_revenue_pct 68→72" in f.data_notes
+
+
+# Sentences from real 10-K filings (Oct 2026 live run)
+def test_real_gd_fixed_price_split_is_not_a_government_share():
+    text = ("Of our U.S. government revenue, fixed-price contracts accounted for 51% in 2025, 51% in 2024 "
+            "and 53% in 2023; cost-reimbursement contracts accounted for the remainder of revenue.")
+    assert _extract(text).us_government_revenue_pct is None
+
+
+def test_real_ldos_segment_is_not_a_dod_share():
+    text = ("We generated approximately 87% of our total revenues from contracts with the U.S. government in both "
+            "fiscal 2025 and 2024. Defense Systems represented 13% of total revenues for fiscal 2025.")
+    r = _extract(text)
+    assert r.us_government_revenue_pct == 87.0 and r.dod_revenue_pct is None
+
+
+def test_real_ktos_year_list_takes_current_year():
+    text = ("Revenues from U.S. Government agency customers in aggregate accounted for approximately 68%, 67% "
+            "and 69% of total revenues in 2025, 2024 and 2023, respectively.")
+    assert _extract(text).us_government_revenue_pct == 68.0
+
+
+def test_real_lmt_department_of_war():
+    text = ("We generated 73% of our net sales from the U.S. Government in 2025, including 63% from the Department "
+            "of War (DoW), also known as the Department of Defense under 10 U.S.C. § 111(a).")
+    assert _extract(text).dod_revenue_pct == 63.0
+
+
+def test_real_avav_dod_subject_sentence():
+    text = ("The DoD, our principal U.S. government customer, accounted for approximately 63% of our revenue for "
+            "the fiscal year ended April 30, 2026.")
+    r = _extract(text)
+    assert r.dod_revenue_pct == 63.0 and r.us_government_revenue_pct is None
+
+
+def test_backlog_ratio_from_fundamentals_revenue():
+    f = CompanyFundamentals(ticker="T", annual_revenue_millions=50_000.0, backlog_to_revenue=None)
+    overlay_edgar_into_fundamentals(f, EdgarResult(ticker="T", total_backlog_millions=118_000.0,
+                                                   extraction_confidence="low"))
+    assert f.backlog_to_revenue == 2.36
+
+
+def test_real_avav_international_share_is_not_government():
+    text = ("We derived approximately 28% of our revenue from international sales, including U.S. government "
+            "foreign military sales in which an end user is a foreign government.")
+    assert _extract(text).us_government_revenue_pct is None
+
+
+def test_real_saic_agency_first_does_not_take_next_clause():
+    text = ('In fiscal 2026, 52% of our total revenues were attributable to the "Department of War", while 46% '
+            'were attributable to "Intelligence and other federal" customers.')
+    assert _extract(text).dod_revenue_pct == 52.0
+
+
+def test_real_caci_combined_dod_and_ic_is_not_a_dod_share():
+    text = "78% of our revenue comes from DoW and IC customers, with additional revenue from federal civilian agencies."
+    assert _extract(text).dod_revenue_pct is None
+
+
+def test_real_lhx_takes_share_not_concentration_threshold():
+    text = ("Revenue from the U.S. Government, including foreign military sales funded through the U.S. Government, "
+            "was 75% and no other customer accounted for more than 5% of our revenue.")
+    assert _extract(text).us_government_revenue_pct == 75.0
+
+
+def test_real_vvx_international_subset_is_not_total_government():
+    text = ("Our U.S. government contracts operating internationally represented approximately 42% of total revenue "
+            "for the year ended December 31, 2025.")
+    assert _extract(text).us_government_revenue_pct is None
+
+
+def test_real_caci_table_total_row_is_ignored():
+    text = "Total $ 9,567,779 100.0 % $ 8,627,824 100.0 % • DoW revenues include Technology and Expertise provided"
+    assert _extract(text).dod_revenue_pct is None
+
+
+def test_real_lhx_percentage_of_revenue_derived_from_sales_to():
+    text = ("In fiscal 2025, the percentage of our revenue that was derived from sales to U.S. Government customers, "
+            "whether directly or through prime contractors, including foreign military sales funded through the "
+            "U.S. Government, was 75% and no other customer accounted for more than 5% of our revenue.")
+    assert _extract(text).us_government_revenue_pct == 75.0
