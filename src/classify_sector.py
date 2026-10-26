@@ -5,10 +5,24 @@ Classifies contracts into sectors based on description keywords and awardee cont
 from __future__ import annotations
 import re
 from src.models import Sector, Contract
-from config import SECTOR_KEYWORDS, GENERIC_SECTOR_KEYWORDS
+from config import SECTOR_KEYWORDS, GENERIC_SECTOR_KEYWORDS, PSC_SECTOR_RULES
 
 _GENERIC = {k.lower() for k in GENERIC_SECTOR_KEYWORDS}
 _GENERIC_WEIGHT = 0.5
+_PSC_RULES = [(re.compile(pat), sector) for pat, sector in PSC_SECTOR_RULES]
+_PSC_WEIGHT, _NAICS_WEIGHT = 3.0, 2.0
+
+
+def _code_sector(description: str, label: str) -> str | None:
+    """Sector implied by a 'PSC: …' / 'NAICS: …' segment of a USAspending description."""
+    m = re.search(label + r": ([^|]+)", description)
+    if not m:
+        return None
+    text = m.group(1).upper()
+    for pat, sector in _PSC_RULES:
+        if pat.search(text):
+            return sector
+    return None
 
 
 def _kw_hit(kw: str, text: str) -> bool:
@@ -33,11 +47,18 @@ def classify_sector(contract: Contract) -> Sector:
     ])
 
     scores: dict[str, float] = {}
+    specific: dict[str, int] = {}
     for sector_name, keywords in SECTOR_KEYWORDS.items():
-        hits = sum(_GENERIC_WEIGHT if kw.lower() in _GENERIC else 1.0
-                   for kw in keywords if _kw_hit(kw, search_text))
+        hit_kws = [kw for kw in keywords if _kw_hit(kw, search_text)]
+        hits = sum(_GENERIC_WEIGHT if kw.lower() in _GENERIC else 1.0 for kw in hit_kws)
         if hits:
             scores[sector_name] = hits
+            specific[sector_name] = sum(1 for kw in hit_kws if kw.lower() not in _GENERIC)
+    for label, weight in (("PSC", _PSC_WEIGHT), ("NAICS", _NAICS_WEIGHT)):
+        code_sector = _code_sector(contract.description or "", label)
+        if code_sector:
+            scores[code_sector] = scores.get(code_sector, 0.0) + weight
+            specific[code_sector] = specific.get(code_sector, 0) + 1
 
     if not scores:
         # Try awardee-based heuristics. Uses the same word-boundary matching as
@@ -54,7 +75,8 @@ def classify_sector(contract: Contract) -> Sector:
             return Sector.CYBERSECURITY
         return Sector.UNCLEAR
 
-    best = max(scores, key=lambda k: scores[k])
+    # Ties: prefer the sector with more specific (non-generic) evidence
+    best = max(scores, key=lambda k: (scores[k], specific.get(k, 0)))
 
     # Map display name to Sector enum
     _MAP = {

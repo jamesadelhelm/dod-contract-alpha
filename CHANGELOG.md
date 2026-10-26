@@ -4,6 +4,42 @@ All notable changes to the DoD Contract Intelligence Agent. Newest first.
 
 ## Unreleased
 
+### USAspending fetch rebuilt from live end-to-end runs
+- **The default window returned almost nothing.** DoD contract data is published with
+  a ~90-day delay, so "fiscal year to date" in late October found **5 awards and 1
+  public company**. The default is now the **trailing 12 months** (`--days N`
+  overrides), which gave 695 awards and 35 companies in the same live session.
+- **Values are now obligations made within the window,** summed per award from
+  USAspending's transaction search. The old award search ranked awards by
+  *lifetime* value and included any award with activity, so decade-old mega-awards
+  (a 2017 Electric Boat contract at $35.7B) dominated. The lifetime total is kept as
+  `lifetime_value_millions`.
+- **Completion dates were always empty in live runs:** `Period of Performance Current
+  End Date` is not a valid award-search field and the API silently drops it. The fetch
+  now uses `End Date`, so long-duration scoring works on live data.
+- **Sole-source status and pricing type now come from award detail** (FPDS "extent
+  competed" and "type of contract pricing") for each public company's largest awards,
+  fetched concurrently. Live runs previously only matched the words "sole source" in
+  descriptions, which USAspending descriptions almost never contain. Effectively every
+  live contract was treated as competed (DoD Stability −7 to −16, Catalyst up to −16).
+- Pricing code `V` (cost-plus-incentive-fee) was mislabeled time-and-materials;
+  T&M is `Y`/`Z`.
+- Contract velocity annualizes over the span that actually has published data (window
+  start → latest action date), not the nominal window. The JSON run metadata records
+  the window and the data-through date.
+
+### Sector classification from PSC / NAICS codes
+- USAspending descriptions now carry the award's PSC and NAICS descriptions. Specific
+  codes are a strong vote (PSC +3, NAICS +2); generic ones such as "NATIONAL DEFENSE
+  R&D SERVICES" defer to the keyword vote. An audit of the live run's largest
+  contracts fixed managed-healthcare → Shipbuilding ($1.5B, via "carrier"), guided
+  missiles → Logistics ($1.2B), transportation → Space ($2.0B), aircraft components →
+  Industrial ($2.1B), space vehicles → Defense Prime, and utilities construction →
+  Cloud/IT.
+- Keyword fixes: "carrier" → "aircraft carrier"; "laboratory" and "circuit" count
+  half; added managed-health-care and strategic-metals terms. Ties prefer the sector
+  with more specific evidence.
+
 ### Quiet mode
 - **`--quiet` / `-q`** captures the pipeline's console output and prints a compact
   summary: number of companies scored, deployable %, each allocated / wait / unvalued

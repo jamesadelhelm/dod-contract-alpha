@@ -104,3 +104,30 @@ def test_plural_matches_but_prefix_words_do_not():
     assert _kw_hit("helicopter", "uh-60 helicopters")
     assert _kw_hit("missile", "anti-missile defense")
     assert not _kw_hit("engine", "engineering services")
+
+
+# Live-data cases (USAspending descriptions carry "PSC: …" / "NAICS: …" segments).
+_LIVE = [
+    ("MANAGED HEALTH CARE PLAN SERVICES FROM A DESIGNATED PROVIDER | PSC: MEDICAL- MANAGED HEALTHCARE",
+     "Military Healthcare"),   # "carrier" used to send these to Shipbuilding
+    ("MK7 LE2 SYSTEM REQUIREMENTS | PSC: MAINT/REPAIR/REBUILD OF EQUIPMENT- GUIDED MISSILES | NAICS: ENGINEERING SERVICES",
+     "Traditional Defense Prime"),
+    ("REPLACE PRIMARY AND SECONDARY OVERHEAD ELECTRICAL DISTRIBUTION FEEDERS WITH NEW UNDERGROUND CIRCUIT "
+     "CONDUCTORS | PSC: CONSTRUCTION OF OTHER UTILITIES", "Infrastructure / Construction"),
+    ("SUSTAINMENT SUPPORT | PSC: MISCELLANEOUS AIRCRAFT ACCESSORIES AND COMPONENTS", "Aerospace"),
+    ("TRANSPORTATION SERVICES | PSC: TRANSPORTATION/TRAVEL/RELOCATION- TRANSPORTATION: MOTOR FREIGHT", "Logistics"),
+    ("NEXT GEN OPIR | PSC: SPACE VEHICLES", "Space"),
+    ("COBALT DELIVERY ORDER 1 | PSC: NONFERROUS BASE METAL REFINERY AND INTERMEDIATE FORMS", "Industrial Components"),
+    ("CONSTRUCTION OF DRY DOCK | PSC: CONSTRUCTION OF SHIP CONSTRUCTION AND REPAIR FACILITIES",
+     "Infrastructure / Construction"),
+]
+
+
+@_pytest.mark.parametrize("desc, expected", _LIVE)
+def test_live_psc_descriptions(desc, expected):
+    assert classify_sector(Contract(awardee_name="X CORP", description=desc)).value == expected
+
+
+def test_generic_psc_defers_to_text():
+    desc = "F-35 LOT 18 SUSTAINMENT | PSC: NATIONAL DEFENSE R&D SERVICES; DEPARTMENT OF DEFENSE"
+    assert classify_sector(Contract(awardee_name="X CORP", description=desc)).value == "Aerospace"

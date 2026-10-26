@@ -196,7 +196,7 @@ TICKER_SECTOR_OVERRIDES = {
 # MAINTENANCE AND LOGISTICS SUPPORT" is an aerospace contract, not a logistics one.
 SECTOR_KEYWORDS = {
     "Shipbuilding": [
-        "submarine", "destroyer", "carrier", "frigate", "amphibious", "shipbuilding",
+        "submarine", "destroyer", "aircraft carrier", "frigate", "amphibious", "shipbuilding",
         "ship repair", "ship", "naval vessel", "DDG", "SSN", "SSBN", "LPD", "LHD", "CVN",
         "Virginia-class", "Columbia-class", "Virginia class", "Columbia class", "hull",
     ],
@@ -233,7 +233,8 @@ SECTOR_KEYWORDS = {
     ],
     "Military Healthcare": [
         "TRICARE", "military healthcare", "DHA", "military treatment", "medical readiness",
-        "beneficiaries", "managed care", "health services", "clinical",
+        "beneficiaries", "managed care", "managed health care", "managed healthcare", "health care",
+        "healthcare", "health services", "clinical",
     ],
     "Pharmaceutical / Biotech": [
         "vaccine", "pharmaceutical", "drug", "biological", "antiviral", "therapeutic",
@@ -270,7 +271,7 @@ SECTOR_KEYWORDS = {
     ],
     "Industrial Components": [
         "component", "parts", "hardware", "manufacturing", "MRO", "overhaul",
-        "electronics", "sensor",
+        "electronics", "sensor", "nonferrous", "cobalt", "strategic materials",
         "tactical vehicle", "JLTV", "FMTV", "HEMTT", "truck",
     ],
 }
@@ -282,4 +283,28 @@ GENERIC_SECTOR_KEYWORDS = {
     "component", "parts", "hardware", "manufacturing", "installation", "facility",
     "engineering", "communications", "detection", "fuel", "energy", "engine",
     "propulsion", "space", "ship", "weapon", "modernization", "systems integration",
+    "laboratory", "circuit",
 }
+
+# Federal Product/Service Code (PSC) and NAICS descriptions are the government's own
+# classification of what was bought, so a specific one is a strong vote (PSC +3,
+# NAICS +2). Rules are checked in order — construction first, so "CONSTRUCTION OF
+# SHIP REPAIR FACILITIES" is Infrastructure, not Shipbuilding. Generic codes
+# ("NATIONAL DEFENSE R&D SERVICES", "SUPPORT- PROFESSIONAL") match nothing and leave
+# the decision to the keyword vote.
+PSC_SECTOR_RULES = [
+    (r"\bCONSTRUCTION OF\b|\bREPAIR OR ALTERATION OF\b|REAL PROPERTY|ENVIRONMENTAL|DREDGING", "Infrastructure / Construction"),
+    (r"MANAGED HEALTH|\bMEDICAL\b|HOSPITAL|DENTAL|HEALTH CARE", "Military Healthcare"),
+    (r"DRUGS|BIOLOGICAL|VACCINE|PHARMACEUTICAL", "Pharmaceutical / Biotech"),
+    (r"NUCLEAR REACTOR|ATOMIC ENERGY|NUCLEAR SHIP|NUCLEAR PROPULSION", "Energy / Nuclear"),
+    (r"SPACE VEHICLE|SATELLITE|SPACE LAUNCH", "Space"),
+    (r"GUIDED MISSILE|AMMUNITION|\bBOMBS\b|ROCKET|EXPLOSIVE|ORDNANCE|FIRE CONTROL|\bRADAR\b|"
+     r"COUNTERMEASURE|\bWEAPON|\bGUNS?\b|TORPEDO|MINES\b", "Traditional Defense Prime"),
+    (r"AIRCRAFT|AIRFRAME|JET ENGINE|ROTARY WING|FIXED WING|UNMANNED AIR|\bUAS\b", "Aerospace"),
+    (r"\bSHIPS?\b|VESSEL|SHIP REPAIR|SUBMARINE|MARINE (?!CORPS)", "Shipbuilding"),
+    (r"TACTICAL VEHICLE|COMBAT, ASSAULT|TRUCK|TRAILER|\bTANKS?\b", "Industrial Components"),
+    (r"IT AND TELECOM|\bTELECOM|COMPUTER|SOFTWARE|DATA PROCESSING", "Cloud / IT Services"),
+    (r"TRANSPORTATION|FREIGHT|FUELS?\b|PETROLEUM|SUBSISTENCE|WAREHOUS", "Logistics"),
+    (r"NONFERROUS|METAL|ORES\b", "Industrial Components"),
+]
+
