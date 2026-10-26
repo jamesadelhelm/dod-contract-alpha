@@ -239,9 +239,11 @@ excluded from the bonus because their contract news is priced in quickly.
 - backlog/revenue
 - moat
 - sole-source presence
-- **Contract velocity**: visible awards in the fetch window (fiscal year to date, or the
-  `--days` window), annualized over that window and compared with historical DoD revenue
-  (📈 > 115%, ➡️ ±15%, 📉 below)
+- **Window value / contract velocity**: total DoD obligations to the company in the
+  fetch window (all awards, from USAspending recipient totals), annualized over the
+  span with published data, ÷ historical DoD revenue. Prime contracts never cover all
+  DoD revenue, so the marker compares each company with the peer median (📈 ≥ 1.3×,
+  📉 ≤ 0.7×)
 - DoD Stability score
 
 Velocity is most meaningful for mid-caps. For large primes, the ~1,000-award sample captures

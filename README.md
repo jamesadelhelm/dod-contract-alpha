@@ -35,7 +35,7 @@ pip install -r requirements.txt
 # 1. Offline demo: bundled sample contracts + curated fundamentals, no network needed
 python3 main.py --source mock --no-live
 
-# 2. Live run: USAspending contracts (fiscal year to date) + live yfinance fundamentals
+# 2. Live run: USAspending DoD obligations (trailing 12 months) + live yfinance fundamentals
 python3 main.py
 ```
 
@@ -104,7 +104,7 @@ A full report has a linked table of contents and these sections:
 | 3. Red Flags | Leverage, dilution, short interest, margin contraction, concentration, data-quality checks |
 | 4. Market Context | Street consensus, price targets, 52-week range, short interest, next earnings date |
 | 5. Specialist Tier | Mid-cap, high-DoD-concentration names where a single contract can move the stock |
-| 6. Government Funding Durability | DoD/gov revenue %, backlog, moat, fiscal-year contract velocity |
+| 6. Government Funding Durability | DoD/gov revenue %, backlog, moat, contract velocity vs. peers |
 | 7. Company Deep Dives | Per-company breakdown, DCF detail with stress case, expected returns, pre-deployment checklist, "what would change my mind" |
 | 8–9. Coverage Gap / Contract Awards | Awards that couldn't be matched to a ticker; every contract analyzed |
 | 10. Sector Valuation vs. Peer Median | Premium/discount to sector peers on P/E, EV/EBITDA, FCF yield |
@@ -121,9 +121,11 @@ section in detail.
 
 ```
 +-----------------------------------------------------------------------------+
-|  1. FETCH     USAspending.gov API → DoD procurement awards ≥ $5M             |
-|               default window: current DoD fiscal year (Oct 1 → today);       |
-|               --days N for a rolling window. Up to 1,000 awards by value.    |
+|  1. FETCH     USAspending.gov API → DoD contract obligations, last 365 days |
+|               (--days N to change; data publishes ~90 days late). The 1,000 |
+|               largest obligations, summed per award (≥ $5M), plus award     |
+|               end dates, PSC/NAICS codes, competition and pricing details,  |
+|               and each recipient's total obligations.                        |
 +-----------------------------------------------------------------------------+
 |  2. RESOLVE   awardee name → public ticker, 3 passes:                        |
 |                 • 252-entry curated subsidiary map  (ELECTRIC BOAT → GD)     |
@@ -164,7 +166,7 @@ uses the 21 bundled sample contracts (20 public companies).
 |------|--------|
 | `--source {usaspending,live,mock}` | Contract source: USAspending API (default), defense.gov scrape, or the bundled sample contracts |
 | `--no-live` | Use the curated offline fundamentals instead of yfinance. With `--source mock` this gives a fully offline run |
-| `--days N` | USAspending only: fetch the last N days instead of the fiscal year to date. USAspending lags 30–90 days, so short windows can come back empty |
+| `--days N` | USAspending only: obligations from the last N days (default 365). DoD contract data publishes about 90 days late, so windows under ~120 days come back thin |
 | `--edgar` | Pull each company's 10-K from SEC EDGAR for government-revenue % and backlog (slow) |
 | `--xbrl` | Pull EDGAR XBRL data: 3-year normalized FCF margin, plus backlog for capital-intensive sectors. Recommended for production runs |
 
@@ -445,8 +447,9 @@ Positions that won no contracts in the current window still get a current price.
 | Issue | Detail |
 |-------|--------|
 | **No backtesting** | Weights and thresholds come from first principles, not realized returns. This is the most important limitation for real capital. To start building evidence, every live run logs allocation signals to `data/signal_log.json`, and Section 11's **Signal Track Record** reports their returns |
-| **USAspending lag** | New awards appear 30–90 days late. Fiscal-year mode captures the big awards since Oct 1; `--source live` covers same-day announcements |
-| **Award amounts are lifetime totals** | USAspending reports each award's cumulative obligations, and an award qualifies if it had *any* activity in the window. A long-running contract modified this year counts at its full multi-year value, so contract-materiality and velocity figures can overstate new business |
+| **DoD data lag** | DoD contract data is published about 90 days after the fact, so the last quarter of the window is nearly empty (the report states the data-through date). `--source live` covers same-day announcements from defense.gov |
+| **Window obligations, not contract ceilings** | Values are money obligated in the window, the right measure of momentum. A large multi-year obligation (e.g. a submarine block) can still make one year look unusually strong. Each award's lifetime total is kept in the JSON export |
+| **Prime contracts only** | USAspending shows prime awards. Subcontract work, foreign military sales and classified programs don't appear, so obligations understate total DoD revenue. Contract velocity is therefore shown relative to peers |
 | **Funded vs. ceiling** | USAspending search results report one award amount, so the IDIQ funded-vs-ceiling haircut can only fire on sources that report both (e.g. the sample contracts). Verify task-order funding before treating a ceiling as revenue |
 | **yfinance accuracy** | Multiples can differ from Bloomberg/FactSet by 5–15%. Treat them as directional |
 | **Curated overlay staleness** | DoD %, backlog and moat are hand-maintained. Confirm against the latest 10-K |

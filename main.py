@@ -33,7 +33,7 @@ __version__ = "1.1.0"
 
 _EPILOG = """\
 examples:
-  python main.py                                  live run (USAspending FY-to-date + yfinance)
+  python main.py                                  live run (USAspending last 12 months + yfinance)
   python main.py --source mock --no-live          fully offline demo, no network
   python main.py --days 60                        only awards from the last 60 days
   python main.py --specialist-only --top 10       mid-cap, high-DoD names only
