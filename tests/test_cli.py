@@ -155,3 +155,10 @@ class TestQuiet:
         monkeypatch.setattr(main_module, "load_and_enrich", fallback)
         main_module.cli(["--no-live", "-q", "--no-report"])
         assert "DATA SOURCE FALLBACK: USAspending fetch failed (test)" in capsys.readouterr().out
+
+
+def test_short_days_window_warns_about_publication_delay(capsys):
+    main_module.parse_args(["--days", "30"])
+    assert "published ~90 days late" in capsys.readouterr().out
+    main_module.parse_args(["--days", "365"])
+    assert "90 days late" not in capsys.readouterr().out

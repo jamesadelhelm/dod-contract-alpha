@@ -172,6 +172,9 @@ def parse_args(argv=None):
         print("Note: --alert-email only sends mail in --watch mode; ignoring it for this single run.")
     if args.days is not None and args.source != "usaspending":
         print(f"Note: --days only applies to --source usaspending; ignoring it for --source {args.source}.")
+    elif args.days is not None and args.days < 120:
+        print(f"Note: DoD contract data is published ~90 days late, so a {args.days}-day window will hold little "
+              "or no data. Use --days 180+ (default 365), or --source live for same-day announcements.")
     return args
 
 
