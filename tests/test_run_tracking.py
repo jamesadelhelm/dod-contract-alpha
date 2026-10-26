@@ -92,3 +92,8 @@ class TestAssessPosition:
     def test_missing_from_run(self):
         status, alert = assess_position(self.POS, None)
         assert "not in this run" in status and alert is None
+
+
+def test_daily_announcement_source_not_tracked():
+    tracking, why = main_module._tracking_status(_args(source="live"), live=True, data_source_fallback=None)
+    assert not tracking and "--source live" in why

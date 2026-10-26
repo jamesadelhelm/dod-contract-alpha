@@ -1231,3 +1231,8 @@ martins point health care:
   ticker: null
   parent: Martin's Point Health Care (Nonprofit)
   confidence: 1.0
+northrup grumman:
+  ticker: NOC
+  parent: Northrop Grumman
+  confidence: 0.95
+  notes: Misspelling that appears in official DoD contract announcements

@@ -123,6 +123,11 @@ def parse_dod_award_paragraph(text: str, branch: Optional[str] = None,
         return None
     if re.match(r"(the following|each of the following)", text, re.IGNORECASE):
         return None  # multi-awardee lists: no single company to attribute value to
+    head = re.split(r"\b(?:is|was|has been|have been|are|were)\b(?: each)? (?:awarded|issued)", text, maxsplit=1)[0]
+    if ";" in head or re.search(r"\b(?:are|were|have been)\b(?: each)? awarded", text[:len(head) + 30]):
+        # "A, City (N…); B, City (N…); and C … are awarded a shared $X ceiling" — a
+        # multiple-award vehicle; the value isn't attributable to any one company.
+        return None
 
     awardee = text.split(",", 1)[0].strip()
     if not awardee or len(awardee) > 120 or re.search(r"\b(awarded|award)\b", awardee, re.IGNORECASE):
@@ -133,15 +138,20 @@ def parse_dod_award_paragraph(text: str, branch: Optional[str] = None,
         return None
     value_m = _to_millions(amt.group(1), amt.group(2))
 
+    # Obligated funding: sum every "$X" in the obligation sentence up to the word
+    # "obligated" ("O&M funds in the amount of $582,062 (97%); and shipbuilding funds
+    # in the amount of $15,838 (3%), was obligated …, of which $15,838 expired").
     funded_m = None
-    fm = re.search(r"funds in the amount of \$\s?([\d,]+(?:\.\d+)?)\s*(million|billion)?", text, re.IGNORECASE) \
-        or re.search(r"\$\s?([\d,]+(?:\.\d+)?)\s*(million|billion)?[^.$]{0,120}?(?:were|was|are|is|will be) obligated",
-                     text, re.IGNORECASE)
-    if fm:
-        funded_m = _to_millions(fm.group(1), fm.group(2))
+    om = re.search(r"([^.]*?)\b(?:were|was|are|is|will be|have been|has been) obligated", text, re.IGNORECASE)
+    if om and "$" in om.group(1):
+        amounts = re.findall(r"\$\s?([\d,]+(?:\.\d+)?)\s*(million|billion)?", om.group(1), re.IGNORECASE)
+        if amounts:
+            funded_m = sum(_to_millions(n, u) for n, u in amounts)
+    elif re.search(r"funding will not be obligated|no funds (?:are|will be) obligated", text, re.IGNORECASE):
+        funded_m = 0.0
 
     completion = None
-    cm = re.search(r"(?:completion date of|completed by|complete(?:d)? (?:in|by))\s+" + _DATE_RE, text, re.IGNORECASE)
+    cm = re.search(r"(?:completion date of|completed (?:by|on|in)|complete (?:in|by))\s+" + _DATE_RE, text, re.IGNORECASE)
     if cm:
         completion = _iso_date(cm.group(1))
 
@@ -157,6 +167,10 @@ def parse_dod_award_paragraph(text: str, branch: Optional[str] = None,
                           text, re.IGNORECASE))
     competitive = bool(re.search(r"competitively procured|offers? (?:were |was )?received|full and open",
                                  text, re.IGNORECASE)) and not sole
+
+    awarded = re.search(r"\(Awarded " + _DATE_RE + r"\)", text)
+    if awarded:
+        announcement_date = _iso_date(awarded.group(1)) or announcement_date
 
     ct = _parse_contract_type(text)
     desc = text[:1000]
@@ -230,12 +244,14 @@ def parse_from_dod_html(url: str = DOD_CONTRACTS_URL, max_contracts: int = 500) 
 
     contracts = parse_dod_announcement_html(html)
     if not contracts:
-        # Listing page → follow the newest "Contracts For <date>" article link
-        m = re.search(r'href="((?:https://www\.defense\.gov)?/News/Contracts/Contract/Article/\d+/?[^"]*)"', html)
+        # Listing page → follow the newest "Contracts for <date>" article. The site moved
+        # to war.gov and renders the list with a JS component that carries the link in
+        # an article-url="…" attribute rather than href.
+        m = re.search(r'(?:href|article-url)="((?:https://www\.(?:defense|war)\.gov)?/News/Contracts/Contract/Article/\d+/?[^"]*)"', html)
         if m:
             article = m.group(1)
             if article.startswith("/"):
-                article = "https://www.defense.gov" + article
+                article = "https://www.war.gov" + article
             try:
                 contracts = parse_dod_announcement_html(_http_get(article))
             except Exception as e:

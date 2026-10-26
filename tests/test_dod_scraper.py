@@ -70,7 +70,7 @@ def test_to_millions(number, unit, expected):
 def test_listing_page_follows_latest_announcement(monkeypatch):
     pages = {
         "https://www.defense.gov/News/Contracts/": (FIX / "dod_listing.html").read_text(),
-        "https://www.defense.gov/News/Contracts/Contract/Article/4012345/": (FIX / "dod_announcement.html").read_text(),
+        "https://www.war.gov/News/Contracts/Contract/Article/4012345/": (FIX / "dod_announcement.html").read_text(),
     }
     fetched = []
 
@@ -89,3 +89,48 @@ def test_fetch_failure_raises_connection_error(monkeypatch):
     monkeypatch.setattr(pc, "_http_get", boom)
     with pytest.raises(ConnectionError):
         pc.parse_from_dod_html("https://www.defense.gov/News/Contracts/")
+
+
+# ── Real announcement (war.gov, Oct. 23, 2026), trimmed to the article body ───
+
+@pytest.fixture(scope="module")
+def real():
+    return pc.parse_dod_announcement_html((FIX / "wargov_2026-10-23.html").read_text())
+
+
+def test_real_page_parses_single_awardee_paragraphs(real):
+    names = [c.awardee_name for c in real]
+    assert "Fluor Marine Propulsion LLC" in names and "Lockheed Martin Aeronautics Co." in names
+    # "HII; Oceaneering; Epsilon; and Delphinus … are awarded a shared ceiling" is not HII's award
+    assert not any(n.startswith("Huntington Ingalls") for n in names)
+
+
+def test_real_obligations_are_summed_across_clauses(real):
+    fluor = _by(real, "Fluor")
+    assert fluor.contract_value == pytest.approx(2409.078, abs=0.001)
+    assert fluor.funded_amount == pytest.approx(0.5979, abs=0.0001)   # $582,062 + $15,838
+    assert fluor.award_date == "2026-09-24"                             # "(Awarded Sept. 24, 2026)"
+
+
+def test_real_completion_on_and_sole_source(real):
+    noc = _by(real, "Northrup")
+    assert noc.completion_date == "2028-08-31"   # "completed on Aug. 31, 2028"
+    assert noc.is_sole_source
+
+
+def test_real_listing_links_via_article_url_attribute(monkeypatch):
+    pages = {"https://www.war.gov/News/Contracts/": (FIX / "wargov_listing.html").read_text()}
+    fetched = []
+
+    def fake_get(url):
+        fetched.append(url)
+        return pages.get(url) or (FIX / "wargov_2026-10-23.html").read_text()
+    monkeypatch.setattr(pc, "_http_get", fake_get)
+    out = pc.parse_from_dod_html("https://www.war.gov/News/Contracts/")
+    assert fetched[1].startswith("https://www.war.gov/News/Contracts/Contract/Article/4632813")
+    assert len(out) >= 6
+
+
+def test_northrup_typo_resolves_to_noc():
+    from src.entity_resolution import resolve_ticker
+    assert resolve_ticker("Northrup Grumman Systems Corp.", use_edgar=False)[0] == "NOC"

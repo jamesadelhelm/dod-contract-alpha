@@ -4,6 +4,22 @@ All notable changes to the DoD Contract Intelligence Agent. Newest first.
 
 ## Unreleased
 
+### `--source live` verified against the real site
+- **The site moved to war.gov.** It renders its listing with a JS component whose links
+  sit in `article-url` attributes, so the scraper never reached an announcement. It now
+  follows them, and the default URL is war.gov.
+- Fixes from a real announcement (Oct. 23, 2026), saved as a test fixture:
+  - **Shared multiple-award ceilings** ("A …; B …; and C … are awarded a shared $98M
+    ceiling") are skipped instead of credited to the first company (HII).
+  - **Obligated funding is summed across clauses** ($582,062 + $15,838 for Fluor), and
+    a later "expired" amount isn't counted.
+  - "(Awarded Sept. 24, 2026)" sets the award date.
+  - "completed on <date>" is recognized.
+  - The announcement's own "Northrup Grumman" misspelling maps to NOC.
+- `--source live` runs no longer participate in change tracking. One day's
+  announcements diffed against the 12-month USAspending history would show most names
+  as dropped and fire false REDUCE signals.
+
 ### USAspending fetch rebuilt from live end-to-end runs
 - **The default window returned almost nothing.** DoD contract data is published with
   a ~90-day delay, so "fiscal year to date" in late October found **5 awards and 1

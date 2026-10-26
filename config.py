@@ -17,7 +17,7 @@ MOCK_FUNDAMENTALS_PATH = DATA_DIR / "mock_fundamentals.json"
 REPORTS_DIR.mkdir(exist_ok=True)
 
 # ── DoD Data Sources ──────────────────────────────────────────────────────────
-DOD_CONTRACTS_URL = "https://www.defense.gov/News/Contracts/"
+DOD_CONTRACTS_URL = "https://www.war.gov/News/Contracts/"   # defense.gov redirects here since 2025
 USASPENDING_API_BASE = "https://api.usaspending.gov/api/v2"
 
 # SEC EDGAR requires every request to declare who is making it ("Name contact@domain").

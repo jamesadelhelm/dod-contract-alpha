@@ -128,7 +128,7 @@ section in detail.
 |               and each recipient's total obligations.                        |
 +-----------------------------------------------------------------------------+
 |  2. RESOLVE   awardee name → public ticker, 3 passes:                        |
-|                 • 252-entry curated subsidiary map  (ELECTRIC BOAT → GD)     |
+|                 • 253-entry curated subsidiary map  (ELECTRIC BOAT → GD)     |
 |                 • prefix / fuzzy match              (HUMANA GOVT → HUM)      |
 |                 • SEC EDGAR company index fallback  (~10,000 tickers, cached)|
 |               unresolved awardees → Section 8 (coverage gap)                 |
@@ -150,7 +150,10 @@ section in detail.
 +-----------------------------------------------------------------------------+
 ```
 
-`--source live` scrapes the defense.gov daily contract announcements instead of USAspending,
+`--source live` scrapes the daily DoD contract announcements (war.gov, formerly defense.gov)
+instead of USAspending. It reads the latest day's announcement and skips shared multiple-award
+ceilings that can't be attributed to one company. It's a same-day news view, so it isn't
+compared with or saved into run history,
 which is useful for same-day awards that USAspending hasn't published yet. `--source mock`
 uses the 21 bundled sample contracts (20 public companies).
 
@@ -164,7 +167,7 @@ uses the 21 bundled sample contracts (20 public companies).
 
 | Flag | Effect |
 |------|--------|
-| `--source {usaspending,live,mock}` | Contract source: USAspending API (default), defense.gov scrape, or the bundled sample contracts |
+| `--source {usaspending,live,mock}` | Contract source: USAspending API (default), the latest war.gov/defense.gov daily announcement, or the bundled sample contracts |
 | `--no-live` | Use the curated offline fundamentals instead of yfinance. With `--source mock` this gives a fully offline run |
 | `--days N` | USAspending only: obligations from the last N days (default 365). DoD contract data publishes about 90 days late, so windows under ~120 days come back thin |
 | `--edgar` | Pull each company's 10-K from SEC EDGAR for government-revenue % and backlog (slow) |
@@ -337,7 +340,7 @@ All thresholds, point tables and adjustments are in [docs/METHODOLOGY.md](docs/M
 ### Ticker resolution
 
 USAspending names are often subsidiaries. The first resolution pass is the curated map
-(252-entry `data/ticker_map.yaml`: 187 public tickers, 65 explicit private suppressions).
+(253-entry `data/ticker_map.yaml`: 188 public tickers, 65 explicit private suppressions).
 Keys are matched case-insensitively.
 
 ```yaml
@@ -447,7 +450,7 @@ Positions that won no contracts in the current window still get a current price.
 | Issue | Detail |
 |-------|--------|
 | **No backtesting** | Weights and thresholds come from first principles, not realized returns. This is the most important limitation for real capital. To start building evidence, every live run logs allocation signals to `data/signal_log.json`, and Section 11's **Signal Track Record** reports their returns |
-| **DoD data lag** | DoD contract data is published about 90 days after the fact, so the last quarter of the window is nearly empty (the report states the data-through date). `--source live` covers same-day announcements from defense.gov |
+| **DoD data lag** | DoD contract data is published about 90 days after the fact, so the last quarter of the window is nearly empty (the report states the data-through date). `--source live` covers same-day announcements from war.gov |
 | **Window obligations, not contract ceilings** | Values are money obligated in the window, the right measure of momentum. A large multi-year obligation (e.g. a submarine block) can still make one year look unusually strong. Each award's lifetime total is kept in the JSON export |
 | **Prime contracts only** | USAspending shows prime awards. Subcontract work, foreign military sales and classified programs don't appear, so obligations understate total DoD revenue. Contract velocity is therefore shown relative to peers |
 | **Funded vs. ceiling** | USAspending search results report one award amount, so the IDIQ funded-vs-ceiling haircut can only fire on sources that report both (e.g. the sample contracts). Verify task-order funding before treating a ceiling as revenue |
@@ -490,7 +493,7 @@ dod_contract_agent/
 │   └── METHODOLOGY.md         # scoring, DCF and sizing rules
 ├── src/
 │   ├── fetch_usaspending.py   # USAspending API client
-│   ├── parse_contracts.py     # contract parsing, defense.gov scrape, source fallback
+│   ├── parse_contracts.py     # contract parsing, war.gov announcement scrape, source fallback
 │   ├── entity_resolution.py   # awardee → ticker (map, fuzzy, EDGAR)
 │   ├── edgar_company_lookup.py# SEC company-index fallback
 │   ├── classify_sector.py     # keyword sector classifier

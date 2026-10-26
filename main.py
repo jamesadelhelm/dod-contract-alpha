@@ -80,7 +80,7 @@ def build_parser() -> argparse.ArgumentParser:
 
     src = p.add_argument_group("data sources")
     src.add_argument("--source", choices=["mock", "live", "usaspending"], default="usaspending",
-                     help="contract source: usaspending (default, structured API) | live (defense.gov "
+                     help="contract source: usaspending (default, structured API) | live (war.gov / defense.gov "
                           "daily-announcements scrape) | mock (bundled sample contracts)")
     src.add_argument("--no-live", action="store_true", dest="no_live", default=False,
                      help="use the curated offline fundamentals instead of yfinance "
@@ -202,6 +202,10 @@ def _tracking_status(args, live: bool, data_source_fallback) -> tuple[bool, str 
         return False, "fundamentals are offline mock data (--no-live)"
     if args.source == "mock":
         return False, "contracts are the bundled sample data (--source mock)"
+    if args.source == "live":
+        # One day's announcements is a different universe from the 12-month USAspending
+        # history; diffing them would report most names as dropped and fire false REDUCEs.
+        return False, "defense.gov daily announcements (--source live) aren't comparable with the USAspending history"
     if data_source_fallback:
         return False, "the live contract fetch failed and demo contracts were used"
     return True, None
