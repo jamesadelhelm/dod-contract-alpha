@@ -146,6 +146,8 @@ The gov-share extractor also handles "% of our total consolidated **sales**" phr
 - The EDGAR fallback no longer matches **joint ventures** to public companies.
   Live examples: "C AND C JOINT VENTURES" → JYNT (The Joint Corp, chiropractic) and
   contractor JVs like "FLATIRON-AECON JOINT VENTURE".
+- Metro Machine Corp. (GD NASSCO-Norfolk) → GD; all BAE Systems U.S. units, Airbus U.S.
+  and Glencore → foreign-listed parents; Blue Origin → private.
 - New mappings for unmatched or mismatched live awardees: Dynetics → LDOS, Dell
   Marketing → DELL. Private, foreign or nonprofit suppressions for Nova Group (was →
   NVMI, Nova Ltd, at 1.00 confidence), Griffon Aerospace (was → GFF), Kongsberg,

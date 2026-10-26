@@ -1236,3 +1236,25 @@ northrup grumman:
   parent: Northrop Grumman
   confidence: 0.95
   notes: Misspelling that appears in official DoD contract announcements
+metro machine:
+  ticker: GD
+  parent: General Dynamics
+  confidence: 0.95
+  notes: Metro Machine Corp. — GD NASSCO-Norfolk ship repair yard (acquired 2011)
+bae systems:
+  ticker: null
+  parent: BAE Systems (London-listed; OTC ADR BAESY)
+  confidence: 1.0
+  notes: Covers all BAE Systems Inc. U.S. units (Maritime Solutions, Technology Solutions, …)
+airbus:
+  ticker: null
+  parent: Airbus SE (Paris-listed)
+  confidence: 1.0
+glencore:
+  ticker: null
+  parent: Glencore plc (London-listed)
+  confidence: 1.0
+blue origin:
+  ticker: null
+  parent: Blue Origin (Private)
+  confidence: 1.0

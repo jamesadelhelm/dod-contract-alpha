@@ -99,3 +99,12 @@ def test_edgar_fallback_skips_joint_ventures(awardee, monkeypatch):
 ])
 def test_live_run_mappings(awardee, ticker):
     assert er.resolve_ticker(awardee)[0] == ticker
+
+
+@pytest.mark.parametrize("awardee, ticker", [
+    ("METRO MACHINE CORP.", "GD"),
+    ("BAE SYSTEMS MARITIME SOLUTIONS NORFOLK INC", None),
+    ("AIRBUS US SPACE & DEFENSE INC", None),
+])
+def test_coverage_gap_mappings(awardee, ticker):
+    assert er.resolve_ticker(awardee)[0] == ticker
