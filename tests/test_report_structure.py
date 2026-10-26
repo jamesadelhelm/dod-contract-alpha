@@ -127,7 +127,7 @@ def test_sole_source_rate_uses_only_checked_awards():
     f = CompanyFundamentals(ticker="X")
     s = score_company("X", "X", cs, f=f, sector=Sector.AEROSPACE)
     out = generate_report([s], [], cs, run_date="x", live=True, fundamentals_map={"X": f})
-    assert "50% sole-source (1/2 checked of 4)" in out
+    assert "**50% sole-source** (1/2 checked of 4)" in out
 
 
 def test_transaction_descriptions_are_not_repeated(monkeypatch):
