@@ -526,6 +526,45 @@ def load_from_usaspending(days_back: Optional[int] = None, min_amount_millions: 
     return contracts
 
 
+def fetch_recipient_obligations(start: datetime.date, end: datetime.date, limit: int = 100,
+                                max_pages: int = 10) -> List[tuple]:
+    """
+    Total DoD contract obligations per recipient in [start, end] — ALL awards, not
+    just the largest transactions. Returns [(recipient_name, $ millions)], largest first.
+    """
+    payload = {
+        "filters": {
+            "agencies": [{"type": "awarding", "tier": "toptier", "name": "Department of Defense"}],
+            "time_period": [{"start_date": str(start), "end_date": str(end)}],
+            "award_type_codes": ["A", "B", "C", "D"],
+        },
+        "category": "recipient", "limit": limit,
+    }
+    out: List[tuple] = []
+    for page in range(1, max_pages + 1):
+        try:
+            data = _post("/search/spending_by_category/recipient/", {**payload, "page": page}, timeout=60)
+        except USAspendingUnavailable as e:
+            print(f"[USAspending] ⚠️  Recipient totals page {page} failed ({e})")
+            break
+        results = data.get("results", [])
+        out.extend((r.get("name") or "", float(r.get("amount") or 0) / 1e6) for r in results)
+        if len(results) < limit or not data.get("page_metadata", {}).get("hasNext"):
+            break
+    return out
+
+
+def obligations_by_ticker(recipients: List[tuple]) -> Dict[str, float]:
+    """Sum recipient obligation totals by resolved public ticker (curated map only — fast)."""
+    from src.entity_resolution import resolve_ticker
+    totals: Dict[str, float] = {}
+    for name, amount_m in recipients:
+        ticker, _, _ = resolve_ticker(name, use_edgar=False)
+        if ticker:
+            totals[ticker] = totals.get(ticker, 0.0) + amount_m
+    return {t: round(v, 1) for t, v in totals.items()}
+
+
 def enrich_competition(contracts, max_per_ticker: int = 5, workers: int = 6) -> int:
     """
     Fill pricing type and sole-source / competed status from the award detail

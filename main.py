@@ -781,6 +781,7 @@ def run_pipeline(args) -> RunResult:
             deep_dives=args.deep_dives,
             signal_log=signal_log,
             lookback_days=_fetch_meta().get("effective_days") if args.source == "usaspending" and not data_source_fallback else None,
+            dod_obligations=_fetch_meta().get("obligations_by_ticker") if not data_source_fallback else None,
         )
         save_report(report_content, output_path)
         print(f"\nReport → {output_path}")

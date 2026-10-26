@@ -296,6 +296,15 @@ def load_and_enrich(source: str = "mock", days_back: Optional[int] = None) -> tu
             raw_contracts = parse_from_json_list(raw_dicts)
             enriched = enrich_contracts(raw_contracts)
             try:
+                import datetime as _dt
+                from src.fetch_usaspending import LAST_FETCH_META, fetch_recipient_obligations, obligations_by_ticker
+                start = _dt.date.fromisoformat(LAST_FETCH_META["start"])
+                end = _dt.date.fromisoformat(LAST_FETCH_META["end"])
+                LAST_FETCH_META["obligations_by_ticker"] = obligations_by_ticker(
+                    fetch_recipient_obligations(start, end))
+            except Exception as e:
+                print(f"[USAspending] ⚠️  Recipient obligation totals unavailable ({e})")
+            try:
                 from src.fetch_usaspending import enrich_competition
                 n = enrich_competition(enriched)
                 print(f"[USAspending] Pricing / competition details for {n} awards")

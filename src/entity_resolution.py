@@ -79,7 +79,7 @@ def _candidate_keys(name: str) -> list[str]:
     return list(dict.fromkeys(candidates))  # dedup preserving order
 
 
-def resolve_ticker(awardee_name: str) -> Tuple[Optional[str], Optional[str], float]:
+def resolve_ticker(awardee_name: str, use_edgar: bool = True) -> Tuple[Optional[str], Optional[str], float]:
     """
     Resolve an awardee name to (ticker, parent_company, confidence).
     Returns (None, None, 0.0) if no match found.
@@ -130,6 +130,9 @@ def resolve_ticker(awardee_name: str) -> Tuple[Optional[str], Optional[str], flo
         if ticker == "null" or ticker is None:
             return None, parent, confidence
         return ticker, parent, confidence
+
+    if not use_edgar:
+        return None, None, 0.0
 
     # ── EDGAR fallback ────────────────────────────────────────────────────────
     # If ticker_map has no entry, try the live SEC company index.

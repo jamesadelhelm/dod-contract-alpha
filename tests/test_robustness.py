@@ -76,3 +76,19 @@ def test_velocity_annualizes_over_days_window():
     # $100M over 73 days → $500M/yr vs $1,000M DoD revenue → 0.5×
     assert "0.5×" in row
     assert "73 days of published data" in out
+
+
+def test_velocity_marks_relative_to_peer_median():
+    fs, ss, cs = {}, [], []
+    for t, obligated in (("A", 100.0), ("B", 300.0), ("C", 600.0)):
+        f = CompanyFundamentals(ticker=t, annual_revenue_millions=1000.0, dod_revenue_pct=100.0)
+        c = Contract(awardee_name=t, ticker=t, contract_value=obligated)
+        fs[t] = f
+        ss.append(score_company(t, t, [c], f=f, sector=Sector.SHIPBUILDING))
+        cs.append(c)
+    out = generate_report(ss, [], cs, run_date="x", live=True, fundamentals_map=fs, lookback_days=365,
+                          dod_obligations={"A": 100.0, "B": 300.0, "C": 600.0})
+    sec = out.split("## 6.", 1)[1]
+    row = lambda t: next(l for l in sec.splitlines() if l.startswith(f"| {t} |"))
+    assert "📉 0.1×" in row("A") and "➡️ 0.3×" in row("B") and "📈 0.6×" in row("C")
+    assert "Peer median: 0.30×" in sec

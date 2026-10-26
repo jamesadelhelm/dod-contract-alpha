@@ -1992,6 +1992,7 @@ def generate_report(
     lookback_days: Optional[int] = None,
     deep_dives: str = "all",
     signal_log: Optional[Dict] = None,
+    dod_obligations: Optional[Dict[str, float]] = None,
 ) -> str:
     """
     Render the markdown report. `ranked_scores` is what to display (after any
@@ -2681,11 +2682,12 @@ def generate_report(
         # data (DoD data lags ~90 days, so a 365-day window holds ~9 months).
         _days_elapsed = max(lookback_days, 1)
         _velocity_note = (
-            f"> **Contract velocity** (obligations over {_days_elapsed} days of published data): new money "
-            "obligated on each company's awards in this run's window, annualized, vs. the historical DoD "
-            "revenue run-rate. 📈 accelerating / ➡️ on-track (±15%) / 📉 below run-rate. The fetch keeps "
-            "the largest ~1,000 obligations, so companies with many small awards are understated; "
-            "lumpy multi-year obligations (e.g. a submarine block) can overstate a single year."
+            f"> **Contract velocity** (obligations over {_days_elapsed} days of published data): total DoD "
+            "contract obligations to each company's units in the window (all awards, from USAspending "
+            "recipient totals), annualized, ÷ historical DoD revenue. Prime contracts never cover all DoD "
+            "revenue — subcontract work, FMS and classified programs don't appear — so read the marker "
+            "*relative to peers*, not against 1.0×. Lumpy multi-year obligations (e.g. a submarine block) "
+            "can overstate a single year; subsidiaries missing from the curated map are not counted."
         )
     else:
         # Sample / scraped contracts: values are announced award amounts, not obligations.
@@ -2702,9 +2704,10 @@ def generate_report(
         "",
         _velocity_note,
         "",
-        "| Ticker | DoD Rev% | Gov Rev% | Backlog/Rev | Moat | Sole Source | Window Value | Velocity | DoD Stability |",
+        "| Ticker | DoD Rev% | Gov Rev% | Backlog/Rev | Moat | Sole Source | Window Value | Velocity (vs peers) | DoD Stability |",
         "|--------|:--------:|:--------:|:-----------:|:----:|:-----------:|:-------------:|:--------:|:-------------:|",
     ]
+    velocity_rows = []
     for s in ranked_scores:
         f = (fundamentals_map or {}).get(s.ticker)
         if f is None:
@@ -2716,29 +2719,43 @@ def generate_report(
         bl       = f"{f.backlog_to_revenue:.1f}x"     if f.backlog_to_revenue else "—"
 
         # Contract velocity over the fetch window — contract_value is already in millions
-        ytd_total_m = sum(
-            getattr(c, "contract_value", 0) or 0 for c in s.recent_contracts
-        )
+        # Prefer total DoD obligations across ALL the company's awards (recipient totals);
+        # the contract sample only holds the largest awards.
+        if dod_obligations and s.ticker in dod_obligations:
+            ytd_total_m = dod_obligations[s.ticker]
+        else:
+            ytd_total_m = sum(getattr(c, "contract_value", 0) or 0 for c in s.recent_contracts)
         ytd_str = _fmt_millions(ytd_total_m) if ytd_total_m > 0 else "—"
 
-        velocity_str = "—"
+        ratio = None
         if (ytd_total_m > 0
                 and f.annual_revenue_millions is not None and f.annual_revenue_millions > 0
-                and f.dod_revenue_pct is not None):
+                and f.dod_revenue_pct):
             historical_dod_rev_m = f.annual_revenue_millions * f.dod_revenue_pct / 100.0
-            annual_run_rate_m = ytd_total_m * _annualize
-            ratio = annual_run_rate_m / historical_dod_rev_m
-            if ratio >= 1.15:
-                velocity_str = f"📈 {ratio:.1f}×"
-            elif ratio >= 0.85:
-                velocity_str = f"➡️ {ratio:.1f}×"
-            else:
-                velocity_str = f"📉 {ratio:.1f}×"
+            ratio = ytd_total_m * _annualize / historical_dod_rev_m
+        velocity_rows.append((s, f, dod_pct, gov_pct, bl, ss, ytd_str, ratio))
 
+    # Prime-contract obligations never cover all DoD revenue (subcontract work, FMS and
+    # classified programs don't appear), so ratios are biased low for everyone. Mark
+    # each company against the peer median instead of an absolute 1.0× line.
+    import statistics as _vstats
+    _ratios = [r[-1] for r in velocity_rows if r[-1] is not None]
+    _med = _vstats.median(_ratios) if len(_ratios) >= 3 else None
+    for s, f, dod_pct, gov_pct, bl, ss, ytd_str, ratio in velocity_rows:
+        if ratio is None:
+            velocity_str = "—"
+        elif _med:
+            rel = ratio / _med
+            mark = "📈" if rel >= 1.3 else ("📉" if rel <= 0.7 else "➡️")
+            velocity_str = f"{mark} {ratio:.1f}×"
+        else:
+            velocity_str = f"{ratio:.1f}×"
         lines.append(
             f"| {s.ticker} | {dod_pct} | {gov_pct} | {bl} | {f.moat_rating or '—'} "
             f"| {ss} | {ytd_str} | {velocity_str} | {s.dod_stability.raw:.0f} |"
         )
+    if _med:
+        lines += ["", f"*Peer median: {_med:.2f}× — 📈 ≥ 1.3× the median, 📉 ≤ 0.7× the median.*"]
     lines += ["", "---", ""]
 
     # ── 7. Company Deep Dives ─────────────────────────────────────────────────

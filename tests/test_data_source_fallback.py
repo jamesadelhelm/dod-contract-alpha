@@ -206,3 +206,15 @@ class TestTransactionFetch:
         c = Contract(awardee_name="EB", ticker="GD", contract_value=100.0, usaspending_id="CONT_AWD_X")
         assert fu.enrich_competition([c]) == 1
         assert c.is_sole_source and c.pricing_type == "Cost-Plus"
+
+
+class TestRecipientObligations:
+    def test_totals_sum_subsidiaries_by_ticker(self, monkeypatch):
+        rows = [{"name": "ELECTRIC BOAT CORPORATION", "amount": "12900000000"},
+                {"name": "BATH IRON WORKS CORPORATION", "amount": "1100000000"},
+                {"name": "SOME PRIVATE LLC", "amount": "500000000"}]
+        monkeypatch.setattr(fu, "_post", lambda e, p, **k: {"results": rows if p["page"] == 1 else [],
+                                                            "page_metadata": {"hasNext": False}})
+        totals = fu.obligations_by_ticker(fu.fetch_recipient_obligations(datetime.date(2025, 1, 1),
+                                                                         datetime.date(2026, 1, 1)))
+        assert totals == {"GD": 14000.0}

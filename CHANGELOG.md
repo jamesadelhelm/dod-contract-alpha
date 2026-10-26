@@ -24,6 +24,12 @@ All notable changes to the DoD Contract Intelligence Agent. Newest first.
   live contract was treated as competed (DoD Stability −7 to −16, Catalyst up to −16).
 - Pricing code `V` (cost-plus-incentive-fee) was mislabeled time-and-materials;
   T&M is `Y`/`Z`.
+- **Contract velocity uses total DoD obligations per company** (USAspending recipient
+  totals, all awards) rather than the top-1,000-transaction sample. BAH showed $47M
+  from the sample; its actual total is $1.9B. Because prime contracts never cover all
+  DoD revenue (subcontracts, FMS and classified work don't appear), the markers are
+  now relative to the peer median instead of an absolute 1.0× line. Previously every
+  company read "📉 below run-rate".
 - Contract velocity annualizes over the span that actually has published data (window
   start → latest action date), not the nominal window. The JSON run metadata records
   the window and the data-through date.
