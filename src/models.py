@@ -72,6 +72,8 @@ class Contract:
     raw_text: str = ""
     # "Fixed-Price", "Cost-Plus", "T&M", "Other", None = unknown
     pricing_type: Optional[str] = None
+    usaspending_id: Optional[str] = None             # generated award id (award detail lookups)
+    lifetime_value_millions: Optional[float] = None  # award's cumulative obligations, all years
 
 
 @dataclass

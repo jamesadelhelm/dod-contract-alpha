@@ -32,9 +32,34 @@ def _award(**overrides):
     return a
 
 
+def _txn(**overrides):
+    t = {
+        "Award ID": "N0001", "generated_internal_id": "CONT_AWD_N0001",
+        "Recipient Name": "ELECTRIC BOAT CORPORATION", "Action Date": "2026-05-01",
+        "Transaction Amount": 250_000_000, "Transaction Description": "Virginia-class submarine construction",
+        "Award Type": "DEFINITIVE CONTRACT", "Awarding Sub Agency": "Department of the Navy", "Mod": "P00012",
+    }
+    t.update(overrides)
+    return t
+
+
+def _fake_api(transactions, award_meta=None, capture=None):
+    """_post stand-in that serves the transaction search and the award-metadata lookup."""
+    def post(endpoint, payload, **k):
+        if capture is not None:
+            capture.setdefault(endpoint, []).append(payload)
+        if endpoint == "/search/spending_by_transaction/":
+            return {"results": transactions if payload.get("page", 1) == 1 else [],
+                    "page_metadata": {"hasNext": False}}
+        return {"results": award_meta or []}
+    return post
+
+
 @pytest.fixture(autouse=True)
 def _no_sleep(monkeypatch):
     monkeypatch.setattr(fu, "REQUEST_DELAY", 0)
+    # never hit the award-detail endpoint from tests
+    monkeypatch.setattr(fu, "fetch_award_competition", lambda gid: None)
 
 
 class TestUSAspendingFallback:
@@ -58,12 +83,12 @@ class TestUSAspendingFallback:
             fu._post("/search/spending_by_award/", {})
 
     def test_zero_results_sets_fallback_note(self, monkeypatch):
-        monkeypatch.setattr(fu, "_post", lambda *a, **k: {"results": []})
+        monkeypatch.setattr(fu, "_post", _fake_api([]))
         contracts, note = pc.load_and_enrich(source="usaspending")
-        assert note is not None and "0 awards" in note
+        assert note is not None and "0 transactions" in note
 
     def test_clean_fetch_has_no_fallback_note(self, monkeypatch):
-        monkeypatch.setattr(fu, "_post", lambda *a, **k: {"results": [_award()]})
+        monkeypatch.setattr(fu, "_post", _fake_api([_txn()]))
         contracts, note = pc.load_and_enrich(source="usaspending")
         assert note is None
         assert len(contracts) == 1
@@ -92,7 +117,7 @@ class TestUSAspendingFallback:
 
 
 class TestFetchWindow:
-    def test_default_is_fiscal_year_to_date(self):
+    def test_legacy_window_default_is_fiscal_year_to_date(self):
         start, end = fu.fetch_window(None)
         assert start.month == 10 and start.day == 1
         assert end == datetime.date.today()
@@ -103,15 +128,10 @@ class TestFetchWindow:
         assert (end - start).days == 14
 
     def test_days_reaches_the_api_payload(self, monkeypatch):
-        captured = {}
-
-        def capture(endpoint, payload, **k):
-            captured.update(payload)
-            return {"results": [_award()]}
-        monkeypatch.setattr(fu, "_post", capture)
-
+        calls = {}
+        monkeypatch.setattr(fu, "_post", _fake_api([_txn()], capture=calls))
         fu.load_from_usaspending(days_back=21)
-        tp = captured["filters"]["time_period"][0]
+        tp = calls["/search/spending_by_transaction/"][0]["filters"]["time_period"][0]
         start = datetime.date.fromisoformat(tp["start_date"])
         end = datetime.date.fromisoformat(tp["end_date"])
         assert (end - start).days == 21
@@ -135,3 +155,54 @@ class TestAwardTypeMapping:
         # Regression: code "D" (definitive contract) used to map to "Modification".
         normalized = fu.usaspending_awards_to_contracts([_award(**{"Contract Award Type": "D"})])
         assert normalized[0]["contract_type"] != "Modification"
+
+
+class TestTransactionFetch:
+    """Default USAspending mode: obligations in the window, not lifetime award totals."""
+
+    def test_default_window_is_trailing_year(self, monkeypatch):
+        calls = {}
+        monkeypatch.setattr(fu, "_post", _fake_api([_txn()], capture=calls))
+        fu.load_from_usaspending()
+        tp = calls["/search/spending_by_transaction/"][0]["filters"]["time_period"][0]
+        span = datetime.date.fromisoformat(tp["end_date"]) - datetime.date.fromisoformat(tp["start_date"])
+        assert span.days == fu.DEFAULT_LOOKBACK_DAYS == 365
+
+    def test_obligations_are_summed_per_award_not_lifetime(self, monkeypatch):
+        txns = [_txn(**{"Transaction Amount": 100e6, "Mod": "P00003"}),
+                _txn(**{"Transaction Amount": 60e6, "Mod": "P00004", "Action Date": "2026-06-30"}),
+                _txn(**{"Award ID": "W2", "generated_internal_id": "CONT_W2", "Transaction Amount": 2e6})]
+        meta = [{"Award ID": "N0001", "Award Amount": 35_700e6, "End Date": "2036-06-02",
+                 "Contract Award Type": "DEFINITIVE CONTRACT",
+                 "PSC": {"description": "COMBAT SHIPS AND LANDING VESSELS"}, "NAICS": {"description": "SHIP BUILDING"}}]
+        monkeypatch.setattr(fu, "_post", _fake_api(txns, meta))
+        out = fu.load_from_usaspending()
+        assert len(out) == 1                                 # W2 below the $5M floor
+        c = out[0]
+        assert c["contract_value"] == pytest.approx(160.0)   # window obligations, $M
+        assert c["lifetime_value_millions"] == pytest.approx(35_700.0)
+        assert c["completion_date"] == "2036-06-02"          # valid "End Date" field
+        assert c["contract_type"] == "Modification"          # no base award in the window
+        assert "PSC: COMBAT SHIPS" in c["description"]
+        assert c["award_date"] == "2026-06-30"
+        assert fu.LAST_FETCH_META["data_through"] == "2026-06-30"
+
+    def test_base_award_in_window_is_new_award(self, monkeypatch):
+        monkeypatch.setattr(fu, "_post", _fake_api([_txn(Mod="0")]))
+        assert fu.load_from_usaspending()[0]["contract_type"] == "New Award"
+
+    @pytest.mark.parametrize("code, category", [
+        ("J", "Fixed-Price"), ("L", "Fixed-Price"), ("U", "Cost-Plus"), ("V", "Cost-Plus"),
+        ("Y", "T&M"), ("Z", "T&M"), ("1", "Other"),
+    ])
+    def test_pricing_codes(self, code, category):
+        # V is cost-plus-incentive-fee (it used to be mislabeled T&M)
+        assert fu.pricing_category(code) == category
+
+    def test_competition_enrichment_sets_sole_source(self, monkeypatch):
+        from src.models import Contract
+        detail = {"pricing_type": "Cost-Plus", "is_sole_source": True, "is_competitive": False, "offers": "1"}
+        monkeypatch.setattr(fu, "fetch_award_competition", lambda gid: detail)
+        c = Contract(awardee_name="EB", ticker="GD", contract_value=100.0, usaspending_id="CONT_AWD_X")
+        assert fu.enrich_competition([c]) == 1
+        assert c.is_sole_source and c.pricing_type == "Cost-Plus"

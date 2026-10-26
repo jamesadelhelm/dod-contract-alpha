@@ -86,8 +86,8 @@ def build_parser() -> argparse.ArgumentParser:
                      help="use the curated offline fundamentals instead of yfinance "
                           "(combine with --source mock for a fully offline run)")
     src.add_argument("--days", type=_positive_int, default=None, metavar="N",
-                     help="USAspending lookback: last N days (default: the whole current DoD fiscal year, "
-                          "Oct 1 → today). USAspending lags 30–90 days, so short windows can come back empty.")
+                     help="USAspending lookback: obligations from the last N days (default 365). DoD contract "
+                          "data is published ~90 days late, so windows under ~120 days come back thin.")
     src.add_argument("--edgar", action="store_true",
                      help="fetch each company's 10-K from SEC EDGAR for gov revenue %% and backlog (slow)")
     src.add_argument("--xbrl", action="store_true",
@@ -176,6 +176,21 @@ _SCORE_HISTORY_PATH  = DATA_DIR / "score_history.json"
 _SIGNAL_LOG_PATH     = DATA_DIR / "signal_log.json"
 _PORTFOLIO_PATH      = DATA_DIR / "portfolio.json"
 _HISTORY_MAX_ENTRIES = 30
+
+
+def _fetch_meta() -> dict:
+    """Window of the last USAspending fetch, with the span that actually has data."""
+    from src.fetch_usaspending import LAST_FETCH_META
+    m = dict(LAST_FETCH_META)
+    if m.get("start"):
+        m["window_label"] = f"{m['start']} → {m['end']}"
+        try:
+            start = datetime.strptime(m["start"], "%Y-%m-%d")
+            through = datetime.strptime(m.get("data_through") or m["end"], "%Y-%m-%d")
+            m["effective_days"] = max((through - start).days, 1)
+        except ValueError:
+            pass
+    return m
 
 
 def _tracking_status(args, live: bool, data_source_fallback) -> tuple[bool, str | None]:
@@ -724,7 +739,8 @@ def run_pipeline(args) -> RunResult:
         run_meta = {
             "contracts_source": args.source,
             "fundamentals": "yfinance (live)" if live else "mock (offline)",
-            "lookback": f"last {args.days} days" if args.days else "fiscal year to date",
+            "lookback": _fetch_meta().get("window_label"),
+            "data_through": _fetch_meta().get("data_through"),
             "data_source_fallback": data_source_fallback,
             "change_tracking": tracking,
             "contracts_analyzed": len(contracts),
@@ -764,7 +780,7 @@ def run_pipeline(args) -> RunResult:
             universe_scores=all_scores,
             deep_dives=args.deep_dives,
             signal_log=signal_log,
-            lookback_days=args.days if args.source == "usaspending" and not data_source_fallback else None,
+            lookback_days=_fetch_meta().get("effective_days") if args.source == "usaspending" and not data_source_fallback else None,
         )
         save_report(report_content, output_path)
         print(f"\nReport → {output_path}")

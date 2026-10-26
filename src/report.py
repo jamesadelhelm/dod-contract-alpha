@@ -2669,34 +2669,33 @@ def generate_report(
     lines += ["---", ""]
 
     # ── 6. Government Funding Durability ──────────────────────────────────────
-    import datetime as _dt_mod
-    _today = _dt_mod.date.today()
     if lookback_days:
-        # Rolling --days window: annualize over that window, not the fiscal year.
-        _window_start = _today - _dt_mod.timedelta(days=lookback_days)
-        _window_label = f"last {lookback_days} days"
-    else:
-        _fy_start_month = 10  # DoD FY starts Oct 1
-        _window_start = (
-            _dt_mod.date(_today.year, _fy_start_month, 1) if _today.month >= _fy_start_month
-            else _dt_mod.date(_today.year - 1, _fy_start_month, 1)
+        # Live USAspending run: annualize over the span that actually has published
+        # data (DoD data lags ~90 days, so a 365-day window holds ~9 months).
+        _days_elapsed = max(lookback_days, 1)
+        _velocity_note = (
+            f"> **Contract velocity** (obligations over {_days_elapsed} days of published data): new money "
+            "obligated on each company's awards in this run's window, annualized, vs. the historical DoD "
+            "revenue run-rate. 📈 accelerating / ➡️ on-track (±15%) / 📉 below run-rate. The fetch keeps "
+            "the largest ~1,000 obligations, so companies with many small awards are understated; "
+            "lumpy multi-year obligations (e.g. a submarine block) can overstate a single year."
         )
-        _window_label = "fiscal year to date"
-    _days_elapsed = (_today - _window_start).days or 1
-    _annualize = 365.0 / _days_elapsed  # scale window contracts to an annual run rate
+    else:
+        # Sample / scraped contracts: values are announced award amounts, not obligations.
+        _days_elapsed = 365
+        _velocity_note = (
+            "> **Contract velocity** (sample or announced awards): award values vs. the historical DoD "
+            "revenue run-rate, treated as one year of awards. Announced values often span several years "
+            "of work, so read a large ratio as a prompt to check, not a forecast."
+        )
+    _annualize = 365.0 / _days_elapsed  # scale window obligations to an annual run rate
 
     lines += [
         "## 6. Government Funding Durability",
         "",
-        f"> **Contract velocity** ({_window_label}, {_window_start} → {_today}): contract awards in this "
-        f"run's {len(all_contracts):,}-award sample, annualized, vs. the historical DoD revenue run-rate. "
-        "📈 accelerating / ➡️ on-track (±15%) / 📉 below run-rate. **Read with care:** USAspending award "
-        "amounts are each award's *cumulative* obligations, and an old multi-year award modified in the "
-        "window counts in full, which can overstate velocity. Conversely the sample keeps only the largest "
-        "awards, which can understate it for primes with hundreds of awards a year. Most reliable for "
-        "specialist/mid-cap names; treat a large ratio as a prompt to check the award history, not a forecast.",
+        _velocity_note,
         "",
-        "| Ticker | DoD Rev% | Gov Rev% | Backlog/Rev | Moat | Sole Source | Window Awards | Velocity | DoD Stability |",
+        "| Ticker | DoD Rev% | Gov Rev% | Backlog/Rev | Moat | Sole Source | Window Value | Velocity | DoD Stability |",
         "|--------|:--------:|:--------:|:-----------:|:----:|:-----------:|:-------------:|:--------:|:-------------:|",
     ]
     for s in ranked_scores:

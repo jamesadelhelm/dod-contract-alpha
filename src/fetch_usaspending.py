@@ -268,10 +268,43 @@ _AWARD_TYPE_MAP = {
 }
 
 
+# FPDS "Type of Contract Pricing" codes. (V is cost-plus-incentive-fee — it was
+# previously mislabeled time-and-materials; Y/Z are T&M / labor-hours.)
+_FIXED_PRICE_CODES = {"A", "B", "J", "K", "L", "M"}
+_COST_PLUS_CODES = {"R", "S", "T", "U", "V"}
+_TM_CODES = {"Y", "Z"}
+
+# FPDS "Extent Competed" codes.
+_SOLE_SOURCE_COMPETITION = {"B", "C", "G", "NDO"}      # not available / not competed / non-competitive DO
+_COMPETED = {"A", "D", "E", "F", "CDO"}                 # full & open, after exclusion, follow-on, SAP, competitive DO
+
+
+def pricing_category(code: Optional[str], description: str = "") -> Optional[str]:
+    """Map an FPDS pricing code (or, failing that, description text) to a category."""
+    c = (code or "").strip().upper()
+    if c in _FIXED_PRICE_CODES:
+        return "Fixed-Price"
+    if c in _COST_PLUS_CODES:
+        return "Cost-Plus"
+    if c in _TM_CODES:
+        return "T&M"
+    if c:
+        return "Other"
+    dl = description.lower()
+    if "firm-fixed-price" in dl or "firm fixed price" in dl or "ffp" in dl:
+        return "Fixed-Price"
+    if "cost-plus" in dl or "cost plus" in dl or "cpff" in dl or "cpaf" in dl:
+        return "Cost-Plus"
+    if "time-and-materials" in dl or "time and materials" in dl:
+        return "T&M"
+    return None
+
+
 def usaspending_awards_to_contracts(raw_awards: List[Dict]) -> List[Dict]:
     """
-    Normalize USAspending award dicts to the same format as sample_contracts.json
-    so parse_contracts.py can ingest them without changes.
+    Normalize USAspending award-search dicts (legacy award-level mode) to the
+    sample_contracts.json format. Note award-search "Award Amount" is the award's
+    LIFETIME obligation; load_from_usaspending() uses transactions instead.
     """
     normalized = []
     for a in raw_awards:
@@ -285,32 +318,6 @@ def usaspending_awards_to_contracts(raw_awards: List[Dict]) -> List[Dict]:
         )
         is_sole = "sole source" in desc.lower() or "sole-source" in desc.lower()
         is_comp = "full and open" in desc.lower() or "competitive" in desc.lower()
-
-        # Map USAspending pricing type codes to human-readable categories
-        _FIXED_PRICE_CODES = {"A", "B", "J", "K", "L", "M"}
-        _COST_PLUS_CODES = {"R", "S", "T", "U"}
-        _TM_CODES = {"V", "W"}
-        raw_pt = (a.get("Type of Contract Pricing") or "").strip().upper()
-        if raw_pt in _FIXED_PRICE_CODES:
-            pricing_type = "Fixed-Price"
-        elif raw_pt in _COST_PLUS_CODES:
-            pricing_type = "Cost-Plus"
-        elif raw_pt in _TM_CODES:
-            pricing_type = "T&M"
-        elif raw_pt in {"Y", "Z", ""}:
-            # Detect from description text as fallback
-            dl = desc.lower()
-            if "firm-fixed-price" in dl or "firm fixed price" in dl or "ffp" in dl:
-                pricing_type = "Fixed-Price"
-            elif "cost-plus" in dl or "cost plus" in dl or "cpff" in dl or "cpaf" in dl:
-                pricing_type = "Cost-Plus"
-            elif "time-and-materials" in dl or "time and materials" in dl:
-                pricing_type = "T&M"
-            else:
-                pricing_type = None
-        else:
-            pricing_type = "Other"
-
         normalized.append({
             "awardee_name": a.get("Recipient Name", "Unknown"),
             "contract_value": float(a.get("Award Amount", 0)) / 1_000_000,  # → millions
@@ -319,43 +326,231 @@ def usaspending_awards_to_contracts(raw_awards: List[Dict]) -> List[Dict]:
             "agency": a.get("Awarding Agency", ""),
             "branch": a.get("Awarding Sub Agency", ""),
             "description": desc[:1000],
-            "location": f"{a.get('Place of Performance City Code','')}, {a.get('Place of Performance State Code','')}".strip(", "),
-            "completion_date": a.get("Period of Performance Current End Date"),
+            "location": a.get("Place of Performance State Code") or "",
+            # "End Date" is the valid award-search field ("Period of Performance
+            # Current End Date" is silently ignored by the API and always came back empty).
+            "completion_date": a.get("End Date") or a.get("Period of Performance Current End Date"),
             "award_date": a.get("Base Obligation Date") or a.get("Last Modified Date"),
             "is_sole_source": is_sole,
             "is_competitive": is_comp,
             "is_idiq": is_idiq,
             "keywords": [],
-            "pricing_type": pricing_type,
+            "pricing_type": pricing_category(a.get("Type of Contract Pricing"), desc),
             "_usaspending_id": a.get("generated_internal_id", ""),
         })
     return normalized
 
 
+# ── Transaction-based fetch (default) ─────────────────────────────────────────
+# Award search ranks awards by LIFETIME value and includes any award with activity
+# in the window, so decade-old mega-contracts (a 2017 Electric Boat award at
+# $35.7B) dominated every run. Transactions report the new obligations actually
+# made in the window — the right measure of contract momentum.
+
+DEFAULT_LOOKBACK_DAYS = 365   # DoD contract data is published with a ~90-day delay
+LAST_FETCH_META: Dict = {}    # window and data-through date of the most recent fetch
+
+_TXN_FIELDS = ["Award ID", "Recipient Name", "Action Date", "Transaction Amount",
+               "Transaction Description", "Award Type", "Awarding Sub Agency", "Mod",
+               "generated_internal_id"]
+_AWARD_META_FIELDS = ["Award ID", "Award Amount", "Start Date", "End Date", "Base Obligation Date",
+                      "NAICS", "PSC", "Contract Award Type", "Description", "generated_internal_id"]
+
+
+def fetch_dod_transactions(start: datetime.date, end: datetime.date, limit: int = 100,
+                           max_pages: int = 10) -> List[Dict]:
+    """Largest DoD contract transactions (obligations) with action dates in [start, end]."""
+    payload = {
+        "filters": {
+            "agencies": [{"type": "awarding", "tier": "toptier", "name": "Department of Defense"}],
+            "time_period": [{"start_date": str(start), "end_date": str(end)}],
+            "award_type_codes": ["A", "B", "C", "D"],
+        },
+        "fields": _TXN_FIELDS, "limit": limit, "sort": "Transaction Amount", "order": "desc",
+    }
+    rows: List[Dict] = []
+    for page in range(1, max_pages + 1):
+        try:
+            data = _post("/search/spending_by_transaction/", {**payload, "page": page}, timeout=60)
+        except USAspendingUnavailable as e:
+            if page == 1:
+                raise
+            print(f"[USAspending] ⚠️  Page {page} failed ({e}) — keeping {len(rows)} transactions")
+            break
+        results = data.get("results", [])
+        rows.extend(results)
+        if len(results) < limit or not data.get("page_metadata", {}).get("hasNext"):
+            break
+    return rows
+
+
+def aggregate_transactions(rows: List[Dict], start: datetime.date) -> Dict[str, Dict]:
+    """Sum obligations per award; keep the largest action's description and the latest date."""
+    awards: Dict[str, Dict] = {}
+    for r in rows:
+        key = r.get("generated_internal_id") or r.get("Award ID")
+        amt = float(r.get("Transaction Amount") or 0)
+        a = awards.setdefault(key, {
+            "award_id": r.get("Award ID"), "generated_id": key, "recipient": r.get("Recipient Name"),
+            "obligated": 0.0, "actions": 0, "latest_action": None, "largest": -1e18,
+            "description": "", "award_type": r.get("Award Type"), "sub_agency": r.get("Awarding Sub Agency"),
+            "new_in_window": False,
+        })
+        a["obligated"] += amt
+        a["actions"] += 1
+        d = r.get("Action Date")
+        if d and (a["latest_action"] is None or d > a["latest_action"]):
+            a["latest_action"] = d
+        if amt > a["largest"]:
+            a["largest"] = amt
+            a["description"] = r.get("Transaction Description") or a["description"]
+        if str(r.get("Mod") or "").strip() in ("0", ""):
+            a["new_in_window"] = True
+    return awards
+
+
+def fetch_award_metadata(award_ids: List[str], batch: int = 100) -> Dict[str, Dict]:
+    """End date, NAICS/PSC, lifetime value etc. for award IDs (PIIDs), keyed by PIID."""
+    meta: Dict[str, Dict] = {}
+    for i in range(0, len(award_ids), batch):
+        chunk = award_ids[i:i + batch]
+        payload = {
+            "filters": {"award_ids": chunk, "award_type_codes": ["A", "B", "C", "D"],
+                        "agencies": [{"type": "awarding", "tier": "toptier", "name": "Department of Defense"}]},
+            "fields": _AWARD_META_FIELDS, "limit": 100, "page": 1, "sort": "Award Amount", "order": "desc",
+        }
+        try:
+            data = _post("/search/spending_by_award/", payload, timeout=60)
+        except USAspendingUnavailable as e:
+            print(f"[USAspending] ⚠️  Award metadata lookup failed ({e}) — continuing without it")
+            continue
+        for r in data.get("results", []):
+            meta[r.get("Award ID")] = r
+    return meta
+
+
+def transactions_to_contracts(awards: Dict[str, Dict], meta: Dict[str, Dict],
+                              min_amount_millions: float) -> List[Dict]:
+    """Normalize aggregated awards to the sample_contracts.json format (values in $M)."""
+    out = []
+    for a in awards.values():
+        obligated_m = a["obligated"] / 1_000_000
+        if obligated_m < min_amount_millions:
+            continue
+        m = meta.get(a["award_id"], {})
+        award_type = (m.get("Contract Award Type") or a.get("award_type") or "").strip().upper()
+        if a["new_in_window"]:
+            contract_type = _AWARD_TYPE_MAP.get(award_type, "New Award")
+        else:
+            contract_type = "Modification" if award_type == "DEFINITIVE CONTRACT" else _AWARD_TYPE_MAP.get(award_type, "Modification")
+        psc = (m.get("PSC") or {}).get("description") or ""
+        naics = (m.get("NAICS") or {}).get("description") or ""
+        desc = " | ".join(x for x in [a["description"], m.get("Description") or "",
+                                      f"PSC: {psc}" if psc else "", f"NAICS: {naics}" if naics else ""] if x)
+        lifetime = m.get("Award Amount")
+        out.append({
+            "awardee_name": a["recipient"] or "Unknown",
+            "contract_value": round(obligated_m, 3),          # new obligations in the window
+            "funded_amount": round(obligated_m, 3),           # obligations are funded money
+            "lifetime_value_millions": round(lifetime / 1e6, 1) if lifetime else None,
+            "contract_type": contract_type,
+            "agency": "Department of Defense",
+            "branch": a["sub_agency"] or "",
+            "description": desc[:1000],
+            "completion_date": m.get("End Date"),
+            "award_date": a["latest_action"],
+            "is_sole_source": False,      # set from award detail (extent competed) after resolution
+            "is_competitive": False,
+            "is_idiq": "indefinite" in desc.lower() or "idiq" in desc.lower(),
+            "keywords": [],
+            "pricing_type": pricing_category(None, desc),
+            "_usaspending_id": a["generated_id"],
+            "_actions_in_window": a["actions"],
+        })
+    out.sort(key=lambda c: c["contract_value"], reverse=True)
+    return out
+
+
+def fetch_award_competition(generated_id: str) -> Optional[Dict]:
+    """Pricing type and extent-competed for one award (award detail endpoint)."""
+    try:
+        time.sleep(REQUEST_DELAY)
+        r = requests.get(f"{BASE_URL}/awards/{generated_id}/", headers=HEADERS, timeout=30)
+        if r.status_code != 200:
+            return None
+        ltd = r.json().get("latest_transaction_contract_data") or {}
+    except Exception:
+        return None
+    comp = (ltd.get("extent_competed") or "").strip().upper()
+    return {
+        "pricing_type": pricing_category(ltd.get("type_of_contract_pricing")),
+        "is_sole_source": comp in _SOLE_SOURCE_COMPETITION,
+        "is_competitive": comp in _COMPETED,
+        "offers": ltd.get("number_of_offers_received"),
+    }
+
+
 def load_from_usaspending(days_back: Optional[int] = None, min_amount_millions: float = 5.0) -> List[Dict]:
     """
-    Main entry: fetch from USAspending and return normalized contract dicts.
+    Main entry: DoD contract obligations from USAspending, one record per award.
 
-    days_back=None (default) fetches the whole current DoD fiscal year (Oct 1 →
-    today) to work around USAspending's 30–90 day data lag; days_back=N fetches
-    a rolling N-day window instead.
+    Window: the last `days_back` days (default 365). DoD procurement data is
+    published with a ~90-day delay, so the most recent quarter is always thin —
+    a fiscal-year-to-date window was nearly empty from October to December.
+    Each record's contract_value is the money obligated on that award *within the
+    window* (summed over its transactions), not the award's lifetime total.
 
     Raises USAspendingUnavailable on a network/API failure or zero results.
-    Falling back to demo data is the caller's decision (see
-    parse_contracts.load_and_enrich), so it can be flagged in the report.
     """
-    start, end = fetch_window(days_back)
-    print(f"[USAspending] Fetching DoD contracts ({start} → {end}, min ${min_amount_millions:.0f}M)")
-    raw = fetch_recent_dod_awards(
-        days_back=days_back,
-        limit=100,
-        min_award_amount=min_amount_millions * 1_000_000,
-    )
-    if not raw:
+    days = days_back or DEFAULT_LOOKBACK_DAYS
+    end = datetime.date.today()
+    start = end - datetime.timedelta(days=days)
+    print(f"[USAspending] Fetching DoD contract obligations ({start} → {end}, ≥${min_amount_millions:.0f}M per award)")
+    rows = fetch_dod_transactions(start, end)
+    if not rows:
         raise USAspendingUnavailable(
-            f"0 awards returned for {start} → {end} (usually an outage or the 30–90 day "
-            "reporting lag — try a longer window or the default fiscal-year mode)"
+            f"0 transactions returned for {start} → {end} (usually an outage, or the ~90-day DoD "
+            "publication delay with a short --days window)"
         )
-    normalized = usaspending_awards_to_contracts(raw)
-    print(f"[USAspending] Normalized {len(normalized)} contracts")
-    return normalized
+    awards = aggregate_transactions(rows, start)
+    meta = fetch_award_metadata([a["award_id"] for a in awards.values() if a["award_id"]])
+    contracts = transactions_to_contracts(awards, meta, min_amount_millions)
+    data_through = max((r.get("Action Date") or "" for r in rows), default="") or None
+    LAST_FETCH_META.clear()
+    LAST_FETCH_META.update({"start": str(start), "end": str(end), "data_through": data_through,
+                            "transactions": len(rows), "awards": len(contracts)})
+    print(f"[USAspending] {len(rows)} transactions → {len(contracts)} awards "
+          f"(data through {data_through or 'unknown'})")
+    if not contracts:
+        raise USAspendingUnavailable(f"no awards with ≥${min_amount_millions:.0f}M obligated in {start} → {end}")
+    return contracts
+
+
+def enrich_competition(contracts, max_per_ticker: int = 5, workers: int = 6) -> int:
+    """
+    Fill pricing type and sole-source / competed status from the award detail
+    endpoint for each public company's largest awards (description text almost
+    never says "sole source"). Returns the number of awards enriched.
+    """
+    from collections import defaultdict
+    from concurrent.futures import ThreadPoolExecutor
+    by_ticker = defaultdict(list)
+    for c in contracts:
+        if c.ticker and c.usaspending_id:
+            by_ticker[c.ticker].append(c)
+    targets = [c for cs in by_ticker.values()
+               for c in sorted(cs, key=lambda x: x.contract_value or 0, reverse=True)[:max_per_ticker]]
+    if not targets:
+        return 0
+    with ThreadPoolExecutor(max_workers=workers) as pool:
+        details = list(pool.map(lambda c: fetch_award_competition(c.usaspending_id), targets))
+    n = 0
+    for c, d in zip(targets, details):
+        if not d:
+            continue
+        n += 1
+        c.is_sole_source = d["is_sole_source"]
+        c.is_competitive = d["is_competitive"]
+        if d["pricing_type"]:
+            c.pricing_type = d["pricing_type"]
+    return n

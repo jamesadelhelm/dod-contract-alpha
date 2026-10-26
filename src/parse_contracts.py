@@ -275,12 +275,12 @@ def _warn_fallback(note: str) -> None:
 def load_and_enrich(source: str = "mock", days_back: Optional[int] = None) -> tuple[List[Contract], Optional[str]]:
     """
     Main entry: load contracts from 'mock', 'live' (defense.gov), or 'usaspending'.
-    source='usaspending': fetch from USAspending.gov API (best structured data)
+    source='usaspending': fetch DoD obligations from the USAspending.gov API (best structured data)
     source='live'       : scrape defense.gov HTML (good for same-day announcements)
     source='mock'       : use sample_contracts.json (offline / testing)
 
-    days_back (usaspending only): None = current DoD fiscal year to date;
-    N = rolling window of the last N days.
+    days_back (usaspending only): rolling window of the last N days (default 365 —
+    DoD data is published ~90 days late, so short windows are thin).
 
     Returns (contracts, fallback_note). fallback_note is None on a clean load; when
     a requested live source fails and the loader falls back to the bundled
@@ -294,6 +294,14 @@ def load_and_enrich(source: str = "mock", days_back: Optional[int] = None) -> tu
             from src.fetch_usaspending import load_from_usaspending
             raw_dicts = load_from_usaspending(days_back=days_back)
             raw_contracts = parse_from_json_list(raw_dicts)
+            enriched = enrich_contracts(raw_contracts)
+            try:
+                from src.fetch_usaspending import enrich_competition
+                n = enrich_competition(enriched)
+                print(f"[USAspending] Pricing / competition details for {n} awards")
+            except Exception as e:
+                print(f"[USAspending] ⚠️  Competition details unavailable ({e})")
+            return enriched, None
         except Exception as e:
             fallback_note = (
                 f"USAspending fetch failed ({e}) — this run used the bundled "
@@ -341,6 +349,8 @@ def parse_from_json_list(raw_list: list) -> List[Contract]:
             keywords=raw.get("keywords", []),
             raw_text=desc,
             pricing_type=raw.get("pricing_type") or _detect_pricing_type(desc),
+            usaspending_id=raw.get("_usaspending_id") or None,
+            lifetime_value_millions=raw.get("lifetime_value_millions"),
         )
         contracts.append(c)
     return contracts

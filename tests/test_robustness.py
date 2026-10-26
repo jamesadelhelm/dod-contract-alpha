@@ -75,4 +75,4 @@ def test_velocity_annualizes_over_days_window():
     row = next(l for l in out.split("## 6.", 1)[1].splitlines() if l.startswith("| T |"))
     # $100M over 73 days → $500M/yr vs $1,000M DoD revenue → 0.5×
     assert "0.5×" in row
-    assert "last 73 days" in out
+    assert "73 days of published data" in out
