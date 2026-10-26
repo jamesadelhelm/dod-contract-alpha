@@ -578,6 +578,15 @@ def overlay_edgar_into_fundamentals(
         if 0.1 <= ratio <= 15:
             edgar.backlog_to_revenue = round(ratio, 2)
     trusted = edgar.extraction_confidence in ("medium", "high")
+    # DoD revenue is a subset of U.S.-government revenue. A filed government share below
+    # the DoD share being kept usually counts only *direct* sales (e.g. GE's 10% vs. its
+    # defense work through primes) — a definition mismatch, so don't apply it.
+    dod_after = edgar.dod_revenue_pct if edgar.dod_revenue_pct is not None else f.dod_revenue_pct
+    if (edgar.us_government_revenue_pct is not None and dod_after is not None
+            and edgar.us_government_revenue_pct + 1 < dod_after):
+        f.data_notes = (f.data_notes + f" EDGAR government share {edgar.us_government_revenue_pct:g}% "
+                        f"not applied: below the DoD share ({dod_after:g}%), likely direct sales only.").strip()
+        edgar.us_government_revenue_pct = None
     replaced = []
     for fld, val in (("government_revenue_pct", edgar.us_government_revenue_pct),
                      ("dod_revenue_pct", edgar.dod_revenue_pct),

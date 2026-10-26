@@ -180,3 +180,11 @@ def test_backlog_components_and_segments_are_skipped():
     r = EdgarResult(ticker="T")
     _extract_backlog(text, r)
     assert r.total_backlog_millions == 251000.0
+
+
+def test_overlay_rejects_government_share_below_dod_share():
+    f = CompanyFundamentals(ticker="GE", government_revenue_pct=43.0, dod_revenue_pct=42.0)
+    overlay_edgar_into_fundamentals(f, EdgarResult(ticker="GE", us_government_revenue_pct=10.0,
+                                                   total_backlog_millions=1.0, extraction_confidence="medium"))
+    assert f.government_revenue_pct == 43.0 and f.dod_revenue_pct == 42.0
+    assert "not applied" in f.data_notes

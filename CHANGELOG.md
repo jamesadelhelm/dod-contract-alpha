@@ -111,6 +111,9 @@ The gov-share extractor also handles "% of our total consolidated **sales**" phr
   - DoD-subject sentences ("The DoD, our principal U.S. government customer,
     accounted for 63%") are read as DoD share.
   - "derived from sales to US Government customers … was 75%" phrasing is handled.
+- `--edgar` won't apply a filed government share that's below the DoD share it keeps
+  (e.g. GE's 10% direct-sales figure vs. 42% DoD). That combination is impossible and
+  signals a definition mismatch; it's noted in the company's data notes instead.
 - When the filing text states backlog but not revenue, backlog/revenue is computed
   from the company's fundamentals revenue.
 - `--json` run metadata records `--xbrl` / `--edgar`, and `--compare` notes when two
