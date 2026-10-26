@@ -92,9 +92,11 @@ def test_real_ktos_year_list_takes_current_year():
 
 
 def test_real_lmt_department_of_war():
-    text = ("We generated 73% of our net sales from the U.S. Government in 2025, including 63% from the Department "
-            "of War (DoW), also known as the Department of Defense under 10 U.S.C. § 111(a).")
-    assert _extract(text).dod_revenue_pct == 63.0
+    # verbatim from Lockheed Martin's FY2025 10-K
+    text = ("We derived 72% of our total consolidated sales from the U.S. Government in 2025, including 63% from the "
+            "Department of War (DoW), also known as the Department of Defense under 10 U.S.C. § 111(a).")
+    r = _extract(text)
+    assert r.dod_revenue_pct == 63.0 and r.us_government_revenue_pct == 72.0
 
 
 def test_real_avav_dod_subject_sentence():
@@ -165,10 +167,10 @@ def test_audit_curated_flags_discrepancies(monkeypatch, capsys):
     import main as main_module
     import src.edgar as edgar_mod
     monkeypatch.setattr(edgar_mod, "fetch_edgar_data", lambda t: EdgarResult(
-        ticker=t, dod_revenue_pct=63.0, raw_snippets={"dod_revenue_pct": "63% from the Department of War"}))
+        ticker=t, dod_revenue_pct=40.0, raw_snippets={"dod_revenue_pct": "40% from the Department of War"}))
     assert main_module.cli(["--audit-curated", "--tickers", "LMT"]) == 0
     out = capsys.readouterr().out
-    assert "⚠️ LMT" in out and "63" in out and "1 discrepancy flagged" in out
+    assert "⚠️ LMT" in out and "40" in out and "1 discrepancy flagged" in out
 
 
 def test_backlog_components_and_segments_are_skipped():

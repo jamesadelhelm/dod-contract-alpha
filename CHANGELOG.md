@@ -4,6 +4,36 @@ All notable changes to the DoD Contract Intelligence Agent. Newest first.
 
 ## Unreleased
 
+### Curated data corrected from the latest 10-Ks
+Applied after `--audit-curated`. Each value comes from a stated sentence in the
+company's most recent 10-K, recorded in the entry's `data_notes`, with
+`curated_as_of` set to 2026-10-25. Where the 10-K lowers the U.S.-government share
+below the curated DoD share without stating DoD separately, DoD is capped at the
+government share (DoD revenue is a subset).
+
+| Ticker | Field | Was | Now (10-K) |
+|--------|-------|----:|-----------:|
+| LMT | gov % / DoD % / backlog÷rev | 97 / 73 / 2.0 | 72 / 63 / 2.45 |
+| SAIC | gov % / DoD % | 99 / 68 | 98 / 52 |
+| AVAV | DoD % | 88 | 63 |
+| KTOS | gov % / DoD % | 92 / 85 | 68 / 68 (cap) |
+| KBR | gov % / backlog÷rev | 92 / 1.3 | 57 / 2.19 |
+| VSAT | gov % / DoD % | 40 / 35 | 16 / 16 (cap) |
+| TXT | gov % / DoD % | 38 / 35 | 27 / 27 (cap) |
+| TTEK | DoD % | 28 | 11.6 |
+| VVX | gov % / backlog÷rev | 98 / 1.6 | 96 / 2.27 |
+| AMTM / CACI / LDOS | backlog÷rev | 1.4 / 1.5 / 2.0 | 3.33 / 3.28 / 2.78 |
+
+Deliberately **not** changed:
+- **GE:** the 10-K's 10% counts only direct sales to U.S. agencies, while the curated
+  figure includes defense work through primes.
+- **BWXT:** the only figure was derived from two dollar amounts, not stated.
+- **AVAV gov %:** the 10-K gives DoD 63% and international ~28% but no total U.S.
+  government share.
+
+The gov-share extractor also handles "% of our total consolidated **sales**" phrasing
+(it missed Lockheed's 72%).
+
 ### History integrity across enrichment modes
 - Run snapshots record which SEC enrichment was used (`--xbrl` / `--edgar`). When the
   previous run used different enrichment, Changes Since Last Run says so. A live

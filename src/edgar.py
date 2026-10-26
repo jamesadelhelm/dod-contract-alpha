@@ -374,7 +374,7 @@ def _extract_revenue_breakdown(text: str, result: EdgarResult) -> None:
         r'[Uu]\.?[Ss]\.?\s*[Gg]overnment[^.%]{0,200}?'
         r'(?:was|were|represented|accounted\s+for)\s+(?:approximately\s+)?(\d{1,3}(?:\.\d)?)\s*%',
         r'[Uu]\.?[Ss]\.?\s*[Gg]overnment[^.]{0,80}?(\d{1,3}(?:\.\d)?)\s*%(?:,?\s*(?:and\s*)?\d{1,3}(?:\.\d)?\s*%)*\s*of\s*(?:our\s*)?(?:total\s*)?(?:net\s*)?revenue',
-        r'(\d{1,3}(?:\.\d)?)\s*%\s*of\s*(?:our\s*)?(?:total\s*)?revenues?[^.]{0,60}?[Uu]\.?[Ss]\.?\s*[Gg]overnment',
+        r'(\d{1,3}(?:\.\d)?)\s*%\s*of\s*(?:our\s*)?(?:total\s*)?(?:consolidated\s*)?(?:net\s*)?(?:revenues?|sales)[^.]{0,60}?[Uu]\.?[Ss]\.?\s*[Gg]overnment',
         r'[Gg]overnment\s+(?:revenues?|sales?)[^.]{0,80}?(\d{1,3}(?:\.\d)?)\s*%',
         r'approximately\s+(\d{1,3}(?:\.\d)?)\s*%[^.]{0,80}?[Uu]\.?[Ss]\.?\s*[Gg]overnment',
         r'[Uu]\.?[Ss]\.?\s*[Gg]overnment\s+(?:contracts?|customers?)[^.]{0,80}?(\d{1,3}(?:\.\d)?)\s*%',
