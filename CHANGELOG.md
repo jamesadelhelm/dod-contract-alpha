@@ -28,6 +28,16 @@ All notable changes to the DoD Contract Intelligence Agent. Newest first.
   start → latest action date), not the nominal window. The JSON run metadata records
   the window and the data-through date.
 
+### Ticker resolution — live-run findings
+- The EDGAR fallback no longer matches **joint ventures** to public companies.
+  Live examples: "C AND C JOINT VENTURES" → JYNT (The Joint Corp, chiropractic) and
+  contractor JVs like "FLATIRON-AECON JOINT VENTURE".
+- New mappings for unmatched or mismatched live awardees: Dynetics → LDOS, Dell
+  Marketing → DELL. Private, foreign or nonprofit suppressions for Nova Group (was →
+  NVMI, Nova Ltd, at 1.00 confidence), Griffon Aerospace (was → GFF), Kongsberg,
+  Rolls-Royce, Fincantieri Marinette Marine, Ultra Maritime, FlightSafety, Thalle,
+  TOTE, Draper Lab, Johns Hopkins and Martin's Point.
+
 ### Sector classification from PSC / NAICS codes
 - USAspending descriptions now carry the award's PSC and NAICS descriptions. Specific
   codes are a strong vote (PSC +3, NAICS +2); generic ones such as "NATIONAL DEFENSE

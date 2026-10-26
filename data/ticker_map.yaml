@@ -1164,3 +1164,70 @@ parsons electric:
   parent: Parsons Electric (Private; unrelated to Parsons Corp)
   confidence: 1.0
   notes: Minneapolis electrical contractor — stops a false PSN match
+
+# ── Added from live-run review (Oct 2026) ────────────────────────────────────
+dynetics:
+  ticker: LDOS
+  parent: Leidos
+  confidence: 0.95
+  notes: Acquired by Leidos 2020 (hypersonics, space, missile defense)
+dell marketing:
+  ticker: DELL
+  parent: Dell Technologies
+  confidence: 0.9
+  notes: Dell Marketing L.P. — federal hardware/IT sales arm
+dell federal systems:
+  ticker: DELL
+  parent: Dell Technologies
+  confidence: 0.9
+nova group:
+  ticker: null
+  parent: Nova Group, Inc. (Private; Navy construction)
+  confidence: 1.0
+  notes: Stops a false EDGAR match to Nova Ltd (NVMI, semiconductor metrology)
+griffon aerospace:
+  ticker: null
+  parent: Griffon Aerospace (Private; UAS targets)
+  confidence: 1.0
+  notes: Unrelated to Griffon Corp (GFF)
+kongsberg defence:
+  ticker: null
+  parent: Kongsberg Gruppen (Oslo-listed)
+  confidence: 1.0
+rolls-royce corporation:
+  ticker: null
+  parent: Rolls-Royce Holdings (London-listed)
+  confidence: 1.0
+marinette marine:
+  ticker: null
+  parent: Fincantieri Marinette Marine (Fincantieri, Milan-listed)
+  confidence: 1.0
+undersea sensor systems:
+  ticker: null
+  parent: Ultra Maritime (Advent International, private)
+  confidence: 1.0
+flightsafety defense:
+  ticker: null
+  parent: FlightSafety International (Berkshire Hathaway subsidiary)
+  confidence: 1.0
+  notes: Immaterial to BRK — treated as private for this screen
+thalle construction:
+  ticker: null
+  parent: Thalle Construction (Private)
+  confidence: 1.0
+tote services:
+  ticker: null
+  parent: TOTE (Saltchuk, private)
+  confidence: 1.0
+charles stark draper laboratory:
+  ticker: null
+  parent: Draper Laboratory (Nonprofit)
+  confidence: 1.0
+johns hopkins:
+  ticker: null
+  parent: Johns Hopkins (Nonprofit / university)
+  confidence: 1.0
+martins point health care:
+  ticker: null
+  parent: Martin's Point Health Care (Nonprofit)
+  confidence: 1.0

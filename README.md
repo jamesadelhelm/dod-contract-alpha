@@ -126,7 +126,7 @@ section in detail.
 |               --days N for a rolling window. Up to 1,000 awards by value.    |
 +-----------------------------------------------------------------------------+
 |  2. RESOLVE   awardee name → public ticker, 3 passes:                        |
-|                 • 237-entry curated subsidiary map  (ELECTRIC BOAT → GD)     |
+|                 • 252-entry curated subsidiary map  (ELECTRIC BOAT → GD)     |
 |                 • prefix / fuzzy match              (HUMANA GOVT → HUM)      |
 |                 • SEC EDGAR company index fallback  (~10,000 tickers, cached)|
 |               unresolved awardees → Section 8 (coverage gap)                 |
@@ -335,7 +335,7 @@ All thresholds, point tables and adjustments are in [docs/METHODOLOGY.md](docs/M
 ### Ticker resolution
 
 USAspending names are often subsidiaries. The first resolution pass is the curated map
-(237-entry `data/ticker_map.yaml`: 184 public tickers, 53 explicit private suppressions).
+(252-entry `data/ticker_map.yaml`: 187 public tickers, 65 explicit private suppressions).
 Keys are matched case-insensitively.
 
 ```yaml

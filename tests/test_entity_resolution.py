@@ -79,3 +79,23 @@ def test_ticker_map_entries_are_well_formed():
         assert isinstance(entry, dict), key
         assert "ticker" in entry and "parent" in entry, key
         assert 0 < float(entry["confidence"]) <= 1.0, key
+
+
+@pytest.mark.parametrize("awardee", [
+    "C AND C JOINT VENTURES LLC", "FLATIRON-AECON JOINT VENTURE", "KIEWIT-ALBERICI SIOP MACC AJV",
+    "DRAGADOS/HAWAIIAN DREDGING/ORION JV",
+])
+def test_edgar_fallback_skips_joint_ventures(awardee, monkeypatch):
+    import src.edgar_company_lookup as ecl
+    monkeypatch.undo()  # use the real EDGAR lookup (the autouse fixture stubs it)
+    monkeypatch.setattr(ecl, "_get_index", lambda: [{"ticker": "JYNT", "title": "JOINT Corp",
+                                                     "norm": "joint", "compact": "joint"}])
+    assert ecl.lookup_ticker_from_edgar(awardee) == (None, None, 0.0)
+
+
+@pytest.mark.parametrize("awardee, ticker", [
+    ("DYNETICS, INC.", "LDOS"), ("DELL MARKETING L.P.", "DELL"),
+    ("NOVA GROUP, INC.", None), ("GRIFFON AEROSPACE, INC.", None),
+])
+def test_live_run_mappings(awardee, ticker):
+    assert er.resolve_ticker(awardee)[0] == ticker

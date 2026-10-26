@@ -211,6 +211,9 @@ def _save_cache(cache: dict) -> None:
 
 # ── Public API ────────────────────────────────────────────────────────────────
 
+_JV_RE = re.compile(r"\bjoint ventures?\b|\bj\.?v\.?\b|\bajv\b|\bmatoc\b", re.IGNORECASE)
+
+
 def lookup_ticker_from_edgar(
     awardee_name: str,
     min_confidence: float = MIN_EDGAR_CONFIDENCE,
@@ -221,6 +224,11 @@ def lookup_ticker_from_edgar(
     Returns (ticker, company_title, confidence) or (None, None, 0.0).
     Results are cached so repeated lookups are instant.
     """
+    # Joint ventures are separate legal entities — fuzzy-matching one to a public
+    # company that shares a word is wrong ("C AND C JOINT VENTURES" → The Joint Corp).
+    if _JV_RE.search(awardee_name):
+        return None, None, 0.0
+
     cache = _load_cache()
     key   = awardee_name.lower().strip()
 
