@@ -2,7 +2,11 @@
 
 All notable changes to the DoD Contract Intelligence Agent. Newest first.
 
-## Unreleased
+## 2.1.0 — 2026-12-03
+
+Maintainability, data freshness and documentation: the report generator is split into
+one function per section, 17 curated entries are refreshed from the latest 10-Ks, and the
+README is shorter, with screenshots and a working architecture diagram.
 
 ### Maintainability
 - `generate_report` was one 1,654-line function. It's now a short outline that calls one
