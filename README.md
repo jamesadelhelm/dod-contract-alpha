@@ -1,14 +1,72 @@
 # DoD Contract Intelligence Agent
 
-An equity-research screen built on U.S. Department of Defense contract awards. It pulls awards
-from USAspending.gov, resolves each awardee (often a subsidiary like `ELECTRIC BOAT CORPORATION`)
-to its public parent ticker, fetches fundamentals, and scores every company through a
-Buffett/Graham quality-and-value framework with a three-scenario DCF. The output is a ranked
-markdown report that says, for each name, whether to **buy, start a partial position, wait for
-a better price, monitor, or pass**, and how much to allocate.
+[![tests](https://github.com/jamesadelhelm/dod-contract-alpha/actions/workflows/tests.yml/badge.svg)](https://github.com/jamesadelhelm/dod-contract-alpha/actions/workflows/tests.yml)
+![Python 3.9–3.13](https://img.shields.io/badge/python-3.9%E2%80%933.13-blue)
+[![License: MIT](https://img.shields.io/badge/license-MIT-green)](LICENSE)
+[![Lint: ruff](https://img.shields.io/badge/lint-ruff-informational)](https://github.com/astral-sh/ruff)
+
+**An equity-research pipeline that turns U.S. Department of Defense contract awards into a
+ranked, position-sized watchlist of public companies.**
+
+The DoD obligates hundreds of billions of dollars a year, but awards go to legal entities
+(`ELECTRIC BOAT CORPORATION`, `VERTEX AEROSPACE LLC`), not stock tickers. This tool pulls
+twelve months of DoD obligations from USAspending.gov, resolves each awardee to its public
+parent, enriches it with market data and SEC filings, and runs every company through a
+quality-and-value score and a three-scenario discounted-cash-flow model. The output is a
+markdown report that says, for each name, whether to **buy, start a partial position, wait
+for a better price, monitor, or pass**, and how much of a portfolio to allocate.
+
+**See the output:** [one-page brief](docs/examples/sample_brief.md) ·
+[full report](docs/examples/sample_report.md) (both from a live run on 2026-12-03)
 
 > **Research tool only. Not investment advice.** Scores are a starting point for your own
 > diligence, not a decision. The weights have not been backtested (see [Limitations](#limitations)).
+
+---
+
+## Highlights
+
+- **Four live data sources, one pipeline.** It combines the USAspending REST API (transaction,
+  award and recipient endpoints), SEC EDGAR (10-K text and XBRL financial facts), Yahoo
+  Finance and the daily war.gov contract announcements. Transient failures are retried with
+  backoff, award details are cached on disk, and a run that can't reach USAspending falls
+  back to bundled data with a visible warning instead of failing.
+- **Entity resolution.** Subsidiary names are matched to public parents in three passes: a
+  curated map of 250+ subsidiaries, whole-word fuzzy matching, and an SEC company-index fallback
+  guarded against joint-venture false positives.
+- **Valuation engine.** It computes a six-component score (quality, value, DoD revenue
+  stability, management, contract catalyst, balance sheet) and a 10-year owner-earnings DCF
+  with bear/base/bull and stress cases. A reverse DCF shows the growth the current price
+  implies, and every rate-sensitivity figure is an exact re-run of the model, not an
+  approximation.
+- **Portfolio construction.** Deployment tiers come from DCF margins of safety, with
+  sizing, correlated-cluster caps and smaller positions ahead of earnings. Run-to-run
+  tracking raises SELL / REDUCE / REVIEW signals, and a log of allocation signals measures
+  the tool's own out-of-sample track record.
+- **Built to be trusted.** Missing data scores as neutral, never as best case. Values are
+  obligations within the window, not lifetime contract ceilings. 10-K extraction rules were
+  tuned against 27 real filings, and `--audit-curated` checks hand-maintained data against
+  the latest 10-Ks.
+- **Tested.** Nearly 500 offline tests run on Python 3.9–3.13 in GitHub Actions, along with ruff
+  lint. They include end-to-end CLI runs, fixtures from a real war.gov announcement, and
+  tests that fail when this README drifts from the code.
+
+**Stack:** Python · requests · BeautifulSoup · curl_cffi · yfinance · PyYAML · pytest · ruff ·
+GitHub Actions
+
+```mermaid
+flowchart LR
+    A[USAspending API<br/>DoD obligations] --> R
+    W[war.gov daily<br/>announcements] -. --source live .-> R
+    R[Entity resolution<br/>awardee → ticker] --> E
+    Y[Yahoo Finance<br/>prices, multiples] --> E
+    S[SEC EDGAR<br/>10-K text, XBRL] -. --edgar / --xbrl .-> E
+    C[Curated overlay<br/>DoD %, backlog, moat] --> E
+    E[Enrich + classify sector] --> SC[Score<br/>6 components]
+    SC --> D[DCF<br/>bear/base/bull/stress]
+    D --> P[Tiers, sizing,<br/>cluster caps]
+    P --> O[Markdown report · brief<br/>JSON · CSV · alerts]
+```
 
 **Contents:** [Quick start](#quick-start) · [What you get](#what-you-get) ·
 [How it works](#how-it-works) · [Command-line reference](#command-line-reference) ·
@@ -111,7 +169,8 @@ A full report has a linked table of contents and these sections:
 | 11. Data Quality & Limitations | Per-company data completeness, score stability across runs, known limitations |
 
 `--brief` writes a one-page version (situation summary, actionable names, one-line thesis
-and top risks per PA+ name) for a PM email or a morning check. `--json` and `--csv` write
+and top risks per PA+ name) for a PM email or a morning check. Examples of both from a live
+run are in [docs/examples/](docs/examples/). `--json` and `--csv` write
 machine-readable exports. The [report guide](docs/REPORT_GUIDE.md) walks through every
 section in detail.
 
@@ -152,9 +211,9 @@ section in detail.
 
 `--source live` scrapes the daily DoD contract announcements (war.gov, formerly defense.gov)
 instead of USAspending. It reads the latest day's announcement and skips shared multiple-award
-ceilings that can't be attributed to one company. It's a same-day news view, so it isn't
-compared with or saved into run history,
-which is useful for same-day awards that USAspending hasn't published yet. `--source mock`
+ceilings that can't be attributed to one company. That's useful for same-day awards
+that USAspending hasn't published yet; as a one-day news view, it isn't compared with or
+saved into run history. `--source mock`
 uses the 21 bundled sample contracts (20 public companies).
 
 ---
@@ -468,19 +527,17 @@ Positions that won no contracts in the current window still get a current price.
 | **Offline mode** | No earnings dates, liquidity or live rates, so earnings-window sizing and liquidity filters don't fire |
 | **First-pass screen** | Not a substitute for reading the 10-K, listening to calls, or building your own model. Use it to decide where to spend research time |
 
-*Contract data: public domain (USAspending.gov). Market data: yfinance (subject to Yahoo's terms
-of service).*
-
 ---
 
 ## Development
 
 ```bash
-pip install -e ".[dev]"      # or: pip install pytest
+pip install -e ".[dev]"      # pytest and ruff
 python3 -m pytest            # full suite, offline, a few seconds
+ruff check .                 # lint (config in pyproject.toml)
 ```
 
-The suite runs entirely offline, and GitHub Actions runs it on Python 3.9–3.13 for every
+The suite runs entirely offline, and GitHub Actions runs it on Python 3.9–3.13, plus ruff, for every
 push and pull request (`.github/workflows/tests.yml`). It includes end-to-end CLI runs against the mock data, plus
 tests that keep this README in sync with the data files and the CLI flags.
 
@@ -495,7 +552,8 @@ dod_contract_agent/
 │   └── portfolio_template.json
 ├── docs/
 │   ├── REPORT_GUIDE.md        # section-by-section guide to the report
-│   └── METHODOLOGY.md         # scoring, DCF and sizing rules
+│   ├── METHODOLOGY.md         # scoring, DCF and sizing rules
+│   └── examples/              # sample report and brief from a live run
 ├── src/
 │   ├── fetch_usaspending.py   # USAspending API client
 │   ├── parse_contracts.py     # contract parsing, war.gov announcement scrape, source fallback
@@ -508,8 +566,14 @@ dod_contract_agent/
 │   ├── report.py              # allocations, markdown report, --brief
 │   ├── export.py              # JSON / CSV exports
 │   ├── edgar.py               # 10-K text + XBRL extraction (--edgar / --xbrl)
+│   ├── track_record.py        # allocation-signal log and its returns
 │   └── models.py              # dataclasses
 └── tests/
 ```
 
 `setup_live.sh` installs the dependencies and prints example commands.
+
+## License
+
+[MIT](LICENSE). Contract data is public domain (USAspending.gov); market data comes from
+yfinance and is subject to Yahoo's terms of service.

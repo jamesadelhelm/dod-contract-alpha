@@ -6,6 +6,7 @@ build-backend = "setuptools.build_meta"
 name = "dod-contract-agent"
 dynamic = ["version"]
 description = "Ranks public companies winning DoD contracts with a Buffett/Graham score and 3-scenario DCF"
+license = { text = "MIT" }
 readme = "README.md"
 requires-python = ">=3.9"
 dependencies = [
@@ -17,7 +18,7 @@ dependencies = [
 ]
 
 [project.optional-dependencies]
-dev = ["pytest>=7"]
+dev = ["pytest>=7", "ruff>=0.6"]
 
 [project.scripts]
 # Data and reports resolve relative to config.py, so install editable: pip install -e .

@@ -2,7 +2,18 @@
 
 All notable changes to the DoD Contract Intelligence Agent. Newest first.
 
-## Unreleased
+## 2.0.0 — 2026-12-03
+
+Accuracy, usability and documentation pass, driven by live end-to-end runs against
+USAspending, SEC EDGAR, Yahoo Finance and war.gov. Breaking changes: the default
+USAspending window is now the trailing 12 months, and `--json` writes schema v2 (a wrapper
+object with run metadata; companies are under `companies`).
+
+### Repository
+- MIT license.
+- ruff lint config in `pyproject.toml`, and a lint job in CI.
+- Sample brief and full report from a live run in `docs/examples/`.
+- The README opens with highlights and an architecture diagram.
 
 ### Curated data corrected from the latest 10-Ks
 Applied after `--audit-curated`. Each value comes from a stated sentence in the

@@ -29,7 +29,7 @@ from src.parse_contracts import load_and_enrich
 from src.report import annotate_scores, assess_position, fmt_usd, generate_report, save_report
 from src.scoring import score_company
 
-__version__ = "1.1.0"
+__version__ = "2.0.0"
 
 _EPILOG = """\
 examples:

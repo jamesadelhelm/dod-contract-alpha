@@ -37,3 +37,5 @@ data/award_detail_cache.json
 
 # macOS
 .DS_Store
+.pytest_cache/
+.ruff_cache/
