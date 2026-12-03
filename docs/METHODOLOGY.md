@@ -50,7 +50,7 @@ final = 0.25·Buffett + 0.20·Graham + 0.20·DoD + 0.15·Management + 0.10·Cata
 ```
 
 Each component scores 0–100. The weights are judgment-calibrated, not regression-fitted (see
-the README's Limitations).
+the [limitations](USAGE.md#limitations)).
 
 ---
 

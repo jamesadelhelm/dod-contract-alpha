@@ -1,6 +1,6 @@
 """
-Every command-line flag must be documented in README.md, and the README must
-not document flags that don't exist. setup_live.sh once shipped example
+Every command-line flag must be documented in the usage guide (docs/USAGE.md),
+and no doc may mention a flag that doesn't exist. setup_live.sh once shipped example
 commands using a `--live` flag that never existed; this keeps the docs honest.
 """
 import re
@@ -8,7 +8,9 @@ import re
 import main as main_module
 from config import BASE_DIR
 
-README = (BASE_DIR / "README.md").read_text()
+USAGE = (BASE_DIR / "docs" / "USAGE.md").read_text()
+DOCS = {p.relative_to(BASE_DIR): p.read_text()
+        for p in [BASE_DIR / "README.md", *(BASE_DIR / "docs").glob("*.md")]}
 
 
 def _parser_flags():
@@ -19,14 +21,14 @@ def _parser_flags():
 
 
 def test_every_flag_is_documented():
-    missing = sorted(f for f in _parser_flags() if f"`{f}" not in README)
-    assert not missing, f"flags missing from README.md: {missing}"
+    missing = sorted(f for f in _parser_flags() if f"`{f}" not in USAGE)
+    assert not missing, f"flags missing from docs/USAGE.md: {missing}"
 
 
-def test_readme_documents_no_phantom_flags():
-    documented = set(re.findall(r"`(--[a-z][a-z-]*)", README))
-    phantom = sorted(documented - _parser_flags())
-    assert not phantom, f"README.md documents flags that don't exist: {phantom}"
+def test_docs_mention_no_phantom_flags():
+    for path, text in DOCS.items():
+        phantom = sorted(set(re.findall(r"`(--[a-z][a-z-]*)", text)) - _parser_flags())
+        assert not phantom, f"{path} documents flags that don't exist: {phantom}"
 
 
 def test_setup_script_uses_real_flags():
