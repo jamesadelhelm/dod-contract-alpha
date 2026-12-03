@@ -2,6 +2,45 @@
 
 All notable changes to the DoD Contract Intelligence Agent. Newest first.
 
+## Unreleased
+
+### Maintainability
+- `generate_report` was one 1,654-line function. It's now a short outline that calls one
+  function per report section, and each company's deep dive is split into thesis,
+  management, DCF, key-signals and contract-scorecard parts. Output is unchanged: ten
+  captured report runs render byte-for-byte identical before and after.
+- The version lives in one place (`src/__init__.py`). The report footer said "v1.0".
+
+### Curated data refreshed from the latest 10-Ks (2026-12-03)
+Values come from stated 10-K sentences, recorded in each entry's `data_notes`. Backlog
+ratios use revenue from the same filing (SEC XBRL). Where a government share fell below
+the curated DoD share, DoD is capped at it.
+
+| Ticker | Field | Was | Now |
+|--------|-------|----:|----:|
+| RTX | gov % / DoD % / backlog÷rev | 67 / 62 / 1.9 | 46 / 46 / 3.02 |
+| BWXT | gov % / DoD % | 93 / 82 | 68 / 68 |
+| BAH | gov % / DoD % / backlog÷rev | 97 / 52 / 1.9 | 98 / 54 / 3.40 |
+| CW | gov % / DoD % / backlog÷rev | 65 / 62 / 1.6 | 58 / 58 / 1.17 |
+| OSK | gov % / DoD % | 35 / 30 | 20 / 20 |
+| LHX | gov % / DoD % / backlog÷rev | 80 / 78 / 2.0 | 75 / 75 / 1.77 |
+| BA | gov % / DoD % / backlog÷rev | 42 / 40 / 8.5 | 35 / 35 / 7.6 |
+| GD | gov % / backlog÷rev | 70 / 2.8 | 68 / 2.25 |
+| FLR / OLN | gov % | 25 / 12 | 17 / 13 |
+| HON / PSN / NOC / HII | backlog÷rev | 1.8 / 1.8 / 2.4 / 4.1 | 1.0 / 1.37 / 2.28 / 4.25 |
+| AMTM / LDOS / CACI | backlog÷rev | 3.33 / 2.78 / 3.28 | 3.49 / 2.85 / 3.34 |
+
+GE is unchanged: its 10-K's 10% counts only direct sales. Twenty entries, mostly
+commercial companies whose 10-Ks don't break out government revenue, still carry their
+June dates and will show the staleness flag until someone reviews them by hand.
+
+### `--audit-curated`
+- Backlog ratios divide by the filing's own revenue (XBRL) instead of the curated
+  revenue, which could be years old. CACI's curated $7.7B against $9.6B filed turned
+  3.3× into a false 4.2×.
+- A segment's backlog ("BCA total backlog of $567B" at Boeing) is no longer read as the
+  company total.
+
 ## 2.0.0 — 2026-12-03
 
 Accuracy, usability and documentation pass, driven by live end-to-end runs against

@@ -1010,7 +1010,7 @@ def _run_audit_curated(tickers=None, threshold_pp: float = 10.0) -> int:
     import json as _json
 
     from config import MOCK_FUNDAMENTALS_PATH
-    from src.edgar import fetch_edgar_data
+    from src.edgar import fetch_edgar_data, fetch_xbrl_financials
     curated = _json.loads(MOCK_FUNDAMENTALS_PATH.read_text())
     tickers = tickers or sorted(curated)
     flagged = 0
@@ -1021,8 +1021,16 @@ def _run_audit_curated(tickers=None, threshold_pp: float = 10.0) -> int:
         entry = curated.get(t, {})
         r = fetch_edgar_data(t)
         rev = entry.get("annual_revenue_millions")
-        b2r = r.backlog_to_revenue or (round(r.total_backlog_millions / rev, 2)
-                                       if r.total_backlog_millions and rev else None)
+        if r.total_backlog_millions:
+            # Divide by the filing's own revenue (XBRL), not the curated figure, which can
+            # be years old: CACI's curated $7.7B vs $9.6B filed turned 3.3x into a false 4.2x.
+            try:
+                filed_rev = fetch_xbrl_financials(t).get("latest_rev")
+            except Exception:  # fall back to the curated revenue
+                filed_rev = None
+            rev = filed_rev / 1e6 if filed_rev else rev
+        b2r = (round(r.total_backlog_millions / rev, 2) if r.total_backlog_millions and rev
+               else r.backlog_to_revenue)
         gov_src = r.raw_snippets.get("gov_revenue_pct") or (
             "(derived: government $ ÷ total revenue $ — verify)" if r.us_government_revenue_pct else None)
         rows = [("gov revenue %", entry.get("government_revenue_pct"), r.us_government_revenue_pct, gov_src),

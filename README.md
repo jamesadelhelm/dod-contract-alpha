@@ -124,9 +124,9 @@ history. Don't act on a report that carries that banner.
 ```
 #   Ticker  Score   Chg   Price  Data   MoS   Bear   Sig  Action          Verdict                       Sector
 -----------------------------------------------------------------------------------------------------------------------------
-1   BWXT     78.6     —    $113  100%  -60%   -73%  6/10  Wait for entry  🟠 High Quality But Expensive Energy / Nuclear
-2   HII      76.8     —    $242  100%  +43%  S+16%  9/10  BUY 6.0%        🟡 Potentially Attractive     Shipbuilding
-3   GD       73.8     —    $288  100%  +27%   S+3%  7/10  BUY 6.0%        🟡 Potentially Attractive     Shipbuilding
+1   HII      76.8     —    $242  100%  +43%  S+16%  9/10  BUY 6.0%        🟡 Potentially Attractive     Shipbuilding
+2   BWXT     75.6     —    $113  100%  -62%   -75%  6/10  Wait for entry  🟠 High Quality But Expensive Energy / Nuclear
+3   GD       72.8     —    $288  100%  +27%   S+3%  7/10  BUY 6.0%        🟡 Potentially Attractive     Shipbuilding
 4   LMT      71.4     —    $463  100%  -20%   -33%  5/10  Wait for entry  🟡 Potentially Attractive     Traditional Defense Prime
 5   NOC      70.5     —    $468  100%  -27%   -43%  5/10  Wait for entry  🟡 Potentially Attractive     Aerospace
 6   CACI     65.8     —    $345  100%  +14%   -25%  4/10  Monitor         🔵 Watchlist                  Consulting / Services
