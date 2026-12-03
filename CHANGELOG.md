@@ -12,6 +12,12 @@ All notable changes to the DoD Contract Intelligence Agent. Newest first.
 - The version lives in one place (`src/__init__.py`). The report footer said "v1.0".
 
 ### Documentation
+- The README is about 130 lines (was ~560): pitch, highlights, diagram, quick start,
+  common commands and links. The full command-line reference, result-reading guide,
+  scoring summary, customization, monitoring and limitations moved unchanged to the new
+  `docs/USAGE.md`, and the doc-sync tests now check that file.
+- The architecture diagram failed to render on GitHub ("Unable to render rich display")
+  because of `--` inside an edge label. It's now a vertical diagram with quoted labels.
 - The README opens with an image of a live run's terminal ranking and shows a screenshot
   of the one-page brief. The ASCII pipeline box is now a table.
 - New `docs/README.md` indexes the guides and explains how to keep the ticker map and
