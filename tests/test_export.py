@@ -28,7 +28,7 @@ def test_json_and_csv_agree(tmp_path):
 
     assert list(rows[0].keys()) == CSV_COLUMNS
     assert len(rows) == len(doc["companies"]) > 0
-    for row, rec in zip(rows, doc["companies"]):
+    for row, rec in zip(rows, doc["companies"], strict=True):
         assert row["ticker"] == rec["ticker"]
         assert row["action"] == rec["deployment"]["action"] != ""
         assert float(row["final_score"]) == rec["final_score"]

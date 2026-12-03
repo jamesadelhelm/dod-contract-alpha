@@ -648,13 +648,13 @@ def enrich_competition(contracts, max_per_ticker: int = 10, workers: int = 4) ->
         with ThreadPoolExecutor(max_workers=workers) as pool:
             fetched = list(pool.map(lambda c: fetch_award_competition(c.usaspending_id), missing))
         today = datetime.date.today().isoformat()
-        for c, d in zip(missing, fetched):
+        for c, d in zip(missing, fetched, strict=True):
             if d:
                 cache[c.usaspending_id] = {**d, "fetched": today}
         _save_detail_cache(cache)
     details = [cache.get(c.usaspending_id) for c in targets]
     n = 0
-    for c, d in zip(targets, details):
+    for c, d in zip(targets, details, strict=True):
         if not d:
             continue
         n += 1
