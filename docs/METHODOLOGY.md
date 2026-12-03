@@ -1,8 +1,8 @@
 # Methodology
 
 The exact rules behind every score, valuation and sizing decision. Thresholds live in
-`config.py` (weights, verdict thresholds, caps, specialist tier) and in the scoring and DCF
-modules (`src/scoring.py`, `src/dcf.py`, `src/report.py`). This document describes the code
+`dod_agent/config.py` (weights, verdict thresholds, caps, specialist tier) and in the scoring,
+DCF and sizing modules (`dod_agent/scoring.py`, `dod_agent/dcf.py`, `dod_agent/report/sizing.py`). This document describes the code
 as it stands, and when the two disagree, the code wins. Please fix the doc.
 
 - [Sector classification](#sector-classification)

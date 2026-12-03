@@ -74,6 +74,8 @@ python3 main.py --source mock --no-live   # offline demo, about a second
 python3 main.py                           # live run, about 30 seconds
 ```
 
+`python3 -m dod_agent` works the same way, and `pip install -e .` adds a `dod-agent` command.
+
 Each run prints a ranking and writes a markdown report to `reports/`. If live data can't be
 fetched, the run falls back to bundled sample data and says so in a `🔶 DATA SOURCE FALLBACK`
 banner. Don't act on a report that has one.
@@ -125,12 +127,19 @@ ruff check .                 # lint
 ```
 
 ```
-main.py            CLI and pipeline orchestration
-config.py          weights, thresholds, caps, sector rules
-src/               fetching, entity resolution, scoring, DCF, reports, exports
-data/              ticker map, curated fundamentals, sample contracts
-docs/              usage guide, report guide, methodology, examples
-tests/             offline test suite
+dod_agent/
+  cli.py                 command line and pipeline orchestration
+  config.py              weights, thresholds, caps, sector rules
+  fetch_usaspending.py   DoD contract data from USAspending
+  parse_contracts.py     contract loading, war.gov scraper, fallback
+  entity_resolution.py   awardee → public ticker
+  edgar.py               10-K text and XBRL extraction
+  fundamentals.py        market data and the curated overlay
+  scoring.py, dcf.py     scores and valuation
+  report/                one module per report part, plus sizing and formatting
+data/                    ticker map, curated fundamentals, sample contracts
+docs/                    usage guide, report guide, methodology, examples
+tests/                   offline test suite
 ```
 
 ## License
