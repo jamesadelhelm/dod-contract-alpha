@@ -7,7 +7,7 @@ and ignored the perfectly usable cached copy.
 """
 import json
 
-from src import edgar_company_lookup as ecl
+from dod_agent import edgar_company_lookup as ecl
 
 
 def _boom(*a, **k):

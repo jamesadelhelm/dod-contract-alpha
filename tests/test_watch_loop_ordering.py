@@ -9,7 +9,7 @@ snapshot it loaded before saving, and --watch reuses them.
 """
 from unittest.mock import patch
 
-import main as main_module
+from dod_agent import cli as main_module
 
 
 def test_alerts_compare_against_previous_snapshot_before_it_is_overwritten():
@@ -60,7 +60,7 @@ def test_earnings_alert_fires_once_per_event():
     import datetime as dt
     from types import SimpleNamespace as NS
 
-    from src.models import CompanyFundamentals, Verdict
+    from dod_agent.models import CompanyFundamentals, Verdict
     soon = (dt.date.today() + dt.timedelta(days=4)).isoformat()
     s = NS(ticker="GD", verdict=Verdict.POTENTIALLY_ATTRACTIVE, final_score=77.0, dcf=NS(bear_mos=14.0))
     fmap = {"GD": CompanyFundamentals(ticker="GD", next_earnings_date=soon)}

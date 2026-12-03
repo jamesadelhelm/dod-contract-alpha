@@ -2,8 +2,8 @@
 from datetime import date
 from types import SimpleNamespace
 
-from src.models import CompanyFundamentals, Verdict
-from src.track_record import track_record_lines, update_signal_log
+from dod_agent.models import CompanyFundamentals, Verdict
+from dod_agent.track_record import track_record_lines, update_signal_log
 
 
 def _s(ticker, size, action="BUY", score=72.0, verdict=Verdict.POTENTIALLY_ATTRACTIVE):

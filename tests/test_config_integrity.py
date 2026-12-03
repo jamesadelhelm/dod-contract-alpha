@@ -3,9 +3,9 @@ config.py integrity: values that are silently ignored or mis-weighted when wrong
 """
 import pytest
 
-import config
-from src.models import Sector
-from src.report import RISK_CLUSTERS
+from dod_agent import config
+from dod_agent.models import Sector
+from dod_agent.report import RISK_CLUSTERS
 
 
 def test_score_weights_sum_to_one():
@@ -43,7 +43,7 @@ def test_risk_cluster_caps_fit_under_full_position_sum():
 
 
 def test_edgar_cik_map_downloaded_once(monkeypatch):
-    from src import edgar
+    from dod_agent import edgar
     calls = {"n": 0}
 
     class _Resp:

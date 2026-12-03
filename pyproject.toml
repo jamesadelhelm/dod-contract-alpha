@@ -21,18 +21,15 @@ dependencies = [
 dev = ["pytest>=7", "ruff>=0.6"]
 
 [project.scripts]
-# Data and reports resolve relative to config.py, so install editable: pip install -e .
-dod-agent = "main:cli"
-
-[tool.setuptools]
-py-modules = ["main", "config"]
+# data/ and reports/ live at the repository root, so install editable: pip install -e .
+dod-agent = "dod_agent.cli:cli"
 
 [tool.setuptools.dynamic]
-version = {attr = "src.__version__"}
+version = {attr = "dod_agent.__version__"}
 
 [tool.setuptools.packages.find]
 where = ["."]
-include = ["src*"]
+include = ["dod_agent*"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

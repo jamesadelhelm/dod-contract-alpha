@@ -169,7 +169,7 @@ python3 main.py --min-liquidity 2                 # drop names trading < $2M/day
 
 # What did my config change do? Export before and after, then diff:
 python3 main.py --source mock --no-live --no-report --json before.json
-#   …edit config.py or data/mock_fundamentals.json…
+#   …edit dod_agent/config.py or data/mock_fundamentals.json…
 python3 main.py --source mock --no-live --no-report --json after.json
 python3 main.py --compare before.json after.json
 ```
@@ -343,7 +343,7 @@ Minimum useful entry for a new ticker:
 
 Sector drives DCF growth and terminal rates, so a misclassification compounds. When contract
 wording consistently mislabels a company (e.g. Leidos IT work described as "logistics"), pin it
-in `TICKER_SECTOR_OVERRIDES` in `config.py`. The same file holds the component weights
+in `TICKER_SECTOR_OVERRIDES` in `dod_agent/config.py`. The same file holds the component weights
 (`SCORE_WEIGHTS`), verdict thresholds (`VERDICT_THRESHOLDS`), score caps (`OVERRIDE_RULES`),
 specialist-tier bounds (`SPECIALIST_TIER`) and the fallback government-revenue table
 (`CURATED_GOV_REVENUE_PCT`).

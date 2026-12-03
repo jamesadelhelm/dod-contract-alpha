@@ -2,6 +2,26 @@
 
 All notable changes to the DoD Contract Intelligence Agent. Newest first.
 
+## Unreleased
+
+### Code structure
+- The code is a `dod_agent` package: `src/` became `dod_agent/`, and `main.py` and
+  `config.py` moved in as `dod_agent/cli.py` and `dod_agent/config.py`. Run it with
+  `python3 main.py` (unchanged), `python3 -m dod_agent`, or the `dod-agent` command.
+- `report.py` (3,879 lines) is now the `dod_agent/report/` package: one module per report
+  part (overview, action summary, analysis, deep dive, brief) plus shared sizing, signals
+  and formatting. `generate_report()` takes a single `ReportInputs` object instead of 20
+  parameters.
+- Console output goes through Python's `logging` (`dod_agent.console`) instead of
+  `print()` in library code. `--quiet` is now a log level rather than captured stdout,
+  so real data warnings still show in quiet runs.
+- None of this changes output: ten captured report runs and eleven offline CLI runs are
+  byte-for-byte identical before and after.
+
+### Documentation
+- README "How it works" is a six-step numbered list instead of a diagram, which was hard
+  to read at GitHub's width.
+
 ## 2.1.0 — 2026-12-03
 
 Maintainability, data freshness and documentation: the report generator is split into

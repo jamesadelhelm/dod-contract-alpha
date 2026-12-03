@@ -8,7 +8,7 @@ just makes sure docs/USAGE.md is updated in the same PR that changes the map.
 """
 import yaml
 
-from config import BASE_DIR, TICKER_MAP_PATH
+from dod_agent.config import BASE_DIR, TICKER_MAP_PATH
 
 USAGE_PATH = BASE_DIR / "docs" / "USAGE.md"
 

@@ -45,10 +45,20 @@ GitHub Actions
 
 ## How it works
 
-<img src="docs/images/architecture.svg" alt="Pipeline: USAspending → entity resolution → enrichment → scoring → sizing → output" width="560">
+1. **Fetch.** Pull the last 12 months of DoD contract obligations from USAspending.gov.
+2. **Resolve.** Match each awardee to its public parent company, e.g.
+   `ELECTRIC BOAT CORPORATION` → General Dynamics (GD).
+3. **Enrich.** Add prices and financials from Yahoo Finance, filings from SEC EDGAR, and
+   curated DoD revenue share, backlog and moat ratings.
+4. **Score.** Rate each company on six quality and value components, and value it with a
+   bear / base / bull discounted-cash-flow model.
+5. **Size.** Turn scores and margins of safety into an action (buy, start, wait, monitor,
+   pass) and a position size.
+6. **Report.** Print a ranking and write a markdown report or one-page brief, with optional
+   JSON / CSV exports and email alerts.
 
-Each stage is described in the [usage guide](docs/USAGE.md#how-it-works), and every formula
-is in the [methodology](docs/METHODOLOGY.md).
+The [usage guide](docs/USAGE.md#how-it-works) has the details of each step, and the
+[methodology](docs/METHODOLOGY.md) has every formula.
 
 ## Quick start
 
@@ -63,6 +73,8 @@ pip install -r requirements.txt
 python3 main.py --source mock --no-live   # offline demo, about a second
 python3 main.py                           # live run, about 30 seconds
 ```
+
+`python3 -m dod_agent` works the same way, and `pip install -e .` adds a `dod-agent` command.
 
 Each run prints a ranking and writes a markdown report to `reports/`. If live data can't be
 fetched, the run falls back to bundled sample data and says so in a `🔶 DATA SOURCE FALLBACK`
@@ -115,12 +127,19 @@ ruff check .                 # lint
 ```
 
 ```
-main.py            CLI and pipeline orchestration
-config.py          weights, thresholds, caps, sector rules
-src/               fetching, entity resolution, scoring, DCF, reports, exports
-data/              ticker map, curated fundamentals, sample contracts
-docs/              usage guide, report guide, methodology, examples
-tests/             offline test suite
+dod_agent/
+  cli.py                 command line and pipeline orchestration
+  config.py              weights, thresholds, caps, sector rules
+  fetch_usaspending.py   DoD contract data from USAspending
+  parse_contracts.py     contract loading, war.gov scraper, fallback
+  entity_resolution.py   awardee → public ticker
+  edgar.py               10-K text and XBRL extraction
+  fundamentals.py        market data and the curated overlay
+  scoring.py, dcf.py     scores and valuation
+  report/                one module per report part, plus sizing and formatting
+data/                    ticker map, curated fundamentals, sample contracts
+docs/                    usage guide, report guide, methodology, examples
+tests/                   offline test suite
 ```
 
 ## License

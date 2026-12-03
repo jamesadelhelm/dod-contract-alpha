@@ -5,8 +5,8 @@ commands using a `--live` flag that never existed; this keeps the docs honest.
 """
 import re
 
-import main as main_module
-from config import BASE_DIR
+from dod_agent import cli as main_module
+from dod_agent.config import BASE_DIR
 
 USAGE = (BASE_DIR / "docs" / "USAGE.md").read_text()
 DOCS = {p.relative_to(BASE_DIR): p.read_text()

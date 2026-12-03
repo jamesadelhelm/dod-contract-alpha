@@ -14,7 +14,7 @@ verdict. The fix simulates the rally directly (same technique as
 _estimate_graham_upgrade_price, scanning upward instead of downward) by
 re-scoring Graham Value with price-scaled multiples.
 """
-from src.models import (
+from dod_agent.models import (
     CompanyFundamentals,
     CompanyScore,
     ComponentScore,
@@ -22,7 +22,7 @@ from src.models import (
     Sector,
     Verdict,
 )
-from src.report import _estimate_graham_expansion_price, _what_would_change
+from dod_agent.report.signals import _estimate_graham_expansion_price, _what_would_change
 
 
 def _make_f(**kwargs) -> CompanyFundamentals:

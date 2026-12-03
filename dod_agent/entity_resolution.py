@@ -11,7 +11,7 @@ from typing import Optional, Tuple
 
 import yaml
 
-from config import TICKER_MAP_PATH
+from dod_agent.config import TICKER_MAP_PATH
 
 
 def _load_ticker_map(path: Path = TICKER_MAP_PATH) -> dict:
@@ -141,7 +141,7 @@ def resolve_ticker(awardee_name: str, use_edgar: bool = True) -> Tuple[Optional[
     # If ticker_map has no entry, try the live SEC company index.
     # Results are cached locally so subsequent runs are instant.
     try:
-        from src.edgar_company_lookup import lookup_ticker_from_edgar
+        from dod_agent.edgar_company_lookup import lookup_ticker_from_edgar
         ticker, company, confidence = lookup_ticker_from_edgar(awardee_name)
         if ticker:
             return ticker, company, confidence

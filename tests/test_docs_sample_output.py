@@ -6,7 +6,7 @@ import re
 import subprocess
 import sys
 
-from config import BASE_DIR
+from dod_agent.config import BASE_DIR
 
 
 def test_usage_guide_sample_rows_match_offline_demo():

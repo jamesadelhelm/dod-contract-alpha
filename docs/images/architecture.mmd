@@ -1,6 +1,0 @@
-flowchart TB
-    A["USAspending API — 12 months of DoD obligations"] --> R["Entity resolution — awardee → public ticker"]
-    R --> E["Enrichment — Yahoo Finance · SEC EDGAR · curated DoD %, backlog, moat"]
-    E --> S["Scoring — 6 components · bear/base/bull DCF"]
-    S --> P["Sizing — tiers · position sizes · cluster caps"]
-    P --> O["Output — report · brief · JSON / CSV · alerts"]

@@ -13,7 +13,7 @@ from typing import List, Optional
 
 import pytest
 
-from src.models import (
+from dod_agent.models import (
     CompanyFundamentals,
     CompanyScore,
     ComponentScore,
@@ -22,14 +22,15 @@ from src.models import (
     Sector,
     Verdict,
 )
-from src.report import (
-    _graham_raw_at_price,
+from dod_agent.report import (
+    ReportInputs,
     action_label,
     apply_allocations,
     deployment_tier,
     generate_report,
     risk_cluster,
 )
+from dod_agent.report.signals import _graham_raw_at_price
 
 
 def _score(ticker="TEST", verdict=Verdict.POTENTIALLY_ATTRACTIVE, base_mos=20.0, bear_mos=5.0,
@@ -124,7 +125,7 @@ class TestGrahamPriceSensitivity:
         def capture(fc):
             seen["f"] = fc
             return 50.0, "", []
-        with patch("src.scoring.score_graham_value", side_effect=capture):
+        with patch("dod_agent.scoring.score_graham_value", side_effect=capture):
             _graham_raw_at_price(f, 0.5)
         fc = seen["f"]
         assert fc.pe_ratio == pytest.approx(10.0)
@@ -141,8 +142,8 @@ class TestExecutiveSummaryFormatting:
             _score("CCC", base_mos=30, bear_mos=4, sector=Sector.SHIPBUILDING),
         ]
         fmap = {s.ticker: CompanyFundamentals(ticker=s.ticker, current_price=100.0) for s in scores}
-        return generate_report(scores, [], [], run_date="2026-01-01", live=False,
-                               fundamentals_map=fmap, macro_context=macro)
+        return generate_report(ReportInputs(scores, [], [], run_date="2026-01-01", live=False,
+                               fundamentals_map=fmap, macro_context=macro))
 
     def test_no_double_signs(self):
         content = self._report()

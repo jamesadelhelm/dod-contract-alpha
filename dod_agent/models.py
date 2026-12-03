@@ -225,7 +225,7 @@ class MacroContext:
 
 @dataclass
 class DCFResult:
-    """Lightweight reference — full class lives in src/dcf.py"""
+    """Lightweight reference — full class lives in dod_agent/dcf.py"""
     ticker: str = ""
     verdict: str = ""
     central_estimate: Optional[float] = None

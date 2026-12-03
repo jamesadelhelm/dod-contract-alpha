@@ -15,12 +15,13 @@ Scoring is fully deterministic and transparent.
 
 from __future__ import annotations
 
+import logging
 from typing import List, Optional, Tuple
 
-from config import OVERRIDE_RULES, SCORE_WEIGHTS, VERDICT_THRESHOLDS
-from src.dcf import run_dcf as _run_dcf
-from src.dcf import stress_iv as _stress_iv
-from src.models import (
+from dod_agent.config import OVERRIDE_RULES, SCORE_WEIGHTS, VERDICT_THRESHOLDS
+from dod_agent.dcf import run_dcf as _run_dcf
+from dod_agent.dcf import stress_iv as _stress_iv
+from dod_agent.models import (
     CompanyFundamentals,
     CompanyScore,
     ComponentScore,
@@ -30,6 +31,8 @@ from src.models import (
     SpecialistProfile,
     Verdict,
 )
+
+log = logging.getLogger(__name__)
 
 # ── Utility ───────────────────────────────────────────────────────────────────
 
@@ -1230,7 +1233,7 @@ def score_company(
     sector: Optional[Sector] = None,
     live: bool = False,
 ) -> CompanyScore:
-    from src.fundamentals import get_fundamentals_or_stub
+    from dod_agent.fundamentals import get_fundamentals_or_stub
 
     if f is None:
         f = get_fundamentals_or_stub(ticker, company_name, live=live)
@@ -1405,7 +1408,7 @@ def score_company(
                               current_price=f.current_price,
                               shares_millions=f.shares_millions)
         # Map to slim model stub for storage
-        from src.models import DCFResult as DCFStub
+        from dod_agent.models import DCFResult as DCFStub
         dcf = DCFStub(
             ticker=ticker,
             verdict=dcf_full.verdict,
@@ -1435,7 +1438,7 @@ def score_company(
             params=dcf_full.params,
         )
     except Exception as e:
-        print(f"  ⚠️  DCF failed for {ticker}: {e}")
+        log.warning(f"  ⚠️  DCF failed for {ticker}: {e}")
         dcf = None
 
     # ── Post-DCF overvaluation flag ───────────────────────────────────────────
@@ -1652,8 +1655,8 @@ def score_specialist_tier(
     The bonus is intentionally modest — this is a tiebreaker that surfaces
     under-followed names, not a way to make a bad company look good.
     """
-    from config import LARGE_CAP_PRIMES, SPECIALIST_TIER
-    from src.models import SpecialistProfile, SpecialistTierStatus
+    from dod_agent.config import LARGE_CAP_PRIMES, SPECIALIST_TIER
+    from dod_agent.models import SpecialistProfile, SpecialistTierStatus
 
     mc    = f.market_cap_millions
     dod   = f.dod_revenue_pct

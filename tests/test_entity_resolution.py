@@ -12,13 +12,13 @@ Regressions:
 import pytest
 import yaml
 
-from config import TICKER_MAP_PATH
-from src import entity_resolution as er
+from dod_agent import entity_resolution as er
+from dod_agent.config import TICKER_MAP_PATH
 
 
 @pytest.fixture(autouse=True)
 def _no_edgar(monkeypatch):
-    import src.edgar_company_lookup as ecl
+    import dod_agent.edgar_company_lookup as ecl
     monkeypatch.setattr(ecl, "lookup_ticker_from_edgar", lambda name, **k: (None, None, 0.0))
 
 
@@ -86,7 +86,7 @@ def test_ticker_map_entries_are_well_formed():
     "DRAGADOS/HAWAIIAN DREDGING/ORION JV",
 ])
 def test_edgar_fallback_skips_joint_ventures(awardee, monkeypatch):
-    import src.edgar_company_lookup as ecl
+    import dod_agent.edgar_company_lookup as ecl
     monkeypatch.undo()  # use the real EDGAR lookup (the autouse fixture stubs it)
     monkeypatch.setattr(ecl, "_get_index", lambda: [{"ticker": "JYNT", "title": "JOINT Corp",
                                                      "norm": "joint", "compact": "joint"}])

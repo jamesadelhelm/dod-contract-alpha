@@ -9,9 +9,9 @@ must persist the full universe, not the filtered subset.
 from types import SimpleNamespace
 from unittest.mock import patch
 
-import main as main_module
-from src.models import Verdict
-from src.report import assess_position
+from dod_agent import cli as main_module
+from dod_agent.models import Verdict
+from dod_agent.report import assess_position
 
 
 def _args(**kw):
@@ -106,7 +106,7 @@ def test_daily_announcement_source_not_tracked():
 
 
 def test_changes_section_warns_when_enrichment_differs():
-    from src.report import _generate_changes_section
+    from dod_agent.report.overview import _generate_changes_section
     s = _score(Verdict.POTENTIALLY_ATTRACTIVE, 72.0, 5.0)
     s.ticker = "GD"
     s.dcf.bear_mos = 5.0
@@ -130,7 +130,7 @@ def test_enrichment_label():
 def test_changes_table_labels_shield_direction():
     from types import SimpleNamespace as NS
 
-    from src.report import _generate_changes_section
+    from dod_agent.report.overview import _generate_changes_section
     s = _score(Verdict.POTENTIALLY_ATTRACTIVE, 72.0, 16.0)
     s.ticker = "LDOS"
     for attr in ("buffett_quality", "graham_value", "dod_stability", "management", "contract_catalyst", "balance_sheet"):

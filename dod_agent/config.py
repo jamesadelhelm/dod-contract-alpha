@@ -6,10 +6,9 @@ import os
 from pathlib import Path
 
 # ── Paths ────────────────────────────────────────────────────────────────────
-BASE_DIR = Path(__file__).parent
+BASE_DIR = Path(__file__).resolve().parent.parent  # repository root (data/, reports/)
 DATA_DIR = BASE_DIR / "data"
 REPORTS_DIR = BASE_DIR / "reports"
-SRC_DIR = BASE_DIR / "src"
 
 TICKER_MAP_PATH = DATA_DIR / "ticker_map.yaml"
 SAMPLE_CONTRACTS_PATH = DATA_DIR / "sample_contracts.json"

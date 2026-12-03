@@ -11,8 +11,8 @@ both report modes share it.
 from dataclasses import dataclass
 from typing import Optional
 
-from src.models import CompanyFundamentals, CompanyScore, ComponentScore, Sector, Verdict
-from src.report import generate_report
+from dod_agent.models import CompanyFundamentals, CompanyScore, ComponentScore, Sector, Verdict
+from dod_agent.report import ReportInputs, generate_report
 
 
 @dataclass
@@ -52,14 +52,14 @@ def test_brief_mode_populates_signal_strength():
     s = _make_score()
     assert s.signal_strength == 0  # dataclass default, pre-report-generation
 
-    generate_report(
+    generate_report(ReportInputs(
         ranked_scores=[s],
         private_contracts=[],
         all_contracts=[],
         run_date="2026-01-01 00:00 UTC",
         brief=True,
         fundamentals_map={"TEST": CompanyFundamentals(ticker="TEST", current_price=100.0)},
-    )
+    ))
 
     # With final_score 75+, positive bear MoS, and clean data, conviction
     # scoring must produce something above the zero-value default.
@@ -68,12 +68,12 @@ def test_brief_mode_populates_signal_strength():
 
 def test_brief_report_body_does_not_show_zero_for_strong_score():
     s = _make_score()
-    report = generate_report(
+    report = generate_report(ReportInputs(
         ranked_scores=[s],
         private_contracts=[],
         all_contracts=[],
         run_date="2026-01-01 00:00 UTC",
         brief=True,
         fundamentals_map={"TEST": CompanyFundamentals(ticker="TEST", current_price=100.0)},
-    )
+    ))
     assert "0/10" not in report

@@ -13,7 +13,7 @@ import json
 from datetime import datetime
 from typing import Dict, List, Optional
 
-from src.models import CompanyScore
+from dod_agent.models import CompanyScore
 
 SCHEMA_VERSION = 2
 

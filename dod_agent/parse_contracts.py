@@ -8,14 +8,17 @@ Contract parsing module.
 from __future__ import annotations
 
 import json
+import logging
 import re
 from pathlib import Path
 from typing import List, Optional
 
-from config import DOD_CONTRACTS_URL, SAMPLE_CONTRACTS_PATH
-from src.classify_sector import classify_sector
-from src.entity_resolution import resolve_ticker
-from src.models import Contract, ContractType
+from dod_agent.classify_sector import classify_sector
+from dod_agent.config import DOD_CONTRACTS_URL, SAMPLE_CONTRACTS_PATH
+from dod_agent.entity_resolution import resolve_ticker
+from dod_agent.models import Contract, ContractType
+
+log = logging.getLogger(__name__)
 
 # ── Helpers ──────────────────────────────────────────────────────────────────
 
@@ -278,17 +281,17 @@ def enrich_contracts(contracts: List[Contract]) -> List[Contract]:
 
 def _warn_fallback(note: str) -> None:
     """Console banner for a live-source failure — hard to miss in a terminal or cron log."""
-    print()
-    print("=" * 60)
-    print("  ⚠️  WARNING: live contract data unavailable")
-    print(f"  {note}")
+    log.warning("")
+    log.warning("=" * 60)
+    log.warning("  ⚠️  WARNING: live contract data unavailable")
+    log.warning(f"  {note}")
     if "Remote end closed connection" in note or "Connection aborted" in note:
-        print("  USAspending is refusing connections — usually temporary rate limiting after")
-        print("  many requests. Wait 15–60 minutes and re-run.")
-    print("  The report is based on BUNDLED DEMO DATA, not live awards.")
-    print("  Do not act on this output until a live run succeeds.")
-    print("=" * 60)
-    print()
+        log.warning("  USAspending is refusing connections — usually temporary rate limiting after")
+        log.warning("  many requests. Wait 15–60 minutes and re-run.")
+    log.warning("  The report is based on BUNDLED DEMO DATA, not live awards.")
+    log.warning("  Do not act on this output until a live run succeeds.")
+    log.warning("=" * 60)
+    log.warning("")
 
 
 def load_and_enrich(source: str = "mock", days_back: Optional[int] = None) -> tuple[List[Contract], Optional[str]]:
@@ -310,26 +313,30 @@ def load_and_enrich(source: str = "mock", days_back: Optional[int] = None) -> tu
     fallback_note = None
     if source == "usaspending":
         try:
-            from src.fetch_usaspending import load_from_usaspending
+            from dod_agent.fetch_usaspending import load_from_usaspending
             raw_dicts = load_from_usaspending(days_back=days_back)
             raw_contracts = parse_from_json_list(raw_dicts)
             enriched = enrich_contracts(raw_contracts)
             try:
                 import datetime as _dt
 
-                from src.fetch_usaspending import LAST_FETCH_META, fetch_recipient_obligations, obligations_by_ticker
+                from dod_agent.fetch_usaspending import (
+                    LAST_FETCH_META,
+                    fetch_recipient_obligations,
+                    obligations_by_ticker,
+                )
                 start = _dt.date.fromisoformat(LAST_FETCH_META["start"])
                 end = _dt.date.fromisoformat(LAST_FETCH_META["end"])
                 LAST_FETCH_META["obligations_by_ticker"] = obligations_by_ticker(
                     fetch_recipient_obligations(start, end))
             except Exception as e:
-                print(f"[USAspending] ⚠️  Recipient obligation totals unavailable ({e})")
+                log.warning(f"[USAspending] ⚠️  Recipient obligation totals unavailable ({e})")
             try:
-                from src.fetch_usaspending import enrich_competition
+                from dod_agent.fetch_usaspending import enrich_competition
                 n = enrich_competition(enriched)
-                print(f"[USAspending] Pricing / competition details for {n} awards")
+                log.info(f"[USAspending] Pricing / competition details for {n} awards")
             except Exception as e:
-                print(f"[USAspending] ⚠️  Competition details unavailable ({e})")
+                log.warning(f"[USAspending] ⚠️  Competition details unavailable ({e})")
             return enriched, None
         except Exception as e:
             fallback_note = (

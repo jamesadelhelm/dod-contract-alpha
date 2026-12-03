@@ -9,7 +9,7 @@ from pathlib import Path
 
 import pytest
 
-from src.report import _insert_toc, _slug
+from dod_agent.report.formatting import _insert_toc, _slug
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
 
@@ -81,7 +81,7 @@ class TestCollapsibleTables:
         assert "<details>" not in report.split("## 9. Contract Awards", 1)[1].split("## 10.", 1)[0]
 
     def test_long_tables_collapse(self):
-        from src.report import _close_collapsible, _open_collapsible
+        from dod_agent.report.formatting import _close_collapsible, _open_collapsible
         assert _open_collapsible(1000, "contract awards")[0].startswith("<details><summary>Show all 1000")
         assert _close_collapsible(1000)[-1] == "</details>"
         assert _open_collapsible(5, "x") == [] and _close_collapsible(5) == []
@@ -111,27 +111,27 @@ class TestDeepDiveScope:
 
 
 def test_fmt_usd_keeps_cents_for_small_values():
-    from src.report import fmt_usd
+    from dod_agent.report import fmt_usd
     assert fmt_usd(0.84) == "$0.84" and fmt_usd(7.249) == "$7.25"
     assert fmt_usd(349.4) == "$349" and fmt_usd(1234.5) == "$1,234" and fmt_usd(None) == "—"
 
 
 def test_sole_source_rate_uses_only_checked_awards():
-    from src.models import CompanyFundamentals, Contract, Sector
-    from src.report import generate_report
-    from src.scoring import score_company
+    from dod_agent.models import CompanyFundamentals, Contract, Sector
+    from dod_agent.report import ReportInputs, generate_report
+    from dod_agent.scoring import score_company
     cs = [Contract(awardee_name="X", ticker="X", contract_value=100.0, is_sole_source=True, competition_known=True),
           Contract(awardee_name="X", ticker="X", contract_value=90.0, is_sole_source=False, competition_known=True),
           Contract(awardee_name="X", ticker="X", contract_value=10.0),   # never looked up
           Contract(awardee_name="X", ticker="X", contract_value=5.0)]
     f = CompanyFundamentals(ticker="X")
     s = score_company("X", "X", cs, f=f, sector=Sector.AEROSPACE)
-    out = generate_report([s], [], cs, run_date="x", live=True, fundamentals_map={"X": f})
+    out = generate_report(ReportInputs([s], [], cs, run_date="x", live=True, fundamentals_map={"X": f}))
     assert "**50% sole-source** (1/2 checked of 4)" in out
 
 
 def test_transaction_descriptions_are_not_repeated(monkeypatch):
-    from src import fetch_usaspending as fu
+    from dod_agent import fetch_usaspending as fu
     aw = {"k": {"award_id": "A1", "generated_id": "k", "recipient": "X", "obligated": 50e6, "actions": 1,
                 "latest_action": "2026-01-01", "largest": 50e6, "description": "FY26 PRODUCTION BUY",
                 "award_type": "DELIVERY ORDER", "sub_agency": "Department of the Army", "new_in_window": False}}
@@ -160,6 +160,6 @@ def test_every_table_row_has_header_column_count(report):
 
 
 def test_formatting_helpers_signs():
-    from src.report import fmt_pct, fmt_usd
+    from dod_agent.report import fmt_pct, fmt_usd
     assert fmt_usd(-2.58) == "-$2.58" and fmt_usd(-178.2) == "-$178"
     assert fmt_pct(-0.4) == "+0%" and fmt_pct(-17.2) == "-17%" and fmt_pct(None) == "—"

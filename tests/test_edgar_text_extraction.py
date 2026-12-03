@@ -8,8 +8,13 @@ matched dollar figures overrode a directly stated %, unchecked; DoD % could
 exceed government %; and even low-confidence extractions always overwrote the
 curated overlay.
 """
-from src.edgar import EdgarResult, _derive_and_validate, _extract_revenue_breakdown, overlay_edgar_into_fundamentals
-from src.models import CompanyFundamentals
+from dod_agent.edgar import (
+    EdgarResult,
+    _derive_and_validate,
+    _extract_revenue_breakdown,
+    overlay_edgar_into_fundamentals,
+)
+from dod_agent.models import CompanyFundamentals
 
 
 def _extract(text):
@@ -155,7 +160,7 @@ def test_real_lhx_percentage_of_revenue_derived_from_sales_to():
 
 
 def test_backlog_table_row_defers_to_prose():
-    from src.edgar import _extract_backlog
+    from dod_agent.edgar import _extract_backlog
     text = ("Funded Unfunded Total backlog $ 18,380 $ 4,242 $ 22,622 at year end. "
             "Our total backlog was $22.6 billion as of January 30, 2026.")
     r = EdgarResult(ticker="T")
@@ -164,8 +169,8 @@ def test_backlog_table_row_defers_to_prose():
 
 
 def test_audit_curated_flags_discrepancies(monkeypatch, capsys):
-    import main as main_module
-    import src.edgar as edgar_mod
+    import dod_agent.edgar as edgar_mod
+    from dod_agent import cli as main_module
     monkeypatch.setattr(edgar_mod, "fetch_edgar_data", lambda t: EdgarResult(
         ticker=t, dod_revenue_pct=40.0, raw_snippets={"dod_revenue_pct": "40% from the Department of War"}))
     assert main_module.cli(["--audit-curated", "--tickers", "LMT"]) == 0
@@ -174,8 +179,8 @@ def test_audit_curated_flags_discrepancies(monkeypatch, capsys):
 
 
 def test_audit_divides_backlog_by_filed_revenue(monkeypatch, capsys):
-    import main as main_module
-    import src.edgar as edgar_mod
+    import dod_agent.edgar as edgar_mod
+    from dod_agent import cli as main_module
     monkeypatch.setattr(edgar_mod, "fetch_edgar_data", lambda t: EdgarResult(
         ticker=t, total_backlog_millions=32000.0, raw_snippets={"backlog": "total backlog of $32.0 billion"}))
     monkeypatch.setattr(edgar_mod, "fetch_xbrl_financials", lambda t: {"latest_rev": 9_567_779_000})
@@ -185,7 +190,7 @@ def test_audit_divides_backlog_by_filed_revenue(monkeypatch, capsys):
 
 
 def test_backlog_components_and_segments_are_skipped():
-    from src.edgar import _extract_backlog
+    from dod_agent.edgar import _extract_backlog
     text = ("Of this amount, approximately $2.2 billion (or 9.5% of total backlog), $2.4 billion (or 11.1% of total "
             "backlog) relate to the US. RTX had defense backlog of $107 billion. Our total backlog was $251 billion.")
     r = EdgarResult(ticker="T")
@@ -194,7 +199,7 @@ def test_backlog_components_and_segments_are_skipped():
 
 
 def test_segment_acronym_backlog_is_not_company_total():
-    from src.edgar import _extract_backlog
+    from dod_agent.edgar import _extract_backlog
     r = EdgarResult(ticker="BA")
     _extract_backlog("BCA total backlog of $567,290 million at December 31, 2025 increased.", r)
     assert r.total_backlog_millions is None

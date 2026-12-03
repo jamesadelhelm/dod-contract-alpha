@@ -13,7 +13,7 @@ Run with: pytest tests/ -v
 """
 import pytest
 
-from src.dcf import (
+from dod_agent.dcf import (
     _dcf_calc,
     _discount_rate,
     _growth_assumptions,
@@ -22,7 +22,7 @@ from src.dcf import (
     _terminal_growth,
     run_dcf,
 )
-from src.models import CompanyFundamentals, Sector
+from dod_agent.models import CompanyFundamentals, Sector
 
 # ── Helpers ───────────────────────────────────────────────────────────────────
 

@@ -10,9 +10,9 @@ import datetime
 
 import pytest
 
-from src import fetch_usaspending as fu
-from src import parse_contracts as pc
-from src.models import ContractType
+from dod_agent import fetch_usaspending as fu
+from dod_agent import parse_contracts as pc
+from dod_agent.models import ContractType
 
 
 def _award(**overrides):
@@ -201,7 +201,7 @@ class TestTransactionFetch:
         assert fu.pricing_category(code) == category
 
     def test_competition_enrichment_sets_sole_source(self, monkeypatch):
-        from src.models import Contract
+        from dod_agent.models import Contract
         detail = {"pricing_type": "Cost-Plus", "is_sole_source": True, "is_competitive": False, "offers": "1"}
         monkeypatch.setattr(fu, "fetch_award_competition", lambda gid: detail)
         c = Contract(awardee_name="EB", ticker="GD", contract_value=100.0, usaspending_id="CONT_AWD_X")
@@ -265,7 +265,7 @@ class TestRetries:
 
 class TestDetailCache:
     def test_award_details_are_cached_between_runs(self, monkeypatch):
-        from src.models import Contract
+        from dod_agent.models import Contract
         calls = []
         detail = {"pricing_type": "Fixed-Price", "is_sole_source": False, "is_competitive": True, "offers": "3"}
         monkeypatch.setattr(fu, "fetch_award_competition", lambda gid: calls.append(gid) or detail)
