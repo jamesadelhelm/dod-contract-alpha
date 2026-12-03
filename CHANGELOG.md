@@ -16,8 +16,9 @@ All notable changes to the DoD Contract Intelligence Agent. Newest first.
   common commands and links. The full command-line reference, result-reading guide,
   scoring summary, customization, monitoring and limitations moved unchanged to the new
   `docs/USAGE.md`, and the doc-sync tests now check that file.
-- The architecture diagram failed to render on GitHub ("Unable to render rich display")
-  because of `--` inside an edge label. It's now a vertical diagram with quoted labels.
+- The architecture diagram showed "Unable to render rich display" on GitHub. It's now a
+  pre-rendered SVG (source in `docs/images/architecture.mmd`), so it no longer depends on
+  GitHub's Mermaid renderer.
 - The README opens with an image of a live run's terminal ranking and shows a screenshot
   of the one-page brief. The ASCII pipeline box is now a table.
 - New `docs/README.md` indexes the guides and explains how to keep the ticker map and

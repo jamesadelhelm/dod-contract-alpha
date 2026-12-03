@@ -27,3 +27,5 @@ Two hand-maintained files drive accuracy:
 `images/terminal-ranking.svg` is the terminal output of the live run in
 [examples/](examples/), rendered with [rich](https://github.com/Textualize/rich).
 `images/sample-brief.png` is a screenshot of that run's `--brief` report.
+`images/architecture.svg` is rendered from `images/architecture.mmd` with
+[Mermaid](https://mermaid.js.org); edit the `.mmd` file and re-export to change it.

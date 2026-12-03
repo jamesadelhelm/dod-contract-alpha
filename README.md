@@ -45,14 +45,7 @@ GitHub Actions
 
 ## How it works
 
-```mermaid
-flowchart TD
-    A["USAspending API<br/>12 months of DoD obligations"] --> R["Entity resolution<br/>awardee → public ticker"]
-    R --> E["Enrichment<br/>Yahoo Finance · SEC EDGAR · curated DoD %, backlog, moat"]
-    E --> S["Scoring<br/>6 components + bear/base/bull DCF"]
-    S --> P["Sizing<br/>tiers · position sizes · cluster caps"]
-    P --> O["Output<br/>markdown report · brief · JSON / CSV · alerts"]
-```
+<img src="docs/images/architecture.svg" alt="Pipeline: USAspending → entity resolution → enrichment → scoring → sizing → output" width="560">
 
 Each stage is described in the [usage guide](docs/USAGE.md#how-it-works), and every formula
 is in the [methodology](docs/METHODOLOGY.md).
