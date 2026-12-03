@@ -71,9 +71,19 @@ def _ticker_list(value: str) -> list[str]:
     return tickers
 
 
+def _prog_name() -> str:
+    """How the user invoked the CLI, for --help and --version."""
+    invoked = os.path.basename(sys.argv[0])
+    if invoked == "dod-agent":
+        return "dod-agent"
+    if invoked == "__main__.py":
+        return "python -m dod_agent"
+    return "main.py"
+
+
 def build_parser() -> argparse.ArgumentParser:
     p = argparse.ArgumentParser(
-        prog=None if os.path.basename(sys.argv[0]) == "dod-agent" else "main.py",
+        prog=_prog_name(),
         description="DoD Contract Intelligence Agent — ranks public companies winning DoD contracts "
                     "through a Buffett/Graham quality-and-value framework with a 3-scenario DCF.",
         epilog=_EPILOG,
