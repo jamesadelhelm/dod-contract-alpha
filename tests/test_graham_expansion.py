@@ -22,7 +22,7 @@ from dod_agent.models import (
     Sector,
     Verdict,
 )
-from dod_agent.report import _estimate_graham_expansion_price, _what_would_change
+from dod_agent.report.signals import _estimate_graham_expansion_price, _what_would_change
 
 
 def _make_f(**kwargs) -> CompanyFundamentals:

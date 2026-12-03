@@ -8,7 +8,7 @@ from pathlib import Path
 
 import pytest
 
-from dod_agent.report import _shorten
+from dod_agent.report.formatting import _shorten
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
 

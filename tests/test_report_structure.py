@@ -9,7 +9,7 @@ from pathlib import Path
 
 import pytest
 
-from dod_agent.report import _insert_toc, _slug
+from dod_agent.report.formatting import _insert_toc, _slug
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
 
@@ -81,7 +81,7 @@ class TestCollapsibleTables:
         assert "<details>" not in report.split("## 9. Contract Awards", 1)[1].split("## 10.", 1)[0]
 
     def test_long_tables_collapse(self):
-        from dod_agent.report import _close_collapsible, _open_collapsible
+        from dod_agent.report.formatting import _close_collapsible, _open_collapsible
         assert _open_collapsible(1000, "contract awards")[0].startswith("<details><summary>Show all 1000")
         assert _close_collapsible(1000)[-1] == "</details>"
         assert _open_collapsible(5, "x") == [] and _close_collapsible(5) == []
@@ -118,7 +118,7 @@ def test_fmt_usd_keeps_cents_for_small_values():
 
 def test_sole_source_rate_uses_only_checked_awards():
     from dod_agent.models import CompanyFundamentals, Contract, Sector
-    from dod_agent.report import generate_report
+    from dod_agent.report import ReportInputs, generate_report
     from dod_agent.scoring import score_company
     cs = [Contract(awardee_name="X", ticker="X", contract_value=100.0, is_sole_source=True, competition_known=True),
           Contract(awardee_name="X", ticker="X", contract_value=90.0, is_sole_source=False, competition_known=True),
@@ -126,7 +126,7 @@ def test_sole_source_rate_uses_only_checked_awards():
           Contract(awardee_name="X", ticker="X", contract_value=5.0)]
     f = CompanyFundamentals(ticker="X")
     s = score_company("X", "X", cs, f=f, sector=Sector.AEROSPACE)
-    out = generate_report([s], [], cs, run_date="x", live=True, fundamentals_map={"X": f})
+    out = generate_report(ReportInputs([s], [], cs, run_date="x", live=True, fundamentals_map={"X": f}))
     assert "**50% sole-source** (1/2 checked of 4)" in out
 
 

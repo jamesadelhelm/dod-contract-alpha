@@ -20,7 +20,7 @@ from dod_agent.models import (
     Sector,
     Verdict,
 )
-from dod_agent.report import generate_report
+from dod_agent.report import ReportInputs, generate_report
 
 
 def _make_score(bear_iv: float) -> CompanyScore:
@@ -67,25 +67,25 @@ def _fundamentals() -> CompanyFundamentals:
 
 def test_negative_bear_iv_does_not_produce_complex_number_artifact():
     s = _make_score(bear_iv=-12.0)
-    report = generate_report(
+    report = generate_report(ReportInputs(
         ranked_scores=[s],
         private_contracts=[],
         all_contracts=[],
         run_date="2026-01-01 00:00 UTC",
         fundamentals_map={"TEST": _fundamentals()},
-    )
+    ))
     assert "j%" not in report
     assert "+0j" not in report and "-0j" not in report
 
 
 def test_positive_bear_iv_still_shows_a_3yr_return_range():
     s = _make_score(bear_iv=80.0)
-    report = generate_report(
+    report = generate_report(ReportInputs(
         ranked_scores=[s],
         private_contracts=[],
         all_contracts=[],
         run_date="2026-01-01 00:00 UTC",
         fundamentals_map={"TEST": _fundamentals()},
-    )
+    ))
     assert "3-yr return:" in report
     assert "j%" not in report

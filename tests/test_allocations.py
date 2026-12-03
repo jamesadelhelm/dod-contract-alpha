@@ -23,13 +23,14 @@ from dod_agent.models import (
     Verdict,
 )
 from dod_agent.report import (
-    _graham_raw_at_price,
+    ReportInputs,
     action_label,
     apply_allocations,
     deployment_tier,
     generate_report,
     risk_cluster,
 )
+from dod_agent.report.signals import _graham_raw_at_price
 
 
 def _score(ticker="TEST", verdict=Verdict.POTENTIALLY_ATTRACTIVE, base_mos=20.0, bear_mos=5.0,
@@ -141,8 +142,8 @@ class TestExecutiveSummaryFormatting:
             _score("CCC", base_mos=30, bear_mos=4, sector=Sector.SHIPBUILDING),
         ]
         fmap = {s.ticker: CompanyFundamentals(ticker=s.ticker, current_price=100.0) for s in scores}
-        return generate_report(scores, [], [], run_date="2026-01-01", live=False,
-                               fundamentals_map=fmap, macro_context=macro)
+        return generate_report(ReportInputs(scores, [], [], run_date="2026-01-01", live=False,
+                               fundamentals_map=fmap, macro_context=macro))
 
     def test_no_double_signs(self):
         content = self._report()

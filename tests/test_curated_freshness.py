@@ -8,7 +8,8 @@ import json
 from dod_agent.config import MOCK_FUNDAMENTALS_PATH
 from dod_agent.fundamentals import _overlay
 from dod_agent.models import CompanyFundamentals, CompanyScore, ComponentScore, Sector, Verdict
-from dod_agent.report import CURATED_STALE_DAYS, _conviction_checklist, curated_age_days
+from dod_agent.report import CURATED_STALE_DAYS, curated_age_days
+from dod_agent.report.signals import _conviction_checklist
 
 
 def test_every_curated_entry_is_dated():

@@ -9,7 +9,7 @@ to the milder "warrants scrutiny" (⚠️, +1 warning) label the README says is
 reserved for selling in the -20% to -40% band.
 """
 from dod_agent.models import CompanyFundamentals, CompanyScore, ComponentScore, Sector, Verdict
-from dod_agent.report import _conviction_checklist
+from dod_agent.report.signals import _conviction_checklist
 
 
 def _make_score() -> CompanyScore:

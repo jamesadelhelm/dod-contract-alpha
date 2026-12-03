@@ -106,7 +106,7 @@ def test_daily_announcement_source_not_tracked():
 
 
 def test_changes_section_warns_when_enrichment_differs():
-    from dod_agent.report import _generate_changes_section
+    from dod_agent.report.overview import _generate_changes_section
     s = _score(Verdict.POTENTIALLY_ATTRACTIVE, 72.0, 5.0)
     s.ticker = "GD"
     s.dcf.bear_mos = 5.0
@@ -130,7 +130,7 @@ def test_enrichment_label():
 def test_changes_table_labels_shield_direction():
     from types import SimpleNamespace as NS
 
-    from dod_agent.report import _generate_changes_section
+    from dod_agent.report.overview import _generate_changes_section
     s = _score(Verdict.POTENTIALLY_ATTRACTIVE, 72.0, 16.0)
     s.ticker = "LDOS"
     for attr in ("buffett_quality", "graham_value", "dod_stability", "management", "contract_catalyst", "balance_sheet"):

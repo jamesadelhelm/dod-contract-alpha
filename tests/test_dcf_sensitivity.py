@@ -101,7 +101,7 @@ class TestReportUsesExactSensitivity:
         return score_company("TEST", "Test Corp", [c], f=f, sector=Sector.SHIPBUILDING), f
 
     def test_macro_impact_is_calibrated_from_company_dcfs(self):
-        from dod_agent.report import _calibrate_macro_impact
+        from dod_agent.report.overview import _calibrate_macro_impact
         s, _ = self._scored()
         macro = MacroContext(ten_year_yield=5.5, rate_delta_pp=1.0, iv_impact_pct=-10.8)
         _calibrate_macro_impact(macro, [s])
@@ -110,10 +110,10 @@ class TestReportUsesExactSensitivity:
 
     def test_terminal_growth_table_uses_actual_rate(self):
         from dod_agent.models import Verdict
-        from dod_agent.report import generate_report
+        from dod_agent.report import ReportInputs, generate_report
         s, f = self._scored()
         s.verdict = Verdict.POTENTIALLY_ATTRACTIVE  # sensitivity tables render for PA+ names
-        content = generate_report([s], [], [], run_date="x", live=False, fundamentals_map={"TEST": f})
+        content = generate_report(ReportInputs([s], [], [], run_date="x", live=False, fundamentals_map={"TEST": f}))
         table = content.split("**Terminal Growth Sensitivity", 1)[1]
         row = next(l for l in table.splitlines() if l.startswith("| TEST |"))
         assert f"| {s.dcf.terminal_growth:.1f}% |" in row
@@ -141,7 +141,7 @@ class TestMissingFcfMargin:
 
     def test_unvalued_pa_plus_gets_no_allocation(self):
         from dod_agent.models import Contract, Verdict
-        from dod_agent.report import apply_allocations, generate_report
+        from dod_agent.report import ReportInputs, apply_allocations, generate_report
         from dod_agent.scoring import score_company
         f = CompanyFundamentals(ticker="X", annual_revenue_millions=2000, market_cap_millions=3000,
                                 current_price=30, shares_millions=100)
@@ -151,5 +151,5 @@ class TestMissingFcfMargin:
         apply_allocations([s], {"X": f})
         assert s.deployment_tier == "unvalued" and s.position_size_pct == 0
         assert s.action == "Research (no valuation)"
-        report = generate_report([s], [], s.recent_contracts, run_date="x", live=False, fundamentals_map={"X": f})
+        report = generate_report(ReportInputs([s], [], s.recent_contracts, run_date="x", live=False, fundamentals_map={"X": f}))
         assert "PA+ but not valued" in report and "Not Deployable — No Valuation" in report

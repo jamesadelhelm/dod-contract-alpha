@@ -27,7 +27,7 @@ from dod_agent.export import write_csv, write_json
 from dod_agent.fundamentals import get_fundamentals_or_stub, get_macro_context
 from dod_agent.models import CompanyFundamentals, CompanyScore, Sector, Verdict
 from dod_agent.parse_contracts import load_and_enrich
-from dod_agent.report import annotate_scores, assess_position, fmt_usd, generate_report, save_report
+from dod_agent.report import ReportInputs, annotate_scores, assess_position, fmt_usd, generate_report, save_report
 from dod_agent.scoring import score_company
 
 _EPILOG = """\
@@ -792,7 +792,7 @@ def run_pipeline(args) -> RunResult:
             REPORTS_DIR / f"report_{datetime.now().strftime('%Y%m%d_%H%M')}.md"
         )
         run_date = datetime.now().astimezone().strftime("%Y-%m-%d %H:%M %Z")
-        report_content = generate_report(
+        report_content = generate_report(ReportInputs(
             ranked_scores=scores,
             private_contracts=private_contracts,
             all_contracts=contracts,
@@ -813,7 +813,7 @@ def run_pipeline(args) -> RunResult:
             signal_log=signal_log,
             lookback_days=_fetch_meta().get("effective_days") if args.source == "usaspending" and not data_source_fallback else None,
             dod_obligations=_fetch_meta().get("obligations_by_ticker") if not data_source_fallback else None,
-        )
+        ))
         save_report(report_content, output_path)
         print(f"\nReport → {output_path}")
 

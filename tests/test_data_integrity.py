@@ -54,7 +54,7 @@ def test_provenance_line_counts_sources():
     from types import SimpleNamespace
 
     from dod_agent.models import CompanyFundamentals
-    from dod_agent.report import _provenance_line
+    from dod_agent.report.overview import _provenance_line
     scores = [SimpleNamespace(ticker=t) for t in ("A", "B", "C")]
     fmap = {"A": CompanyFundamentals(ticker="A", data_source="yfinance+overlay"),
             "B": CompanyFundamentals(ticker="B", data_source="yfinance")}

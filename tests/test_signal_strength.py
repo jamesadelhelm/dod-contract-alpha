@@ -17,7 +17,7 @@ from dod_agent.models import (
     Sector,
     Verdict,
 )
-from dod_agent.report import _compute_conviction_score
+from dod_agent.report.signals import _compute_conviction_score
 
 # ── Helpers ───────────────────────────────────────────────────────────────────
 

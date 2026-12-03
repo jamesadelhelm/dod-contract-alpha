@@ -4,7 +4,7 @@ can't lose 88 points, and narratives must not claim one input (e.g. FCF margin,
 15 Buffett points) can move a component further than its full weight allows.
 """
 from dod_agent.models import CompanyFundamentals, CompanyScore, ComponentScore, Sector, Verdict
-from dod_agent.report import _what_would_change
+from dod_agent.report.signals import _what_would_change
 
 
 def _score(final, raws):
