@@ -1,5 +1,5 @@
 """
-Regression tests for src/edgar.py overlay functions.
+Regression tests for dod_agent/edgar.py overlay functions.
 
 Covers a bug where overlay_xbrl_into_fundamentals() wrote the 3-year
 normalized FCF margin to a nonexistent `fcf_margin` attribute instead of
@@ -9,8 +9,8 @@ raise — it silently created a stray attribute nothing else reads, so the
 `--xbrl` flag's headline "3-yr normalized FCF margin" feature never
 actually reached the DCF or scoring engine.
 """
-from src.edgar import overlay_xbrl_into_fundamentals
-from src.models import CompanyFundamentals
+from dod_agent.edgar import overlay_xbrl_into_fundamentals
+from dod_agent.models import CompanyFundamentals
 
 
 def _make_f(**kwargs) -> CompanyFundamentals:

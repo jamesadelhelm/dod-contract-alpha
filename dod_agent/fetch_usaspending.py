@@ -9,7 +9,7 @@ Endpoints used:
 No API key required. Rate limit: ~10 req/s.
 
 Usage:
-  from src.fetch_usaspending import fetch_recent_dod_awards, fetch_award_detail
+  from dod_agent.fetch_usaspending import fetch_recent_dod_awards, fetch_award_detail
   awards = fetch_recent_dod_awards(days_back=7)
 """
 
@@ -588,7 +588,7 @@ def fetch_recipient_obligations(start: datetime.date, end: datetime.date, limit:
 
 def obligations_by_ticker(recipients: List[tuple]) -> Dict[str, float]:
     """Sum recipient obligation totals by resolved public ticker (curated map only — fast)."""
-    from src.entity_resolution import resolve_ticker
+    from dod_agent.entity_resolution import resolve_ticker
     totals: Dict[str, float] = {}
     for name, amount_m in recipients:
         ticker, _, _ = resolve_ticker(name, use_edgar=False)
@@ -604,7 +604,7 @@ DETAIL_CACHE_TTL_DAYS = 30
 
 
 def _detail_cache_path():
-    from config import DATA_DIR
+    from dod_agent.config import DATA_DIR
     return DATA_DIR / "award_detail_cache.json"
 
 

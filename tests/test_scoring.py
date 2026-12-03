@@ -11,8 +11,8 @@ Validates:
 
 Run with: pytest tests/ -v
 """
-from src.models import CompanyFundamentals, Contract, ContractType, Sector, Verdict
-from src.scoring import (
+from dod_agent.models import CompanyFundamentals, Contract, ContractType, Sector, Verdict
+from dod_agent.scoring import (
     _clamp,
     _safe,
     _score_bracket,
@@ -361,12 +361,12 @@ class TestVerdictAssignment:
 
 class TestWeightIntegrity:
     def test_score_weights_sum_to_one(self):
-        from config import SCORE_WEIGHTS
+        from dod_agent.config import SCORE_WEIGHTS
         total = sum(SCORE_WEIGHTS.values())
         assert abs(total - 1.0) < 1e-9, f"Weights sum to {total}, not 1.0"
 
     def test_verdict_thresholds_are_ordered(self):
-        from config import VERDICT_THRESHOLDS
+        from dod_agent.config import VERDICT_THRESHOLDS
         assert VERDICT_THRESHOLDS["strong_candidate"] > VERDICT_THRESHOLDS["potentially_attractive"]
         assert VERDICT_THRESHOLDS["potentially_attractive"] > VERDICT_THRESHOLDS["watchlist"]
         assert VERDICT_THRESHOLDS["watchlist"] > VERDICT_THRESHOLDS["low_conviction"]
@@ -376,7 +376,7 @@ class TestWeightIntegrity:
 
 class TestScoreCompanyIntegration:
     def test_score_company_returns_valid_score(self):
-        from src.scoring import score_company
+        from dod_agent.scoring import score_company
         f = _make_f()
         contracts = [_make_contract()]
         score = score_company(
@@ -392,7 +392,7 @@ class TestScoreCompanyIntegration:
         assert score.ticker == "TEST"
 
     def test_high_quality_company_scores_pa_plus(self):
-        from src.scoring import score_company
+        from dod_agent.scoring import score_company
         f = _make_f(
             roic=20.0, free_cash_flow_margin=15.0, operating_margin=16.0,
             earnings_stability_years=15, moat_rating="Wide",
@@ -413,7 +413,7 @@ class TestScoreCompanyIntegration:
         assert score.final_score >= 65, f"Expected PA+ quality, got {score.final_score}"
 
     def test_unprofitable_company_scores_low(self):
-        from src.scoring import score_company
+        from dod_agent.scoring import score_company
         f = _make_f(
             roic=-2.0, free_cash_flow_margin=-8.0, operating_margin=-5.0,
             earnings_stability_years=2, moat_rating="None",

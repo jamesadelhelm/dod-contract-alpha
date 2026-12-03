@@ -1,5 +1,5 @@
 """
-Regression test for src/scoring.py _generate_narrative()'s key_risks list.
+Regression test for dod_agent/scoring.py _generate_narrative()'s key_risks list.
 
 Covers a bug where the operating-margin-compression risk flag read
 getattr(f, "op_margin_delta", None) instead of the real CompanyFundamentals
@@ -8,8 +8,8 @@ correct usage). The typo made the getattr() call always return None, so the
 risk flag for companies with meaningfully shrinking operating margins never
 fired.
 """
-from src.models import CompanyFundamentals, Sector
-from src.scoring import _generate_narrative
+from dod_agent.models import CompanyFundamentals, Sector
+from dod_agent.scoring import _generate_narrative
 
 
 def _make_f(**kwargs) -> CompanyFundamentals:

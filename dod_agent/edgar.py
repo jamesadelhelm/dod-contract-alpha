@@ -29,9 +29,9 @@ from typing import TYPE_CHECKING, Dict, List, Optional, Tuple
 import requests
 
 if TYPE_CHECKING:
-    from src.models import CompanyFundamentals
+    from dod_agent.models import CompanyFundamentals
 
-from config import SEC_USER_AGENT
+from dod_agent.config import SEC_USER_AGENT
 
 # The SEC's fair-access policy requires a User-Agent that identifies you
 # ("Name contact@domain"); set DOD_AGENT_SEC_USER_AGENT (see config.py).

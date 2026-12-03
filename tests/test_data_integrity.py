@@ -14,7 +14,7 @@ test exists so the class of bug doesn't silently reappear.
 """
 import json
 
-from config import CURATED_GOV_REVENUE_PCT, MOCK_FUNDAMENTALS_PATH
+from dod_agent.config import CURATED_GOV_REVENUE_PCT, MOCK_FUNDAMENTALS_PATH
 
 
 def _load_mock():
@@ -42,8 +42,8 @@ def test_total_gov_pct_never_below_dod_only_pct():
 
 
 def test_gov_revenue_table_never_fills_dod_share():
-    from src.fundamentals import _apply_gov_revenue_table
-    from src.models import CompanyFundamentals
+    from dod_agent.fundamentals import _apply_gov_revenue_table
+    from dod_agent.models import CompanyFundamentals
     f = CompanyFundamentals(ticker="HUM")
     _apply_gov_revenue_table(f)
     assert f.dod_revenue_pct is None          # Medicare/Medicaid revenue is not DoD exposure
@@ -53,8 +53,8 @@ def test_gov_revenue_table_never_fills_dod_share():
 def test_provenance_line_counts_sources():
     from types import SimpleNamespace
 
-    from src.models import CompanyFundamentals
-    from src.report import _provenance_line
+    from dod_agent.models import CompanyFundamentals
+    from dod_agent.report import _provenance_line
     scores = [SimpleNamespace(ticker=t) for t in ("A", "B", "C")]
     fmap = {"A": CompanyFundamentals(ticker="A", data_source="yfinance+overlay"),
             "B": CompanyFundamentals(ticker="B", data_source="yfinance")}

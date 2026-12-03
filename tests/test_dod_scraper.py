@@ -8,8 +8,8 @@ from pathlib import Path
 
 import pytest
 
-from src import parse_contracts as pc
-from src.models import ContractType
+from dod_agent import parse_contracts as pc
+from dod_agent.models import ContractType
 
 FIX = Path(__file__).parent / "fixtures"
 
@@ -132,5 +132,5 @@ def test_real_listing_links_via_article_url_attribute(monkeypatch):
 
 
 def test_northrup_typo_resolves_to_noc():
-    from src.entity_resolution import resolve_ticker
+    from dod_agent.entity_resolution import resolve_ticker
     assert resolve_ticker("Northrup Grumman Systems Corp.", use_edgar=False)[0] == "NOC"

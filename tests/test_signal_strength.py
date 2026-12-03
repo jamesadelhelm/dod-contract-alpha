@@ -11,13 +11,13 @@ The 0-10 scale breaks down as:
 from dataclasses import dataclass
 from typing import List, Optional
 
-from src.models import (
+from dod_agent.models import (
     CompanyScore,
     ComponentScore,
     Sector,
     Verdict,
 )
-from src.report import _compute_conviction_score
+from dod_agent.report import _compute_conviction_score
 
 # ── Helpers ───────────────────────────────────────────────────────────────────
 

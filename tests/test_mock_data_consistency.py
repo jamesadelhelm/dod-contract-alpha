@@ -16,7 +16,7 @@ avoids flagging ordinary rounding noise in hand-curated illustrative data.
 """
 import json
 
-from config import MOCK_FUNDAMENTALS_PATH
+from dod_agent.config import MOCK_FUNDAMENTALS_PATH
 
 _TOLERANCE_PCT = 15.0
 

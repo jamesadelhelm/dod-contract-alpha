@@ -7,9 +7,9 @@ from __future__ import annotations
 from datetime import datetime
 from typing import Dict, List, Optional
 
-from config import SCORE_WEIGHTS, VERDICT_THRESHOLDS
-from src import __version__
-from src.models import CompanyFundamentals, CompanyScore, Contract, MacroContext, Sector, Verdict
+from dod_agent import __version__
+from dod_agent.config import SCORE_WEIGHTS, VERDICT_THRESHOLDS
+from dod_agent.models import CompanyFundamentals, CompanyScore, Contract, MacroContext, Sector, Verdict
 
 VERDICT_EMOJI = {
     Verdict.STRONG_CANDIDATE: "🟢",
@@ -64,7 +64,7 @@ def _is_overvalued(s: CompanyScore) -> bool:
 
 def _iv_at(s: CompanyScore, scenario: str = "base", wacc_delta: float = 0.0, tg_delta: float = 0.0) -> Optional[float]:
     """This company's DCF intrinsic value re-run under shifted assumptions (dcf.revalue)."""
-    from src.dcf import revalue
+    from dod_agent.dcf import revalue
     params = getattr(s.dcf, "params", None) if s.dcf else None
     return revalue(params, scenario, wacc_delta=wacc_delta, tg_delta=tg_delta)
 
@@ -686,7 +686,7 @@ def _what_would_change(
 
     # DCF bear MoS scenario (always worth including for PA+ names)
     if s.dcf and s.dcf.bear_mos is not None and macro and macro.rate_delta_pp is not None:
-        from src.dcf import rate_rise_to_break
+        from dod_agent.dcf import rate_rise_to_break
         if s.dcf.bear_mos >= 0:
             # Exact: smallest discount-rate rise at which the bear IV meets the price.
             rate_to_break = rate_rise_to_break(getattr(s.dcf, "params", None), "bear")
@@ -1222,7 +1222,7 @@ def _graham_raw_at_price(f, mult: float) -> Optional[float]:
     Graham Value raw score if the share price were `mult` × today's, holding the
     business (EPS, FCF, book value, dividend, EBITDA, net debt) constant.
     """
-    from src.scoring import score_graham_value
+    from dod_agent.scoring import score_graham_value
 
     f_dict = {field: getattr(f, field, None) for field in f.__dataclass_fields__}
     # Earnings, book and FCF per share are unchanged, so price multiples scale
@@ -2517,7 +2517,7 @@ def _generate_valuation_snapshot_section(
     for s in ranked_scores:
         f = (fundamentals_map or {}).get(s.ticker)
         if f is None:
-            from src.fundamentals import get_fundamentals_or_stub
+            from dod_agent.fundamentals import get_fundamentals_or_stub
             f = get_fundamentals_or_stub(s.ticker, live=live)
         price = f"${f.current_price:.2f}" if f.current_price else "—"
         pe    = f"{f.pe_ratio:.0f}x"    if f.pe_ratio             else "—"
@@ -2821,7 +2821,7 @@ def _generate_funding_durability_section(
     for s in ranked_scores:
         f = (fundamentals_map or {}).get(s.ticker)
         if f is None:
-            from src.fundamentals import get_fundamentals_or_stub
+            from dod_agent.fundamentals import get_fundamentals_or_stub
             f = get_fundamentals_or_stub(s.ticker, live=live)
         ss       = "Yes" if any(c.is_sole_source for c in s.recent_contracts) else "No"
         dod_pct  = f"{f.dod_revenue_pct:.0f}%"       if f.dod_revenue_pct is not None else "—"
@@ -3749,7 +3749,7 @@ def _generate_data_quality_section(
                 )
             lines.append("")
 
-    from src.track_record import track_record_lines
+    from dod_agent.track_record import track_record_lines
     lines += track_record_lines(signal_log or {}, fundamentals_map)
 
     lines += [

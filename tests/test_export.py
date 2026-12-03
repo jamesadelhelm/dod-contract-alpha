@@ -1,5 +1,5 @@
 """
-JSON / CSV exports (src/export.py) through the real CLI on offline mock data.
+JSON / CSV exports (dod_agent/export.py) through the real CLI on offline mock data.
 """
 import csv
 import json
@@ -7,7 +7,7 @@ import subprocess
 import sys
 from pathlib import Path
 
-from src.export import CSV_COLUMNS
+from dod_agent.export import CSV_COLUMNS
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
 
@@ -55,13 +55,13 @@ def test_display_filters_do_not_change_position_sizes(tmp_path):
 
 
 def test_compare_detects_config_change(tmp_path):
-    from src.export import compare_exports, load_export
+    from dod_agent.export import compare_exports, load_export
     before, after = tmp_path / "before.json", tmp_path / "after.json"
     _run("--json", str(before))
     # Simulate a config edit: raise the PA+ threshold so fewer names qualify.
     code = (
-        "import sys, config; config.VERDICT_THRESHOLDS['potentially_attractive'] = 75; "
-        "import main; sys.argv = ['main.py', '--source', 'mock', '--no-live', '--no-report', '--json', sys.argv[1]]; "
+        "import sys; from dod_agent import config; config.VERDICT_THRESHOLDS['potentially_attractive'] = 75; "
+        "from dod_agent import cli as main; sys.argv = ['main.py', '--source', 'mock', '--no-live', '--no-report', '--json', sys.argv[1]]; "
         "main.run_pipeline(main.parse_args(sys.argv[1:]))"
     )
     r = subprocess.run([sys.executable, "-c", code, str(after)], cwd=REPO_ROOT, capture_output=True, text=True, timeout=60)
@@ -73,7 +73,7 @@ def test_compare_detects_config_change(tmp_path):
 
 
 def test_compare_flags_filter_differences(tmp_path):
-    from src.export import compare_exports, load_export
+    from dod_agent.export import compare_exports, load_export
     full, top = tmp_path / "full.json", tmp_path / "top.json"
     _run("--json", str(full))
     _run("--json", str(top), "--top", "3")

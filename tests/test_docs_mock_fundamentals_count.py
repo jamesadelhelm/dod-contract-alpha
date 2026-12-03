@@ -8,7 +8,7 @@ elsewhere in the same document.
 """
 import json
 
-from config import BASE_DIR, MOCK_FUNDAMENTALS_PATH
+from dod_agent.config import BASE_DIR, MOCK_FUNDAMENTALS_PATH
 
 USAGE_PATH = BASE_DIR / "docs" / "USAGE.md"
 

@@ -9,8 +9,8 @@ that the sensitivities now come from re-running each company's own DCF.
 """
 import pytest
 
-from src.dcf import rate_rise_to_break, revalue, run_dcf, stress_iv
-from src.models import CompanyFundamentals, MacroContext, Sector
+from dod_agent.dcf import rate_rise_to_break, revalue, run_dcf, stress_iv
+from dod_agent.models import CompanyFundamentals, MacroContext, Sector
 
 
 def _f(**kw):
@@ -90,8 +90,8 @@ class TestReverseDcfBounds:
 
 class TestReportUsesExactSensitivity:
     def _scored(self):
-        from src.models import Contract
-        from src.scoring import score_company
+        from dod_agent.models import Contract
+        from dod_agent.scoring import score_company
         f = _f(pe_ratio=15.0, ev_ebitda=10.0, fcf_yield=7.0, roic=15.0, roe=18.0,
                current_ratio=1.5, debt_ebitda=1.0, interest_coverage=10.0,
                backlog_to_revenue=3.0, earnings_stability_years=20, price_to_book=2.0,
@@ -101,7 +101,7 @@ class TestReportUsesExactSensitivity:
         return score_company("TEST", "Test Corp", [c], f=f, sector=Sector.SHIPBUILDING), f
 
     def test_macro_impact_is_calibrated_from_company_dcfs(self):
-        from src.report import _calibrate_macro_impact
+        from dod_agent.report import _calibrate_macro_impact
         s, _ = self._scored()
         macro = MacroContext(ten_year_yield=5.5, rate_delta_pp=1.0, iv_impact_pct=-10.8)
         _calibrate_macro_impact(macro, [s])
@@ -109,8 +109,8 @@ class TestReportUsesExactSensitivity:
         assert macro.iv_impact_pct == pytest.approx(expected, abs=0.1)
 
     def test_terminal_growth_table_uses_actual_rate(self):
-        from src.models import Verdict
-        from src.report import generate_report
+        from dod_agent.models import Verdict
+        from dod_agent.report import generate_report
         s, f = self._scored()
         s.verdict = Verdict.POTENTIALLY_ATTRACTIVE  # sensitivity tables render for PA+ names
         content = generate_report([s], [], [], run_date="x", live=False, fundamentals_map={"TEST": f})
@@ -140,9 +140,9 @@ class TestMissingFcfMargin:
         assert "DoD revenue share unknown" in adj
 
     def test_unvalued_pa_plus_gets_no_allocation(self):
-        from src.models import Contract, Verdict
-        from src.report import apply_allocations, generate_report
-        from src.scoring import score_company
+        from dod_agent.models import Contract, Verdict
+        from dod_agent.report import apply_allocations, generate_report
+        from dod_agent.scoring import score_company
         f = CompanyFundamentals(ticker="X", annual_revenue_millions=2000, market_cap_millions=3000,
                                 current_price=30, shares_millions=100)
         s = score_company("X", "X Corp", [Contract(awardee_name="X", ticker="X", contract_value=50.0)],

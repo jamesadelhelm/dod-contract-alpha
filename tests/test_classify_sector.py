@@ -1,5 +1,5 @@
 """
-Unit tests for src/classify_sector.py, focused on the awardee-name fallback
+Unit tests for dod_agent/classify_sector.py, focused on the awardee-name fallback
 heuristic used when a contract's description has zero keyword hits.
 
 Regression coverage for a bug where the fallback used plain substring checks
@@ -11,8 +11,8 @@ everywhere else in the file, causing false positives such as:
 """
 import pytest
 
-from src.classify_sector import classify_sector
-from src.models import Contract, Sector
+from dod_agent.classify_sector import classify_sector
+from dod_agent.models import Contract, Sector
 
 
 def _make_contract(awardee_name: str, description: str = "") -> Contract:
@@ -100,7 +100,7 @@ def test_realistic_descriptions(desc, expected):
 
 
 def test_plural_matches_but_prefix_words_do_not():
-    from src.classify_sector import _kw_hit
+    from dod_agent.classify_sector import _kw_hit
     assert _kw_hit("helicopter", "uh-60 helicopters")
     assert _kw_hit("missile", "anti-missile defense")
     assert not _kw_hit("engine", "engineering services")

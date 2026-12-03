@@ -9,7 +9,7 @@ from pathlib import Path
 
 import pytest
 
-import main as main_module
+from dod_agent import cli as main_module
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
 
@@ -91,7 +91,7 @@ class TestPrefetch:
         import threading
         import time
 
-        from src.models import CompanyFundamentals
+        from dod_agent.models import CompanyFundamentals
         active, peak = {"n": 0}, {"n": 0}
         lock = threading.Lock()
 

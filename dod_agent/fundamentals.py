@@ -11,7 +11,7 @@ yfinance doesn't provide (gov revenue %, DoD %, backlog/rev, moat rating, ROIC).
 This gives us the best of both: live prices/multiples + curated strategic context.
 
 Usage:
-    from src.fundamentals import get_fundamentals_or_stub
+    from dod_agent.fundamentals import get_fundamentals_or_stub
     f = get_fundamentals_or_stub("BWXT")           # auto mode
     f = get_fundamentals_or_stub("BWXT", live=True) # force yfinance
 """
@@ -22,8 +22,8 @@ import json
 from datetime import datetime
 from typing import Dict, Optional
 
-from config import CURATED_GOV_REVENUE_PCT, MOCK_FUNDAMENTALS_PATH
-from src.models import CompanyFundamentals, MacroContext
+from dod_agent.config import CURATED_GOV_REVENUE_PCT, MOCK_FUNDAMENTALS_PATH
+from dod_agent.models import CompanyFundamentals, MacroContext
 
 # ── Mock cache ────────────────────────────────────────────────────────────────
 _MOCK_CACHE: Dict[str, dict] = {}        # raw dicts from JSON

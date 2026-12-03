@@ -13,7 +13,7 @@ from typing import List, Optional
 
 import pytest
 
-from src.models import (
+from dod_agent.models import (
     CompanyFundamentals,
     CompanyScore,
     ComponentScore,
@@ -22,7 +22,7 @@ from src.models import (
     Sector,
     Verdict,
 )
-from src.report import (
+from dod_agent.report import (
     _graham_raw_at_price,
     action_label,
     apply_allocations,
@@ -124,7 +124,7 @@ class TestGrahamPriceSensitivity:
         def capture(fc):
             seen["f"] = fc
             return 50.0, "", []
-        with patch("src.scoring.score_graham_value", side_effect=capture):
+        with patch("dod_agent.scoring.score_graham_value", side_effect=capture):
             _graham_raw_at_price(f, 0.5)
         fc = seen["f"]
         assert fc.pe_ratio == pytest.approx(10.0)

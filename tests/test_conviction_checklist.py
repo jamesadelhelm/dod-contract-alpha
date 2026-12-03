@@ -8,8 +8,8 @@ that could never execute — every heavy-selling scenario silently downgraded
 to the milder "warrants scrutiny" (⚠️, +1 warning) label the README says is
 reserved for selling in the -20% to -40% band.
 """
-from src.models import CompanyFundamentals, CompanyScore, ComponentScore, Sector, Verdict
-from src.report import _conviction_checklist
+from dod_agent.models import CompanyFundamentals, CompanyScore, ComponentScore, Sector, Verdict
+from dod_agent.report import _conviction_checklist
 
 
 def _make_score() -> CompanyScore:
@@ -88,6 +88,6 @@ class TestChecklistVerdict:
 
 
 def test_narrative_sentences_keep_proper_nouns():
-    from src.scoring import _sentences
+    from dod_agent.scoring import _sentences
     out = _sentences(["strong government revenue durability (Shipbuilding)", "DoD backlog is 4x revenue"])
     assert out == "Strong government revenue durability (Shipbuilding). DoD backlog is 4x revenue."

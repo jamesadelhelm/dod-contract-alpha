@@ -6,8 +6,8 @@ from __future__ import annotations
 
 import re
 
-from config import GENERIC_SECTOR_KEYWORDS, PSC_SECTOR_RULES, SECTOR_KEYWORDS
-from src.models import Contract, Sector
+from dod_agent.config import GENERIC_SECTOR_KEYWORDS, PSC_SECTOR_RULES, SECTOR_KEYWORDS
+from dod_agent.models import Contract, Sector
 
 _GENERIC = {k.lower() for k in GENERIC_SECTOR_KEYWORDS}
 _GENERIC_WEIGHT = 0.5

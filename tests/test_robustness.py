@@ -11,11 +11,11 @@ import random
 
 import pytest
 
-from config import MOCK_FUNDAMENTALS_PATH
-from src.export import build_json_export, write_csv
-from src.models import CompanyFundamentals, Contract, MacroContext, Sector
-from src.report import generate_report
-from src.scoring import score_company
+from dod_agent.config import MOCK_FUNDAMENTALS_PATH
+from dod_agent.export import build_json_export, write_csv
+from dod_agent.models import CompanyFundamentals, Contract, MacroContext, Sector
+from dod_agent.report import generate_report
+from dod_agent.scoring import score_company
 
 _VALID = {f.name for f in dataclasses.fields(CompanyFundamentals)} - {"ticker"}
 _ARTIFACTS = ("None%", "nan%", "+-", "(++", "$None", "Nonex")

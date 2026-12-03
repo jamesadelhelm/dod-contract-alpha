@@ -7,9 +7,9 @@ Scoring accuracy fixes:
     current ratio < 1, IDIQ funding, high leverage) actually reach Red Flags.
   * Curated overlay fields the README promises for live runs are applied.
 """
-from src.fundamentals import _overlay
-from src.models import CompanyFundamentals, Contract, Sector
-from src.scoring import (
+from dod_agent.fundamentals import _overlay
+from dod_agent.models import CompanyFundamentals, Contract, Sector
+from dod_agent.scoring import (
     _completion_year,
     score_balance_sheet,
     score_company,
@@ -107,7 +107,7 @@ class TestOverlayFields:
 
 class TestFcfConsistencyCheck:
     def _flags(self, **kw):
-        from src.scoring import _validate_fundamentals
+        from dod_agent.scoring import _validate_fundamentals
         base = dict(free_cash_flow_margin=10.0, annual_revenue_millions=1000.0, market_cap_millions=2000.0)
         base.update(kw)
         return [f for f in _validate_fundamentals(_f(**base)) if "valuation multiples and the DCF" in f]
@@ -132,20 +132,20 @@ class TestUnknownSizeData:
         return [Contract(awardee_name="Unknown Co", ticker="ZZZ", contract_value=20.0)]
 
     def test_catalyst_does_not_divide_by_a_fake_one_million(self):
-        from src.scoring import score_contract_catalyst
+        from dod_agent.scoring import score_contract_catalyst
         score, explanation, _ = score_contract_catalyst(self._c(), _f())
         assert "N/A" in explanation and "2000" not in explanation
         assert score < 50
 
     def test_no_specialist_bonus_without_data(self):
-        from src.models import SpecialistTierStatus
-        from src.scoring import score_specialist_tier
+        from dod_agent.models import SpecialistTierStatus
+        from dod_agent.scoring import score_specialist_tier
         sp = score_specialist_tier("ZZZ", _f(), self._c())
         assert sp.status == SpecialistTierStatus.UNKNOWN and sp.score_adjustment == 0
 
     def test_in_tier_requires_known_dimensions(self):
-        from src.models import SpecialistTierStatus
-        from src.scoring import score_specialist_tier
+        from dod_agent.models import SpecialistTierStatus
+        from dod_agent.scoring import score_specialist_tier
         sp = score_specialist_tier("ZZZ", _f(market_cap_millions=3000.0, dod_revenue_pct=80.0,
                                              annual_revenue_millions=400.0), self._c())
         assert sp.status == SpecialistTierStatus.IN_TIER and sp.score_adjustment > 0
@@ -166,13 +166,13 @@ class TestMissingIsNotBad:
                        for fl in s.red_flags)
 
     def test_buffett_labels_missing_as_na(self):
-        from src.scoring import score_buffett_quality
+        from dod_agent.scoring import score_buffett_quality
         _, explanation, flags = score_buffett_quality(_f())
         assert "ROE N/A" in explanation and "FCF margin N/A" in explanation
         assert not any("Negative" in fl or "Low operating margin" in fl for fl in flags)
 
     def test_real_negatives_still_flagged(self):
-        from src.scoring import score_buffett_quality
+        from dod_agent.scoring import score_buffett_quality
         score, _, flags = score_buffett_quality(_f(roe=-5.0, free_cash_flow_margin=-3.0, operating_margin=-2.0,
                                                    moat_rating="Wide", roic=30.0, earnings_stability_years=20))
         assert "Negative ROE" in flags and any("Negative free cash flow" in fl for fl in flags)

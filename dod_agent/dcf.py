@@ -34,7 +34,7 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 from typing import List, Optional, Tuple
 
-from src.models import CompanyFundamentals, Sector
+from dod_agent.models import CompanyFundamentals, Sector
 
 # ── Result dataclass ──────────────────────────────────────────────────────────
 

@@ -12,7 +12,7 @@ does not raise on formatting a complex number with `:+.0f` — it silently
 prints something like "-69+54j%" embedded in the published thesis sentence
 instead of erroring or being caught by any existing guard.
 """
-from src.models import (
+from dod_agent.models import (
     CompanyFundamentals,
     CompanyScore,
     ComponentScore,
@@ -20,7 +20,7 @@ from src.models import (
     Sector,
     Verdict,
 )
-from src.report import generate_report
+from dod_agent.report import generate_report
 
 
 def _make_score(bear_iv: float) -> CompanyScore:

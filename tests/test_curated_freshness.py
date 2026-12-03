@@ -5,10 +5,10 @@ it through the overlay, and stale entries are flagged in the report.
 import datetime
 import json
 
-from config import MOCK_FUNDAMENTALS_PATH
-from src.fundamentals import _overlay
-from src.models import CompanyFundamentals, CompanyScore, ComponentScore, Sector, Verdict
-from src.report import CURATED_STALE_DAYS, _conviction_checklist, curated_age_days
+from dod_agent.config import MOCK_FUNDAMENTALS_PATH
+from dod_agent.fundamentals import _overlay
+from dod_agent.models import CompanyFundamentals, CompanyScore, ComponentScore, Sector, Verdict
+from dod_agent.report import CURATED_STALE_DAYS, _conviction_checklist, curated_age_days
 
 
 def test_every_curated_entry_is_dated():

@@ -30,7 +30,7 @@ from typing import Optional, Tuple
 import requests
 
 # ── Paths ─────────────────────────────────────────────────────────────────────
-_ROOT = Path(__file__).parent.parent
+_ROOT = Path(__file__).resolve().parent.parent
 INDEX_PATH = _ROOT / "data" / "edgar_company_index.json"
 RESOLVE_CACHE_PATH = _ROOT / "data" / "resolved_cache.json"
 
