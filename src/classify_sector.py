@@ -3,9 +3,11 @@ Classifies contracts into sectors based on description keywords and awardee cont
 """
 
 from __future__ import annotations
+
 import re
-from src.models import Sector, Contract
-from config import SECTOR_KEYWORDS, GENERIC_SECTOR_KEYWORDS, PSC_SECTOR_RULES
+
+from config import GENERIC_SECTOR_KEYWORDS, PSC_SECTOR_RULES, SECTOR_KEYWORDS
+from src.models import Contract, Sector
 
 _GENERIC = {k.lower() for k in GENERIC_SECTOR_KEYWORDS}
 _GENERIC_WEIGHT = 0.5

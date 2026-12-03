@@ -17,11 +17,13 @@ Usage:
 """
 
 from __future__ import annotations
+
 import json
 from datetime import datetime
-from typing import Optional, Dict
+from typing import Dict, Optional
+
+from config import CURATED_GOV_REVENUE_PCT, MOCK_FUNDAMENTALS_PATH
 from src.models import CompanyFundamentals, MacroContext
-from config import MOCK_FUNDAMENTALS_PATH, CURATED_GOV_REVENUE_PCT
 
 # ── Mock cache ────────────────────────────────────────────────────────────────
 _MOCK_CACHE: Dict[str, dict] = {}        # raw dicts from JSON

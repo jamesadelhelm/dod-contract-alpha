@@ -38,3 +38,16 @@ testpaths = ["tests"]
 python_files = ["test_*.py"]
 python_classes = ["Test*"]
 python_functions = ["test_*"]
+
+[tool.ruff]
+line-length = 120
+extend-exclude = ["venv"]
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "B"]
+ignore = [
+    "E501",  # report templates are long f-strings; wrapping them hurts readability
+    "E731",  # small lambda helpers in report formatting
+    "E741",  # `l` is used for "line" in short comprehensions
+    "B023",  # report helpers are closures called within the same loop iteration
+]

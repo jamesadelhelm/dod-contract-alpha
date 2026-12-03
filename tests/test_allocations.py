@@ -14,10 +14,20 @@ from typing import List, Optional
 import pytest
 
 from src.models import (
-    CompanyFundamentals, CompanyScore, ComponentScore, DCFResult, MacroContext, Sector, Verdict,
+    CompanyFundamentals,
+    CompanyScore,
+    ComponentScore,
+    DCFResult,
+    MacroContext,
+    Sector,
+    Verdict,
 )
 from src.report import (
-    _graham_raw_at_price, action_label, apply_allocations, deployment_tier, generate_report,
+    _graham_raw_at_price,
+    action_label,
+    apply_allocations,
+    deployment_tier,
+    generate_report,
     risk_cluster,
 )
 

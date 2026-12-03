@@ -8,8 +8,8 @@ that could never execute — every heavy-selling scenario silently downgraded
 to the milder "warrants scrutiny" (⚠️, +1 warning) label the README says is
 reserved for selling in the -20% to -40% band.
 """
+from src.models import CompanyFundamentals, CompanyScore, ComponentScore, Sector, Verdict
 from src.report import _conviction_checklist
-from src.models import CompanyScore, ComponentScore, Verdict, Sector, CompanyFundamentals
 
 
 def _make_score() -> CompanyScore:

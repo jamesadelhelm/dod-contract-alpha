@@ -6,16 +6,16 @@ Contract parsing module.
 """
 
 from __future__ import annotations
+
 import json
 import re
 from pathlib import Path
 from typing import List, Optional
 
-from src.models import Contract, ContractType
-from src.entity_resolution import resolve_ticker
+from config import DOD_CONTRACTS_URL, SAMPLE_CONTRACTS_PATH
 from src.classify_sector import classify_sector
-from config import SAMPLE_CONTRACTS_PATH, DOD_CONTRACTS_URL
-
+from src.entity_resolution import resolve_ticker
+from src.models import Contract, ContractType
 
 # ── Helpers ──────────────────────────────────────────────────────────────────
 
@@ -240,7 +240,7 @@ def parse_from_dod_html(url: str = DOD_CONTRACTS_URL, max_contracts: int = 500) 
     try:
         html = _http_get(url)
     except Exception as e:
-        raise ConnectionError(f"Could not fetch DoD contracts page: {e}")
+        raise ConnectionError(f"Could not fetch DoD contracts page: {e}") from e
 
     contracts = parse_dod_announcement_html(html)
     if not contracts:
@@ -255,7 +255,7 @@ def parse_from_dod_html(url: str = DOD_CONTRACTS_URL, max_contracts: int = 500) 
             try:
                 contracts = parse_dod_announcement_html(_http_get(article))
             except Exception as e:
-                raise ConnectionError(f"Could not fetch DoD announcement {article}: {e}")
+                raise ConnectionError(f"Could not fetch DoD announcement {article}: {e}") from e
     return contracts[:max_contracts]
 
 
@@ -316,6 +316,7 @@ def load_and_enrich(source: str = "mock", days_back: Optional[int] = None) -> tu
             enriched = enrich_contracts(raw_contracts)
             try:
                 import datetime as _dt
+
                 from src.fetch_usaspending import LAST_FETCH_META, fetch_recipient_obligations, obligations_by_ticker
                 start = _dt.date.fromisoformat(LAST_FETCH_META["start"])
                 end = _dt.date.fromisoformat(LAST_FETCH_META["end"])

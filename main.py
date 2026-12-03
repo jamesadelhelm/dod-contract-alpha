@@ -13,21 +13,21 @@ Quick examples (run `python main.py --help` for every option):
 
 from __future__ import annotations
 
+import argparse
+import json
 import os
 import sys
-import json
-import argparse
+from collections import defaultdict
 from datetime import datetime
 from pathlib import Path
-from collections import defaultdict
 
-from src.parse_contracts import load_and_enrich
+from config import DATA_DIR, REPORTS_DIR, TICKER_SECTOR_OVERRIDES
+from src.export import write_csv, write_json
 from src.fundamentals import get_fundamentals_or_stub, get_macro_context
+from src.models import CompanyFundamentals, CompanyScore, Sector, Verdict
+from src.parse_contracts import load_and_enrich
+from src.report import annotate_scores, assess_position, fmt_usd, generate_report, save_report
 from src.scoring import score_company
-from src.report import generate_report, save_report, assess_position, annotate_scores, fmt_usd
-from src.export import write_json, write_csv
-from src.models import CompanyScore, CompanyFundamentals, Verdict, Sector
-from config import REPORTS_DIR, TICKER_SECTOR_OVERRIDES, DATA_DIR
 
 __version__ = "1.1.0"
 
@@ -1009,6 +1009,7 @@ def _run_quiet(args) -> RunResult:
 def _run_audit_curated(tickers=None, threshold_pp: float = 10.0) -> int:
     """Curated overlay vs. latest 10-K disclosures. Network: SEC EDGAR (~2s per company)."""
     import json as _json
+
     from config import MOCK_FUNDAMENTALS_PATH
     from src.edgar import fetch_edgar_data
     curated = _json.loads(MOCK_FUNDAMENTALS_PATH.read_text())

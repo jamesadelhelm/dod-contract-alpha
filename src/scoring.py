@@ -14,14 +14,22 @@ Scoring is fully deterministic and transparent.
 """
 
 from __future__ import annotations
-from typing import List, Tuple, Optional
-from src.dcf import run_dcf as _run_dcf, stress_iv as _stress_iv
-from src.models import (
-    Contract, CompanyFundamentals, ComponentScore, CompanyScore,
-    ContractType, Sector, Verdict, SpecialistProfile,
-)
-from config import SCORE_WEIGHTS, VERDICT_THRESHOLDS, OVERRIDE_RULES
 
+from typing import List, Optional, Tuple
+
+from config import OVERRIDE_RULES, SCORE_WEIGHTS, VERDICT_THRESHOLDS
+from src.dcf import run_dcf as _run_dcf
+from src.dcf import stress_iv as _stress_iv
+from src.models import (
+    CompanyFundamentals,
+    CompanyScore,
+    ComponentScore,
+    Contract,
+    ContractType,
+    Sector,
+    SpecialistProfile,
+    Verdict,
+)
 
 # ── Utility ───────────────────────────────────────────────────────────────────
 
@@ -474,7 +482,7 @@ def score_dod_stability(
                       if (_completion_year(c.completion_date) or 0) >= _LONG_DURATION_YEAR]
     if long_contracts:
         points += 15
-        details.append(f"Long-duration contract visibility (+15)")
+        details.append("Long-duration contract visibility (+15)")
     elif contracts:
         points += 6
         details.append("Near-term contracts only (+6)")
@@ -574,7 +582,7 @@ def score_management(f: CompanyFundamentals) -> Tuple[float, str, List[str]]:
             details.append(f"Shares {shares_chg:+.1f}% YoY — modest buyback (+20)")
         elif shares_chg <= 1:
             sc_pts = 15
-            details.append(f"Shares ~flat YoY (+15)")
+            details.append("Shares ~flat YoY (+15)")
         elif shares_chg <= 3:
             sc_pts = 8
             details.append(f"Shares {shares_chg:+.1f}% YoY — minor dilution (+8)")
@@ -949,16 +957,16 @@ def score_balance_sheet(f: CompanyFundamentals) -> Tuple[float, str, List[str]]:
         details.append(f"Net cash position (${abs(net_debt):.0f}M) (+20)")
     elif nd_ratio < 0.10:
         nd_pts = 16
-        details.append(f"Minimal net debt (+16)")
+        details.append("Minimal net debt (+16)")
     elif nd_ratio < 0.25:
         nd_pts = 11
-        details.append(f"Moderate net debt (+11)")
+        details.append("Moderate net debt (+11)")
     elif nd_ratio < 0.50:
         nd_pts = 6
-        details.append(f"Elevated net debt (+6)")
+        details.append("Elevated net debt (+6)")
     else:
         nd_pts = 1
-        flags.append(f"High net debt relative to revenue")
+        flags.append("High net debt relative to revenue")
     points += nd_pts
 
     score = _clamp(points)
@@ -1644,8 +1652,8 @@ def score_specialist_tier(
     The bonus is intentionally modest — this is a tiebreaker that surfaces
     under-followed names, not a way to make a bad company look good.
     """
+    from config import LARGE_CAP_PRIMES, SPECIALIST_TIER
     from src.models import SpecialistProfile, SpecialistTierStatus
-    from config import SPECIALIST_TIER, LARGE_CAP_PRIMES
 
     mc    = f.market_cap_millions
     dod   = f.dod_revenue_pct
@@ -1731,7 +1739,7 @@ def score_specialist_tier(
     size_note = (
         f"Market cap ${mc:.0f}M — squarely in mid-cap sweet spot." if mc and floor <= mc <= ceiling
         else f"Market cap ${mc:.0f}M — above ceiling but sole-source override applies." if sole_source_override
-        else f"Market cap unknown — cannot confirm size." if mc is None
+        else "Market cap unknown — cannot confirm size." if mc is None
         else f"Market cap ${mc:.0f}M — outside ideal band."
     )
     dod_note = (

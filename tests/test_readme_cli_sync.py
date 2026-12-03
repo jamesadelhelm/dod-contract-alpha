@@ -5,8 +5,8 @@ commands using a `--live` flag that never existed; this keeps the docs honest.
 """
 import re
 
-from config import BASE_DIR
 import main as main_module
+from config import BASE_DIR
 
 README = (BASE_DIR / "README.md").read_text()
 

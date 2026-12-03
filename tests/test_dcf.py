@@ -12,17 +12,17 @@ Validates:
 Run with: pytest tests/ -v
 """
 import pytest
-from src.models import CompanyFundamentals, Sector
+
 from src.dcf import (
-    run_dcf,
-    _owner_earnings,
+    _dcf_calc,
     _discount_rate,
     _growth_assumptions,
-    _terminal_growth,
-    _dcf_calc,
+    _owner_earnings,
     _reverse_dcf,
+    _terminal_growth,
+    run_dcf,
 )
-
+from src.models import CompanyFundamentals, Sector
 
 # ── Helpers ───────────────────────────────────────────────────────────────────
 

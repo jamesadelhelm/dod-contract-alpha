@@ -20,10 +20,12 @@ Falls back gracefully when filings can't be parsed.
 """
 
 from __future__ import annotations
+
 import re
 import time
-from typing import TYPE_CHECKING, Optional, Dict, List, Tuple
 from dataclasses import dataclass, field
+from typing import TYPE_CHECKING, Dict, List, Optional, Tuple
+
 import requests
 
 if TYPE_CHECKING:

@@ -4,10 +4,13 @@ Includes fuzzy matching for common variations.
 """
 
 from __future__ import annotations
+
 import re
-import yaml
 from pathlib import Path
 from typing import Optional, Tuple
+
+import yaml
+
 from config import TICKER_MAP_PATH
 
 

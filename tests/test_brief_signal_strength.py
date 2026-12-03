@@ -11,8 +11,8 @@ both report modes share it.
 from dataclasses import dataclass
 from typing import Optional
 
+from src.models import CompanyFundamentals, CompanyScore, ComponentScore, Sector, Verdict
 from src.report import generate_report
-from src.models import CompanyScore, ComponentScore, Verdict, Sector, CompanyFundamentals
 
 
 @dataclass

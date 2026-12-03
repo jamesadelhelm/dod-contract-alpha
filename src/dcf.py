@@ -30,10 +30,11 @@ Discount rate:
 """
 
 from __future__ import annotations
-from dataclasses import dataclass, field
-from typing import Optional, List, Tuple
-from src.models import CompanyFundamentals, Sector
 
+from dataclasses import dataclass, field
+from typing import List, Optional, Tuple
+
+from src.models import CompanyFundamentals, Sector
 
 # ── Result dataclass ──────────────────────────────────────────────────────────
 

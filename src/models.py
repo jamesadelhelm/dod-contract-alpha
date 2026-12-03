@@ -2,9 +2,10 @@
 Data models using stdlib dataclasses (no pydantic dependency).
 """
 from __future__ import annotations
+
 from dataclasses import dataclass, field
-from typing import Optional, List
 from enum import Enum
+from typing import List, Optional
 
 
 class ContractType(str, Enum):

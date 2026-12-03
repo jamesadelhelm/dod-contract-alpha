@@ -3,11 +3,12 @@ Report generator: produces a detailed markdown analyst-style report.
 """
 
 from __future__ import annotations
-from datetime import datetime
-from typing import List, Dict, Optional
-from src.models import CompanyScore, Contract, Verdict, Sector, MacroContext
-from config import VERDICT_THRESHOLDS, SCORE_WEIGHTS
 
+from datetime import datetime
+from typing import Dict, List, Optional
+
+from config import SCORE_WEIGHTS, VERDICT_THRESHOLDS
+from src.models import CompanyScore, Contract, MacroContext, Sector, Verdict
 
 VERDICT_EMOJI = {
     Verdict.STRONG_CANDIDATE: "🟢",
@@ -623,7 +624,7 @@ def _what_would_change(
                  if s.sector in (Sector.AI_DATA_SOFTWARE, Sector.CLOUD_IT_SERVICES, Sector.CONSULTING_SERVICES)
                  else "")
     scenarios = []
-    for comp_name, raw, wt, drop_needed in [r for r in rows if r[3] <= r[1]][:3]:
+    for comp_name, raw, _wt, drop_needed in [r for r in rows if r[3] <= r[1]][:3]:
         frm, to = f"{raw:.0f}", f"{raw - drop_needed:.0f}"
         if comp_name == "Graham Value":
             expansion_price = _estimate_graham_expansion_price(s, f) if f else None
@@ -783,8 +784,8 @@ def _generate_macro_context_section(
                 curve_note = f" Normal curve (spread +{spread:.2f}pp)."
 
         lines += [
-            f"| Indicator | Live | DCF Baseline | Δ |",
-            f"|-----------|-----:|-------------:|--:|",
+            "| Indicator | Live | DCF Baseline | Δ |",
+            "|-----------|-----:|-------------:|--:|",
             f"| 10-yr Treasury Yield (Rf proxy) | **{yield_str}** | {macro.dcf_baseline_rf:.2f}% | {delta_str} |",
             f"| 3-mo T-Bill | {tbill_str} | — | — |",
             f"| DoD Budget FY2026 | ${macro.defense_budget_bn:.0f}B | — | +{macro.defense_budget_growth_pct:.1f}% YoY |",
@@ -1026,7 +1027,7 @@ def _conviction_checklist(
         try:
             days_out = (_dt4.strptime(f.next_earnings_date, "%Y-%m-%d") - _dt4.now()).days
             if days_out <= 0:
-                status, detail = "✅", f"Earnings have passed — full-size position permitted"
+                status, detail = "✅", "Earnings have passed — full-size position permitted"
             elif days_out <= 7:
                 status, detail = "❌", f"Earnings in **{days_out}d** — binary risk, hold off until post-report"
                 warnings += 2  # hard block
@@ -3182,7 +3183,7 @@ def generate_report(
             if d.bear_mos is not None:
                 if d.bear_mos > 0:
                     key_sigs.append(
-                        f"🛡️ **Bear-case downside protection confirmed**: even in the downside scenario"
+                        "🛡️ **Bear-case downside protection confirmed**: even in the downside scenario"
                         + (f" ({d.bear_growth:.0f}%/yr growth)" if d.bear_growth is not None else "")
                         + ", intrinsic value exceeds the current price "
                         f"by {d.bear_mos:.0f}%. This is the strongest class of entry signal."
@@ -3415,8 +3416,8 @@ def generate_report(
         "> Only sectors with ≥2 companies are shown.",
         "",
     ]
-    from collections import defaultdict as _dd
     import statistics as _stats
+    from collections import defaultdict as _dd
 
     sector_buckets: dict = _dd(list)
     for s in ranked_scores:

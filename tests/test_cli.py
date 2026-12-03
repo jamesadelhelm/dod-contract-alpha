@@ -90,6 +90,7 @@ class TestPrefetch:
     def test_live_fetches_run_concurrently_and_keep_order(self, monkeypatch):
         import threading
         import time
+
         from src.models import CompanyFundamentals
         active, peak = {"n": 0}, {"n": 0}
         lock = threading.Lock()

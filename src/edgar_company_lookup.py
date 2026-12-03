@@ -21,8 +21,8 @@ from __future__ import annotations
 
 import difflib
 import json
-import re
 import os
+import re
 from datetime import datetime, timedelta
 from pathlib import Path
 from typing import Optional, Tuple
@@ -290,7 +290,7 @@ def clear_resolve_cache() -> None:
     """Remove all cached lookups (e.g. to force re-resolution after a ticker-map update)."""
     if RESOLVE_CACHE_PATH.exists():
         RESOLVE_CACHE_PATH.unlink()
-        print(f"[EDGAR] Resolve cache cleared.")
+        print("[EDGAR] Resolve cache cleared.")
 
 
 def refresh_index() -> None:

@@ -9,6 +9,8 @@ everywhere else in the file, causing false positives such as:
   - "Cybernetics Analytics LLC" -> Cybersecurity ("cyber" substring of
     "cybernetics")
 """
+import pytest
+
 from src.classify_sector import classify_sector
 from src.models import Contract, Sector
 
@@ -59,8 +61,6 @@ class TestKeywordDescriptionPass:
         assert classify_sector(c) != Sector.AEROSPACE
 
 
-import pytest as _pytest
-
 # Realistic USAspending-style descriptions. Before weighted voting and plural
 # matching, 9 of the first 25 were misclassified (e.g. HELICOPTERS → Unclear,
 # "AIRCRAFT MAINTENANCE AND LOGISTICS" → Logistics, ELECTRONIC WARFARE →
@@ -94,7 +94,7 @@ _REALISTIC = [
 ]
 
 
-@_pytest.mark.parametrize("desc, expected", _REALISTIC)
+@pytest.mark.parametrize("desc, expected", _REALISTIC)
 def test_realistic_descriptions(desc, expected):
     assert classify_sector(Contract(awardee_name="X CORP", description=desc)).value == expected
 
@@ -123,7 +123,7 @@ _LIVE = [
 ]
 
 
-@_pytest.mark.parametrize("desc, expected", _LIVE)
+@pytest.mark.parametrize("desc, expected", _LIVE)
 def test_live_psc_descriptions(desc, expected):
     assert classify_sector(Contract(awardee_name="X CORP", description=desc)).value == expected
 
@@ -133,7 +133,7 @@ def test_generic_psc_defers_to_text():
     assert classify_sector(Contract(awardee_name="X CORP", description=desc)).value == "Aerospace"
 
 
-@_pytest.mark.parametrize("desc, expected", [
+@pytest.mark.parametrize("desc, expected", [
     ("GROUND-BASED STRATEGIC DETERRENT (GBSD) EMD | PSC: NATIONAL DEFENSE R&D SERVICES; ATOMIC ENERGY "
      "DEFENSE ACTIVITIES; R&D ADMINISTRATIVE EXPENSES", "Traditional Defense Prime"),
     ("WILD IRIS | PSC: TRANSPORTATION/TRAVEL/RELOCATION- TRANSPORTATION: SPACE TRANSPORTATION/LAUNCH", "Space"),

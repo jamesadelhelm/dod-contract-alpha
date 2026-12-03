@@ -14,9 +14,11 @@ Usage:
 """
 
 from __future__ import annotations
-import time
+
 import datetime
-from typing import List, Dict, Optional
+import time
+from typing import Dict, List, Optional
+
 import requests
 
 BASE_URL = "https://api.usaspending.gov/api/v2"

@@ -10,7 +10,11 @@ Scoring accuracy fixes:
 from src.fundamentals import _overlay
 from src.models import CompanyFundamentals, Contract, Sector
 from src.scoring import (
-    _completion_year, score_balance_sheet, score_company, score_dod_stability, score_management,
+    _completion_year,
+    score_balance_sheet,
+    score_company,
+    score_dod_stability,
+    score_management,
 )
 
 

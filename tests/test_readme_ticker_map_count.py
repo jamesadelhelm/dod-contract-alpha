@@ -8,7 +8,7 @@ just makes sure README.md is updated in the same PR that changes the map.
 """
 import yaml
 
-from config import TICKER_MAP_PATH, BASE_DIR
+from config import BASE_DIR, TICKER_MAP_PATH
 
 README_PATH = BASE_DIR / "README.md"
 

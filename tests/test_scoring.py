@@ -13,12 +13,17 @@ Run with: pytest tests/ -v
 """
 from src.models import CompanyFundamentals, Contract, ContractType, Sector, Verdict
 from src.scoring import (
-    _safe, _clamp, _score_bracket,
-    score_buffett_quality, score_graham_value, score_dod_stability,
-    score_management, score_balance_sheet,
-    _validate_fundamentals, determine_verdict,
+    _clamp,
+    _safe,
+    _score_bracket,
+    _validate_fundamentals,
+    determine_verdict,
+    score_balance_sheet,
+    score_buffett_quality,
+    score_dod_stability,
+    score_graham_value,
+    score_management,
 )
-
 
 # ── Helpers ───────────────────────────────────────────────────────────────────
 

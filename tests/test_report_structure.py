@@ -117,7 +117,7 @@ def test_fmt_usd_keeps_cents_for_small_values():
 
 
 def test_sole_source_rate_uses_only_checked_awards():
-    from src.models import CompanyFundamentals, Contract, Sector, Verdict
+    from src.models import CompanyFundamentals, Contract, Sector
     from src.report import generate_report
     from src.scoring import score_company
     cs = [Contract(awardee_name="X", ticker="X", contract_value=100.0, is_sole_source=True, competition_known=True),

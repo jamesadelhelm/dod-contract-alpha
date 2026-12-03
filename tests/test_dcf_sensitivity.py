@@ -90,8 +90,8 @@ class TestReverseDcfBounds:
 
 class TestReportUsesExactSensitivity:
     def _scored(self):
-        from src.scoring import score_company
         from src.models import Contract
+        from src.scoring import score_company
         f = _f(pe_ratio=15.0, ev_ebitda=10.0, fcf_yield=7.0, roic=15.0, roe=18.0,
                current_ratio=1.5, debt_ebitda=1.0, interest_coverage=10.0,
                backlog_to_revenue=3.0, earnings_stability_years=20, price_to_book=2.0,
@@ -140,10 +140,9 @@ class TestMissingFcfMargin:
         assert "DoD revenue share unknown" in adj
 
     def test_unvalued_pa_plus_gets_no_allocation(self):
-        from src.models import Verdict
+        from src.models import Contract, Verdict
         from src.report import apply_allocations, generate_report
         from src.scoring import score_company
-        from src.models import Contract
         f = CompanyFundamentals(ticker="X", annual_revenue_millions=2000, market_cap_millions=3000,
                                 current_price=30, shares_millions=100)
         s = score_company("X", "X Corp", [Contract(awardee_name="X", ticker="X", contract_value=50.0)],

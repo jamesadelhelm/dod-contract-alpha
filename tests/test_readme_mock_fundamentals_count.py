@@ -8,7 +8,7 @@ elsewhere in the same document.
 """
 import json
 
-from config import MOCK_FUNDAMENTALS_PATH, BASE_DIR
+from config import BASE_DIR, MOCK_FUNDAMENTALS_PATH
 
 README_PATH = BASE_DIR / "README.md"
 

@@ -51,9 +51,10 @@ def test_gov_revenue_table_never_fills_dod_share():
 
 
 def test_provenance_line_counts_sources():
+    from types import SimpleNamespace
+
     from src.models import CompanyFundamentals
     from src.report import _provenance_line
-    from types import SimpleNamespace
     scores = [SimpleNamespace(ticker=t) for t in ("A", "B", "C")]
     fmap = {"A": CompanyFundamentals(ticker="A", data_source="yfinance+overlay"),
             "B": CompanyFundamentals(ticker="B", data_source="yfinance")}

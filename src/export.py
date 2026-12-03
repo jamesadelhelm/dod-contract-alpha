@@ -7,6 +7,7 @@ so they always agree with the console table and the markdown report.
 """
 
 from __future__ import annotations
+
 import csv
 import json
 from datetime import datetime

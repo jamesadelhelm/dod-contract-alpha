@@ -59,6 +59,7 @@ def test_untracked_runs_produce_no_alerts():
 def test_earnings_alert_fires_once_per_event():
     import datetime as dt
     from types import SimpleNamespace as NS
+
     from src.models import CompanyFundamentals, Verdict
     soon = (dt.date.today() + dt.timedelta(days=4)).isoformat()
     s = NS(ticker="GD", verdict=Verdict.POTENTIALLY_ATTRACTIVE, final_score=77.0, dcf=NS(bear_mos=14.0))

@@ -2,11 +2,11 @@
 import pytest
 
 import main as main_module
+from config import BASE_DIR
 
 
 def _toml():
     return pytest.importorskip("tomllib")  # stdlib on Python 3.11+
-from config import BASE_DIR
 
 
 def test_version_is_single_sourced_from_main():

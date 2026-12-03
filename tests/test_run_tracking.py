@@ -129,6 +129,7 @@ def test_enrichment_label():
 
 def test_changes_table_labels_shield_direction():
     from types import SimpleNamespace as NS
+
     from src.report import _generate_changes_section
     s = _score(Verdict.POTENTIALLY_ATTRACTIVE, 72.0, 16.0)
     s.ticker = "LDOS"
