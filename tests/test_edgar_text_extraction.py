@@ -173,6 +173,17 @@ def test_audit_curated_flags_discrepancies(monkeypatch, capsys):
     assert "⚠️ LMT" in out and "40" in out and "1 discrepancy flagged" in out
 
 
+def test_audit_divides_backlog_by_filed_revenue(monkeypatch, capsys):
+    import main as main_module
+    import src.edgar as edgar_mod
+    monkeypatch.setattr(edgar_mod, "fetch_edgar_data", lambda t: EdgarResult(
+        ticker=t, total_backlog_millions=32000.0, raw_snippets={"backlog": "total backlog of $32.0 billion"}))
+    monkeypatch.setattr(edgar_mod, "fetch_xbrl_financials", lambda t: {"latest_rev": 9_567_779_000})
+    assert main_module.cli(["--audit-curated", "--tickers", "CACI"]) == 0
+    out = capsys.readouterr().out
+    assert "3.34" in out and "0 discrepancies flagged" in out
+
+
 def test_backlog_components_and_segments_are_skipped():
     from src.edgar import _extract_backlog
     text = ("Of this amount, approximately $2.2 billion (or 9.5% of total backlog), $2.4 billion (or 11.1% of total "
@@ -180,6 +191,13 @@ def test_backlog_components_and_segments_are_skipped():
     r = EdgarResult(ticker="T")
     _extract_backlog(text, r)
     assert r.total_backlog_millions == 251000.0
+
+
+def test_segment_acronym_backlog_is_not_company_total():
+    from src.edgar import _extract_backlog
+    r = EdgarResult(ticker="BA")
+    _extract_backlog("BCA total backlog of $567,290 million at December 31, 2025 increased.", r)
+    assert r.total_backlog_millions is None
 
 
 def test_overlay_rejects_government_share_below_dod_share():

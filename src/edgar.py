@@ -455,11 +455,13 @@ def _extract_backlog(text: str, result: EdgarResult) -> None:
             if len(re.findall(r"\$\s*[\d,]{3,}", text[m.start():m.end() + 40])) > 1:
                 continue
             # Components and segments aren't total backlog: "$2.2 billion (or 9.5% of total
-            # backlog)", "defense backlog of $107 billion", "funded backlog of …"
+            # backlog)", "defense backlog of $107 billion", "funded backlog of …", and a
+            # segment acronym's total ("BCA total backlog of $567,290 million" at Boeing)
             window = text[max(0, m.start() - 25):m.end() + 30]
             if re.search(r"%\s*of\s*(?:our\s*)?(?:total\s*)?backlog", window, re.IGNORECASE) or \
                re.search(r"\b(?:defense|commercial|funded|unfunded|segment|international|services|products)\s+backlog",
-                         text[max(0, m.start() - 25):m.end()], re.IGNORECASE):
+                         text[max(0, m.start() - 25):m.end()], re.IGNORECASE) or \
+               re.search(r"\b[A-Z]{2,5}\s+(?:[Tt]otal\s+)?$", text[max(0, m.start() - 14):m.start()]):
                 continue
             val = _parse_dollar(m.group(1))
             if val and val > 0:
