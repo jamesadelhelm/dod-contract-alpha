@@ -28,7 +28,7 @@ dod-agent = "main:cli"
 py-modules = ["main", "config"]
 
 [tool.setuptools.dynamic]
-version = {attr = "main.__version__"}
+version = {attr = "src.__version__"}
 
 [tool.setuptools.packages.find]
 where = ["."]

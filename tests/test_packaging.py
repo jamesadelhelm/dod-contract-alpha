@@ -12,7 +12,7 @@ def _toml():
 def test_version_is_single_sourced_from_main():
     meta = _toml().loads((BASE_DIR / "pyproject.toml").read_text())
     assert "version" not in meta["project"] and "version" in meta["project"]["dynamic"]
-    assert meta["tool"]["setuptools"]["dynamic"]["version"] == {"attr": "main.__version__"}
+    assert meta["tool"]["setuptools"]["dynamic"]["version"] == {"attr": "src.__version__"}
 
 
 def test_console_script_points_at_cli():

@@ -22,14 +22,13 @@ from datetime import datetime
 from pathlib import Path
 
 from config import DATA_DIR, REPORTS_DIR, TICKER_SECTOR_OVERRIDES
+from src import __version__
 from src.export import write_csv, write_json
 from src.fundamentals import get_fundamentals_or_stub, get_macro_context
 from src.models import CompanyFundamentals, CompanyScore, Sector, Verdict
 from src.parse_contracts import load_and_enrich
 from src.report import annotate_scores, assess_position, fmt_usd, generate_report, save_report
 from src.scoring import score_company
-
-__version__ = "2.0.0"
 
 _EPILOG = """\
 examples:
