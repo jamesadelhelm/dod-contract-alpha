@@ -11,6 +11,7 @@ object with run metadata; companies are under `companies`).
 
 ### Repository
 - MIT license.
+- Python 3.10+ (3.9 is end-of-life and no longer on GitHub's runners). CI tests 3.10–3.14.
 - ruff lint config in `pyproject.toml`, and a lint job in CI.
 - Sample brief and full report from a live run in `docs/examples/`.
 - The README opens with highlights and an architecture diagram.

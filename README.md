@@ -1,7 +1,7 @@
 # DoD Contract Intelligence Agent
 
 [![tests](https://github.com/jamesadelhelm/dod-contract-alpha/actions/workflows/tests.yml/badge.svg)](https://github.com/jamesadelhelm/dod-contract-alpha/actions/workflows/tests.yml)
-![Python 3.9–3.13](https://img.shields.io/badge/python-3.9%E2%80%933.13-blue)
+![Python 3.10–3.14](https://img.shields.io/badge/python-3.10%E2%80%933.14-blue)
 [![License: MIT](https://img.shields.io/badge/license-MIT-green)](LICENSE)
 [![Lint: ruff](https://img.shields.io/badge/lint-ruff-informational)](https://github.com/astral-sh/ruff)
 
@@ -47,7 +47,7 @@ for a better price, monitor, or pass**, and how much of a portfolio to allocate.
   obligations within the window, not lifetime contract ceilings. 10-K extraction rules were
   tuned against 27 real filings, and `--audit-curated` checks hand-maintained data against
   the latest 10-Ks.
-- **Tested.** Nearly 500 offline tests run on Python 3.9–3.13 in GitHub Actions, along with ruff
+- **Tested.** Nearly 500 offline tests run on Python 3.10–3.14 in GitHub Actions, along with ruff
   lint. They include end-to-end CLI runs, fixtures from a real war.gov announcement, and
   tests that fail when this README drifts from the code.
 
@@ -82,7 +82,7 @@ how to read it) · **[Methodology](docs/METHODOLOGY.md)** (exact scoring, DCF an
 
 ## Quick start
 
-Requires Python 3.9+.
+Requires Python 3.10+.
 
 ```bash
 git clone https://github.com/jamesadelhelm/dod-contract-alpha.git
@@ -537,7 +537,7 @@ python3 -m pytest            # full suite, offline, a few seconds
 ruff check .                 # lint (config in pyproject.toml)
 ```
 
-The suite runs entirely offline, and GitHub Actions runs it on Python 3.9–3.13, plus ruff, for every
+The suite runs entirely offline, and GitHub Actions runs it on Python 3.10–3.14, plus ruff, for every
 push and pull request (`.github/workflows/tests.yml`). It includes end-to-end CLI runs against the mock data, plus
 tests that keep this README in sync with the data files and the CLI flags.
 

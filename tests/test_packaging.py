@@ -25,10 +25,10 @@ def test_cli_returns_exit_code(capsys):
     assert main_module.cli(["--source", "mock", "--no-live", "--no-report", "--top", "1"]) == 0
 
 
-def test_sources_parse_with_python_39_grammar():
-    # requires-python is >=3.9; keep 3.10+ syntax (match, parenthesized context
-    # managers, …) out of the codebase.
+def test_sources_parse_with_python_310_grammar():
+    # requires-python is >=3.10; keep 3.11+ syntax (except*, PEP 695 type
+    # parameters, …) out of the codebase.
     import ast
     files = [*BASE_DIR.glob("*.py"), *(BASE_DIR / "src").glob("*.py"), *(BASE_DIR / "tests").glob("*.py")]
     for path in files:
-        ast.parse(path.read_text(), filename=str(path), feature_version=(3, 9))
+        ast.parse(path.read_text(), filename=str(path), feature_version=(3, 10))
