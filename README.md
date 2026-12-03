@@ -45,10 +45,20 @@ GitHub Actions
 
 ## How it works
 
-<img src="docs/images/architecture.svg" alt="Pipeline: USAspending → entity resolution → enrichment → scoring → sizing → output" width="560">
+1. **Fetch.** Pull the last 12 months of DoD contract obligations from USAspending.gov.
+2. **Resolve.** Match each awardee to its public parent company, e.g.
+   `ELECTRIC BOAT CORPORATION` → General Dynamics (GD).
+3. **Enrich.** Add prices and financials from Yahoo Finance, filings from SEC EDGAR, and
+   curated DoD revenue share, backlog and moat ratings.
+4. **Score.** Rate each company on six quality and value components, and value it with a
+   bear / base / bull discounted-cash-flow model.
+5. **Size.** Turn scores and margins of safety into an action (buy, start, wait, monitor,
+   pass) and a position size.
+6. **Report.** Print a ranking and write a markdown report or one-page brief, with optional
+   JSON / CSV exports and email alerts.
 
-Each stage is described in the [usage guide](docs/USAGE.md#how-it-works), and every formula
-is in the [methodology](docs/METHODOLOGY.md).
+The [usage guide](docs/USAGE.md#how-it-works) has the details of each step, and the
+[methodology](docs/METHODOLOGY.md) has every formula.
 
 ## Quick start
 

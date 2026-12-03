@@ -2,6 +2,12 @@
 
 All notable changes to the DoD Contract Intelligence Agent. Newest first.
 
+## Unreleased
+
+### Documentation
+- README "How it works" is a six-step numbered list instead of a diagram, which was hard
+  to read at GitHub's width.
+
 ## 2.1.0 — 2026-12-03
 
 Maintainability, data freshness and documentation: the report generator is split into
