@@ -16,6 +16,8 @@ quality-and-value score and a three-scenario discounted-cash-flow model. The out
 markdown report that says, for each name, whether to **buy, start a partial position, wait
 for a better price, monitor, or pass**, and how much of a portfolio to allocate.
 
+![Terminal ranking from a live run](docs/images/terminal-ranking.svg)
+
 **See the output:** [one-page brief](docs/examples/sample_brief.md) ·
 [full report](docs/examples/sample_report.md) (both from a live run on 2026-12-03)
 
@@ -76,7 +78,7 @@ flowchart LR
 
 Deeper references: **[Report guide](docs/REPORT_GUIDE.md)** (what every report section shows and
 how to read it) · **[Methodology](docs/METHODOLOGY.md)** (exact scoring, DCF and sizing rules) ·
-**[Changelog](CHANGELOG.md)**
+**[Changelog](CHANGELOG.md)** · **[Keeping the data current](docs/README.md#keeping-the-data-current)**
 
 ---
 
@@ -102,7 +104,7 @@ the same flags as `python3 main.py`. Use an editable install; data and reports s
 the repo:
 
 ```bash
-pip install -e ".[dev]"      # also installs pytest
+pip install -e ".[dev]"      # also installs pytest and ruff
 dod-agent --source mock --no-live
 ```
 
@@ -150,6 +152,10 @@ base-case intrinsic value, so they get **Wait for entry** and no allocation.
 
 ### The markdown report
 
+The one-page brief (`--brief`) from the same live run, as GitHub renders it:
+
+<img src="docs/images/sample-brief.png" alt="One-page brief from a live run" width="800">
+
 A full report has a linked table of contents and these sections:
 
 | Section | Answers |
@@ -178,36 +184,15 @@ section in detail.
 
 ## How it works
 
-```
-+-----------------------------------------------------------------------------+
-|  1. FETCH     USAspending.gov API → DoD contract obligations, last 365 days |
-|               (--days N to change; data publishes ~90 days late). The 1,000 |
-|               largest obligations, summed per award (≥ $5M), plus award     |
-|               end dates, PSC/NAICS codes, competition and pricing details,  |
-|               and each recipient's total obligations.                        |
-+-----------------------------------------------------------------------------+
-|  2. RESOLVE   awardee name → public ticker, 3 passes:                        |
-|                 • 258-entry curated subsidiary map  (ELECTRIC BOAT → GD)     |
-|                 • prefix / fuzzy match              (HUMANA GOVT → HUM)      |
-|                 • SEC EDGAR company index fallback  (~10,000 tickers, cached)|
-|               unresolved awardees → Section 8 (coverage gap)                 |
-+-----------------------------------------------------------------------------+
-|  3. ENRICH    yfinance: price, multiples, margins, balance sheet, consensus, |
-|               earnings date, short interest, 52-week range, ROIC (derived)   |
-|               curated overlay — 46-entry database: DoD/gov revenue %,        |
-|               backlog, moat, normalized FCF margin, earnings history         |
-|               sector: keyword vote over contract text (15 sectors) + overrides|
-|               macro: live 10-yr (^TNX) and 3-mo (^IRX) Treasury yields       |
-+-----------------------------------------------------------------------------+
-|  4. SCORE     6 weighted components → composite 0–100 → verdict              |
-|               3-scenario DCF + stress case + reverse DCF → margin of safety  |
-|               red flags, data-validation checks, score caps, specialist bonus|
-+-----------------------------------------------------------------------------+
-|  5. SIZE      deployment tier → action → position size → cluster caps        |
-+-----------------------------------------------------------------------------+
-|  6. REPORT    terminal ranking · markdown report or --brief · JSON / CSV     |
-+-----------------------------------------------------------------------------+
-```
+| Stage | What happens |
+|-------|--------------|
+| **1. Fetch** | USAspending.gov API → DoD contract obligations from the last 365 days (`--days N` to change; data publishes ~90 days late). The 1,000 largest obligations are summed per award (≥ $5M), with award end dates, PSC/NAICS codes, competition and pricing details, and each recipient's total obligations. |
+| **2. Resolve** | Awardee name → public ticker, in three passes: the 258-entry curated subsidiary map (`ELECTRIC BOAT` → GD), prefix and fuzzy matching (`HUMANA GOVT` → HUM), then the SEC EDGAR company index (~10,000 tickers, cached). Unresolved awardees go to Section 8 (coverage gap). |
+| **3. Enrich** | yfinance: price, multiples, margins, balance sheet, consensus, earnings date, short interest, 52-week range. The curated overlay — a 46-entry database — adds DoD/government revenue %, backlog, moat, normalized FCF margin and earnings history. Sector comes from PSC/NAICS codes and a keyword vote over contract text (15 sectors), with overrides. Macro: live 10-year and 3-month Treasury yields. |
+| **4. Score** | Six weighted components → composite 0–100 → verdict. A three-scenario DCF plus stress case and reverse DCF gives margins of safety. Red flags, data-validation checks, score caps and the specialist bonus apply here. |
+| **5. Size** | Deployment tier → action → position size → correlated-cluster caps. |
+| **6. Report** | Terminal ranking, markdown report or `--brief`, JSON / CSV exports, `--watch` alerts. |
+
 
 `--source live` scrapes the daily DoD contract announcements (war.gov, formerly defense.gov)
 instead of USAspending. It reads the latest day's announcement and skips shared multiple-award

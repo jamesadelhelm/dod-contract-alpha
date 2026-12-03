@@ -1944,9 +1944,11 @@ def _executive_summary_lines(ranked_scores: List[CompanyScore], macro_context: O
         def _blocked_desc(s):
             mos = s.dcf.margin_of_safety_base if s.dcf else None
             return f"**{s.ticker}** ({fmt_pct(mos)} vs base IV)" if mos is not None else f"**{s.ticker}**"
+        verbs = ("scores", "trades") if len(_blocked_ex) == 1 else ("score", "trade")
         exec_lines.append(
-            f"⏳ **Quality above price:** {', '.join(_blocked_desc(s) for s in _blocked_ex)} score PA+ "
-            "but trade at or above base-case intrinsic value — no allocation until the price offers a margin of safety."
+            f"⏳ **Quality above price:** {', '.join(_blocked_desc(s) for s in _blocked_ex)} {verbs[0]} PA+ "
+            f"but {verbs[1]} at or above base-case intrinsic value — no allocation until the price offers a margin "
+            "of safety."
         )
 
     if _unvalued_ex:

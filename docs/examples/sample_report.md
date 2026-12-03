@@ -1,6 +1,6 @@
 # DoD Contract Intelligence Report
 
-> **Generated:** 2026-12-03 10:43 PST  
+> **Generated:** 2026-12-03 11:13 PST  
 > **Contracts analyzed:** 653 &nbsp;|&nbsp; **Public companies scored:** 32 &nbsp;|&nbsp; **Private/unresolved:** 314 ($58681M) — see Section 8
 
 > ⚠️ **DISCLAIMER:** Research tool only. Not investment advice. All scores require
@@ -22,7 +22,7 @@
 - [5. Specialist Tier](#5-specialist-tier)
 - [6. Government Funding Durability](#6-government-funding-durability)
 - [7. Company Deep Dives](#7-company-deep-dives)
-  - [LDOS](#-ldos--leidos-holdings-inc) · [GD](#-gd--general-dynamics-corporation) · [LMT](#-lmt--lockheed-martin-corporation) · [NOC](#-noc--northrop-grumman-corporation) · [HII](#-hii--huntington-ingalls-industries-inc) · [TXT](#-txt--textron-inc) · [HON](#-hon--honeywell-international-inc) · [RTX](#-rtx--rtx-corporation) · [OSK](#-osk--oshkosh-corporation) · [GE](#-ge--ge-aerospace) · [LHX](#-lhx--l3harris-technologies-inc) · [SAIC](#-saic--science-applications-international-corporation) · [ACN](#-acn--accenture-plc) · [PLTR](#-pltr--palantir-technologies-inc)
+  - [LDOS](#-ldos--leidos-holdings-inc) · [GD](#-gd--general-dynamics-corporation) · [LMT](#-lmt--lockheed-martin-corporation) · [NOC](#-noc--northrop-grumman-corporation) · [HII](#-hii--huntington-ingalls-industries-inc) · [TXT](#-txt--textron-inc) · [HON](#-hon--honeywell-international-inc) · [RTX](#-rtx--rtx-corporation) · [GE](#-ge--ge-aerospace) · [LHX](#-lhx--l3harris-technologies-inc) · [SAIC](#-saic--science-applications-international-corporation) · [OSK](#-osk--oshkosh-corporation) · [ACN](#-acn--accenture-plc) · [PLTR](#-pltr--palantir-technologies-inc)
 - [8. Private Companies / Coverage Gap](#8-private-companies--coverage-gap)
 - [9. Contract Awards](#9-contract-awards)
 - [10. Sector Valuation vs. Peer Median](#10-sector-valuation-vs-peer-median)
@@ -34,16 +34,16 @@
 
 | Indicator | Live | DCF Baseline | Δ |
 |-----------|-----:|-------------:|--:|
-| 10-yr Treasury Yield (Rf proxy) | **5.09%** | 4.50% | +0.59pp |
+| 10-yr Treasury Yield (Rf proxy) | **5.07%** | 4.50% | +0.57pp |
 | 3-mo T-Bill | 4.21% | — | — |
 | DoD Budget FY2026 | $895B | — | +3.3% YoY |
 
-> 📊 **Rate environment:** 10-yr yield (5.09%) is **+0.59pp above DCF baseline (4.50%)**. Higher rates → DCF intrinsic values are approximately **11.4% lower** than shown. Apply a mental haircut to IVs below. Normal curve (spread +0.88pp).
+> 📊 **Rate environment:** 10-yr yield (5.07%) is **+0.57pp above DCF baseline (4.50%)**. Higher rates → DCF intrinsic values are approximately **10.9% lower** than shown. Apply a mental haircut to IVs below. Normal curve (spread +0.86pp).
 
-> **Rate-adjusted intrinsic values** (each DCF re-run with the discount rate +0.59pp; median impact -11.4%):
->   - **LDOS**: base IV $220 → **$193** | bear IV → $138 vs $140 now
->   - **GD**: base IV $541 → **$478** | bear IV → $365 vs $375 now
->   - **LMT**: base IV $533 → **$477** | bear IV → $366 vs $621 now
+> **Rate-adjusted intrinsic values** (each DCF re-run with the discount rate +0.57pp; median impact -10.9%):
+>   - **LDOS**: base IV $220 → **$194** | bear IV → $138 vs $141 now
+>   - **GD**: base IV $541 → **$480** | bear IV → $366 vs $375 now
+>   - **LMT**: base IV $533 → **$478** | bear IV → $367 vs $621 now
 
 > 🏛️ **Defense budget:** FY2026 DoD topline $895B (+3.3% vs FY2025). Topline growth supports the bear-case revenue assumptions for defense primes. DOGE-driven efficiency initiatives remain a headwind for IT services and consulting revenue.
 
@@ -51,15 +51,15 @@
 
 ## Executive Summary
 
-⚡ **Rate environment:** 10-yr yield 5.09% is 0.59pp above the DCF baseline (4.50%) — intrinsic values are ~11% lower at today's rates than stated.
+⚡ **Rate environment:** 10-yr yield 5.07% is 0.57pp above the DCF baseline (4.50%) — intrinsic values are ~11% lower at today's rates than stated.
 
 🛡️ **Highest conviction (2 names):** **LDOS** (+12% bear MoS), **GD** (+10% bear MoS) — downside protection confirmed at current prices.
 
   Market pricing in 1%/yr for **LDOS** vs. our base case of 6%/yr — 5pp pessimism premium embedded in the price.
 
-⏳ **Quality above price:** **LMT** (-14% vs base IV) score PA+ but trade at or above base-case intrinsic value — no allocation until the price offers a margin of safety.
+⏳ **Quality above price:** **LMT** (-14% vs base IV) scores PA+ but trades at or above base-case intrinsic value — no allocation until the price offers a margin of safety.
 
-🔵 **Near-threshold Watchlist:** **HII** (67), **TXT** (66), **HON** (65), **RTX** (63) — within 5 pts of PA+; monitor for contract wins or multiple compression.
+🔵 **Near-threshold Watchlist:** **HII** (67), **TXT** (66), **HON** (65) — within 5 pts of PA+; monitor for contract wins or multiple compression.
 
 📊 **Deployable: 12.0% of portfolio** | **Cash held: 88.0%** — High cash is correct discipline with limited conviction names.
 
@@ -67,41 +67,13 @@
 
 ## Changes Since Last Run
 
-*Compared to run on 2026-10-25*
+*Compared to run on 2026-12-03*
 
 | Ticker | Score Δ | Trend | Old → New Score | Verdict Change | Bear MoS Change |
 |--------|--------:|:-----:|----------------:|----------------|-----------------|
-| CACI | -4.3 | ↓ | 53.9 → 49.6 | Low Conviction | -62% (-4) |
-  *Score change drags: Graham ↓1.2pt*
-| LGO | +4.0 | — | 23.4 → 27.4 | Ignore | — |
-  *Score change drivers: Catalyst ↑1.1pt, DoD ↑1.8pt*
-| ESLT | +4.0 | — | 31.8 → 35.8 | Ignore | — |
-  *Score change drivers: Buffett ↑1.2pt, Mgmt ↑2.1pt*
-| OLN | -2.7 | ↓ | 39.7 → 37.0 | Ignore | — |
-| TXT | +2.1 | ↑ | 64.2 → 66.3 | Watchlist | **+8% → -5%** ⚠️ shield lost |
-| RTX | -2.1 | ↑ | 65.1 → 63.0 | Watchlist | -46% (-4) |
-| LHX | +1.6 | ↑ | 59.4 → 61.0 | Watchlist | -57% |
-| VVX | -1.5 | ↑ | 59.3 → 57.8 | Watchlist → **Low Conviction** | -80% (+2) |
-| BA | +1.5 | → | 37.5 → 39.0 | Ignore | — |
-| CI | -1.4 | ↓ | 49.7 → 48.3 | Low Conviction | -11% (+15) |
-| FLR | -1.4 | ↓ | 43.4 → 42.0 | Ignore | **+5% → -5%** ⚠️ shield lost |
-| AMTM | +1.3 | ↓ | 40.7 → 42.0 | Ignore | — |
-| GE | -1.0 | → | 62.6 → 61.6 | Watchlist | -54% (-8) |
-| SAIC | -1.0 | ↓ | 61.2 → 60.2 | Watchlist | -52% (-8) |
-| HUM | +1.0 | ↓ | 39.4 → 40.4 | Ignore | +10% (+7) |
-| RKLB | -1.0 | — | 31.1 → 30.1 | Ignore | — |
-| VSAT | -0.9 | ↓ | 28.4 → 27.5 | Ignore | — |
-| KBR | +0.5 | ↓ | 56.0 → 56.5 | Low Conviction | -59% (+4) |
-| KTOS | -0.5 | — | 45.0 → 44.5 | Ignore | -61% (+6) |
-| NOC | = | ↑ | 72.2 → 72.2 | Potentially Attractive → **High Quality But Expensive** | -46% (-3) |
-
-**New in this run:** ALSN
-
-**No longer appearing (1):** BAH — no qualifying awards in this run's contract window (a different --days window changes the universe).
-
-**Position Management Signals:**
-
-> 🟠 **REDUCE NOC** — downgraded from PA+ (Potentially Attractive) to High Quality But Expensive (score 72 → 72). Trim position to half; re-evaluate next run.
+| OSK | -2.8 | → | 62.9 → 60.1 | Watchlist | +1% (-8) |
+| GD | -1.8 | ↑ | 77.3 → 75.5 | Potentially Attractive | +10% |
+| PSN | -1.0 | ↓ | 48.7 → 47.7 | Low Conviction → **Ignore** | -35% |
 
 ---
 
@@ -111,37 +83,37 @@ Highest-priority companies from this contract batch, ranked by composite score.
 
 | # | Ticker | Price | Company | Sector | Score | MoS | Bear | Sig | Verdict |
 |---|--------|------:|---------|--------|------:|----:|-----:|----:|---------|
-| 1 | **LDOS** | $140 | Leidos Holdings, Inc. | Cloud / IT Services | **78.6** | +57% | 🛡️+12% | 9/10 | 🟢 Strong Candidate |
-| 2 | **GD** | $375 | General Dynamics Corporation | Shipbuilding | **77.3** | +44% | 🛡️+10% | 9/10 | 🟡 Potentially Attractive |
+| 1 | **LDOS** | $141 | Leidos Holdings, Inc. | Cloud / IT Services | **78.6** | +56% | 🛡️+12% | 9/10 | 🟢 Strong Candidate |
+| 2 | **GD** | $375 | General Dynamics Corporation | Shipbuilding | **75.5** | +44% | 🛡️+10% | 9/10 | 🟡 Potentially Attractive |
 | 3 | **LMT** | $621 | Lockheed Martin Corporation | Traditional Defense Prime | **74.1** | -14% | -34% | 5/10 | 🟡 Potentially Attractive |
-| 4 | **NOC** | $585 | Northrop Grumman Corporation | Traditional Defense Prime | **72.2** | -32% | -46% | 5/10 | 🟠 High Quality But Expensive |
+| 4 | **NOC** | $586 | Northrop Grumman Corporation | Traditional Defense Prime | **72.2** | -32% | -46% | 5/10 | 🟠 High Quality But Expensive |
 | 5 | **HII** | $312 | Huntington Ingalls Industries, Inc. | Shipbuilding | **67.0** | +60% | +27% | 6/10 | 🔵 Watchlist |
 | 6 | **TXT** | $84 | Textron Inc. | Aerospace | **66.3** | +14% | -5% | 5/10 | 🔵 Watchlist |
 | 7 | **HON** | $237 | Honeywell International Inc. | Traditional Defense Prime | **65.0** | +22% | +4% | 6/10 | 🔵 Watchlist |
-| 8 | **RTX** | $206 | RTX Corporation | Traditional Defense Prime | **63.0** | -22% | -46% | 4/10 | 🔵 Watchlist |
-| 9 | **OSK** | $140 | Oshkosh Corporation | Industrial Components | **62.9** | +31% | +8% | 7/10 | 🔵 Watchlist |
-| 10 | **GE** | $339 | GE Aerospace | Aerospace | **61.6** | -25% | -54% | 4/10 | 🔵 Watchlist |
-| 11 | **LHX** | $269 | L3Harris Technologies, Inc. | Traditional Defense Prime | **61.0** | -40% | -57% | 2/10 | 🔵 Watchlist |
-| 12 | **SAIC** | $170 | Science Applications International Corporation | Cloud / IT Services | **60.2** | -28% | -52% | 3/10 | 🔵 Watchlist |
-| 13 | **ACN** | $248 | Accenture plc | Cloud / IT Services | **60.0** | -11% | -30% | 4/10 | 🔵 Watchlist |
+| 8 | **RTX** | $206 | RTX Corporation | Traditional Defense Prime | **62.8** | -30% | -52% | 3/10 | 🔵 Watchlist |
+| 9 | **GE** | $339 | GE Aerospace | Aerospace | **61.6** | -25% | -54% | 4/10 | 🔵 Watchlist |
+| 10 | **LHX** | $270 | L3Harris Technologies, Inc. | Traditional Defense Prime | **61.0** | -40% | -57% | 2/10 | 🔵 Watchlist |
+| 11 | **SAIC** | $172 | Science Applications International Corporation | Cloud / IT Services | **60.2** | -29% | -52% | 3/10 | 🔵 Watchlist |
+| 12 | **OSK** | $139 | Oshkosh Corporation | Industrial Components | **60.1** | +21% | +1% | 6/10 | 🔵 Watchlist |
+| 13 | **ACN** | $247 | Accenture plc | Cloud / IT Services | **60.0** | -10% | -30% | 4/10 | 🔵 Watchlist |
 | 14 | **PLTR** | $183 | Palantir Technologies Inc. | AI / Data / Software | **59.2** | -68% | -85% | 3/10 | 🔵 Watchlist |
 | 15 | **VVX** | $80 | V2X, Inc. | Aerospace | **57.8** | -62% | -80% | 3/10 | ⚪ Low Conviction |
-| 16 | **KBR** | $37 | KBR, Inc. | Infrastructure / Construction | **56.5** | -39% | -59% | 3/10 | ⚪ Low Conviction |
+| 16 | **KBR** | $37 | KBR, Inc. | Infrastructure / Construction | **56.5** | -40% | -60% | 3/10 | ⚪ Low Conviction |
 | 17 | **AVAV** | $109 | AeroVironment, Inc. | Aerospace | **50.6** | -1% | -59% | 3/10 | ⚪ Low Conviction |
-| 18 | **CACI** | $698 | CACI International Inc | Consulting / Services | **49.6** | -34% | -62% | 3/10 | ⚪ Low Conviction |
-| 19 | **ALSN** | $132 | Allison Transmission Holdings, Inc. | Industrial Components | **49.1** | -45% | -92% | 2/10 | ⚪ Low Conviction |
-| 20 | **PSN** | $59 | Parsons Corporation | AI / Data / Software | **48.7** | +30% | -36% | 3/10 | ⚪ Low Conviction |
-| 21 | **CI** | $268 | The Cigna Group | Military Healthcare | **48.3** | +18% | -11% | 5/10 | ⚪ Low Conviction |
+| 18 | **CACI** | $702 | CACI International Inc | Consulting / Services | **49.6** | -34% | -62% | 3/10 | ⚪ Low Conviction |
+| 19 | **ALSN** | $131 | Allison Transmission Holdings, Inc. | Industrial Components | **49.1** | -45% | -92% | 2/10 | ⚪ Low Conviction |
+| 20 | **CI** | $268 | The Cigna Group | Military Healthcare | **48.3** | +18% | -11% | 4/10 | ⚪ Low Conviction |
+| 21 | **PSN** | $59 | Parsons Corporation | AI / Data / Software | **47.7** | —† | -35% | 3/10 | 🔴 Ignore |
 | 22 | **KTOS** | $33 | Kratos Defense & Security Solutions, Inc. | Aerospace | **44.5** | -40% | -61% | 3/10 | 🔴 Ignore |
 | 23 | **FLR** | $52 | Fluor Corporation | Energy / Nuclear | **42.0** | —† | -5% | 4/10 | 🔴 Ignore |
 | 24 | **AMTM** | $25 | Amentum Holdings, Inc. | Consulting / Services | **42.0** | -98% | — | 2/10 | 🔴 Ignore |
-| 25 | **HUM** | $434 | Humana Inc. | Military Healthcare | **40.4** | —† | —† | 6/10 | 🔴 Ignore |
-| 26 | **BA** | $172 | The Boeing Company | Aerospace | **39.0** | — | — | 4/10 | 🔴 Ignore |
-| 27 | **DELL** | $379 | Dell Technologies Inc. | Cloud / IT Services | **38.8** | — | — | 1/10 | 🔴 Ignore |
+| 25 | **HUM** | $435 | Humana Inc. | Military Healthcare | **40.4** | —† | —† | 6/10 | 🔴 Ignore |
+| 26 | **BA** | $173 | The Boeing Company | Aerospace | **39.0** | — | — | 4/10 | 🔴 Ignore |
+| 27 | **DELL** | $380 | Dell Technologies Inc. | Cloud / IT Services | **38.8** | — | — | 1/10 | 🔴 Ignore |
 | 28 | **OLN** | $17 | Olin Corporation | Industrial Components | **37.0** | — | — | 2/10 | 🔴 Ignore |
-| 29 | **ESLT** | $738 | Elbit Systems Ltd. | Industrial Components | **35.8** | -78% | -85% | 2/10 | 🔴 Ignore |
+| 29 | **ESLT** | $737 | Elbit Systems Ltd. | Industrial Components | **35.8** | -78% | -85% | 2/10 | 🔴 Ignore |
 | 30 | **RKLB** | $61 | Rocket Lab Corporation | Space | **30.1** | — | -95% | 1/10 | 🔴 Ignore |
-| 31 | **VSAT** | $77 | Viasat, Inc. | Space | **27.5** | — | — | 2/10 | 🔴 Ignore |
+| 31 | **VSAT** | $76 | Viasat, Inc. | Space | **27.5** | — | — | 2/10 | 🔴 Ignore |
 | 32 | **LGO** | $0.24 | Largo Inc. | Logistics | **27.4** | — | — | 1/10 | 🔴 Ignore |
 
 † MoS suppressed for Ignore-rated companies — high MoS on a low-quality name is usually a DCF artifact (e.g. high FCF yield from non-DoD business lines). Full DCF detail in Section 2b.
@@ -161,20 +133,20 @@ Highest-priority companies from this contract batch, ranked by composite score.
 **Signal tiers (based on composite score + DCF MoS):**
 - 🟢 **Highest Conviction** — PA+, bear-case MoS ≥ 0: LDOS, GD
 - 🔵 **Monitor** — Watchlist quality with base MoS > 5%: HII, TXT, HON, OSK
-- ⏳ **Wait for Entry** — quality qualifies, price doesn't: LMT, NOC, LHX, PLTR
+- ⏳ **Wait for Entry** — quality qualifies, price doesn't: LMT, NOC, RTX, LHX, PLTR
 
 **Fair-value entry prices** (base-case DCF intrinsic value — below this the base case shows a margin of safety):
 - **LMT**: base IV **$533** — $621 now; needs to fall 14%
-- **NOC**: base IV **$398** — $585 now; needs to fall 32%
+- **NOC**: base IV **$398** — $586 now; needs to fall 32%
 - **HII**: base IV **$500** — already 60% below; the score, not the price, is the gap
 - **TXT**: base IV **$95** — already 14% below; the score, not the price, is the gap
 - **HON**: base IV **$289** — already 22% below; the score, not the price, is the gap
-- **RTX**: base IV **$160** — $206 now; needs to fall 22%
-- **OSK**: base IV **$183** — already 31% below; the score, not the price, is the gap
+- **RTX**: base IV **$143** — $206 now; needs to fall 30%
 - **GE**: base IV **$253** — $339 now; needs to fall 25%
-- **LHX**: base IV **$160** — $269 now; needs to fall 40%
-- **SAIC**: base IV **$123** — $170 now; needs to fall 28%
-- **ACN**: base IV **$221** — $248 now; needs to fall 11%
+- **LHX**: base IV **$160** — $270 now; needs to fall 41%
+- **SAIC**: base IV **$123** — $172 now; needs to fall 29%
+- **OSK**: base IV **$169** — already 21% below; the score, not the price, is the gap
+- **ACN**: base IV **$221** — $247 now; needs to fall 10%
 - **PLTR**: base IV **$58** — $183 now; needs to fall 68%
 
 > Signal tiers summarize the above signals. Not investment advice.
@@ -184,7 +156,7 @@ Highest-priority companies from this contract batch, ranked by composite score.
 
 | Ticker | Now | Entry Target | Action | Tier | Bear MoS | Sizing Logic | Weight |
 |--------|----:|-------------:|:------:|------|:--------:|:-------------|-------:|
-| LDOS | $140 | $157 (bear IV) | **BUY** | 🟢 Highest Conviction | 🛡️ +12% | Full — bear case confirms MoS | 6.0% |
+| LDOS | $141 | $157 (bear IV) | **BUY** | 🟢 Highest Conviction | 🛡️ +12% | Full — bear case confirms MoS | 6.0% |
 | GD | $375 | $412 (bear IV) | **BUY** | 🟢 Highest Conviction | 🛡️ +10% | Full — bear case confirms MoS | 6.0% |
 
 **Actionable weight: 12.0%**&nbsp;|&nbsp; **Hold cash: 88.0%**
@@ -216,8 +188,8 @@ Cluster concentration caps:
 
 | # | Ticker | Score | Bear MoS | Price | Bear IV | Gap to Entry | Mkt vs Base | Size | Action |
 |---|--------|------:|:--------:|------:|--------:|:------------:|:-----------:|-----:|:------:|
-| 🥇 | **LDOS** | 78.6 | 🛡️ +12% | $140 | $157 | +12% 🟢 | -5pp | 6.0% | **BUY** |
-| 🥈 | **GD** | 77.3 | 🛡️ +10% | $375 | $412 | +10% 🟢 | -6pp | 6.0% | **BUY** |
+| 🥇 | **LDOS** | 78.6 | 🛡️ +12% | $141 | $157 | +12% 🟢 | -5pp | 6.0% | **BUY** |
+| 🥈 | **GD** | 75.5 | 🛡️ +10% | $375 | $412 | +10% 🟢 | -6pp | 6.0% | **BUY** |
 
 **Deployment reasoning:**
 
@@ -235,11 +207,11 @@ Cluster concentration caps:
 |--------|----:|--------------:|:-----------:|--------:|----------:|---------------------:|
 | HII | $312 | $287 | -8% (close) | $500 | 67.0 | ~68.2 |
 | TXT | $84 | $66 | -21% | $95 | 66.3 | ~68.3 |
-| RTX | $206 | $140 | -32% | $160 | 63.0 | ~68.2 |
-| GE | $339 | $170 | -50% | $253 | 61.6 | ~68.0 |
+| RTX | $206 | $140 | -32% | $143 | 62.8 | ~68.0 |
+| GE | $339 | $169 | -50% | $253 | 61.6 | ~68.0 |
 
 > A name crossing PA+ requires a re-run to confirm — the upgrade price is an *estimate*, not a guaranteed trigger. Catalyst events (contract wins, earnings beats) can also promote a name via Buffett Quality or DoD Stability improvement independent of price.
-> **OSK, LHX, SAIC, PLTR**: Watchlist due to quality/stability gaps — even a 50% price drop would not push these to PA+. Requires DoD revenue expansion, FCF margin improvement, or a material contract win to improve non-Graham components.
+> **LHX, SAIC, OSK, PLTR**: Watchlist due to quality/stability gaps — even a 50% price drop would not push these to PA+. Requires DoD revenue expansion, FCF margin improvement, or a material contract win to improve non-Graham components.
 > **HON, ACN**: score is held down by a hard cap (DoD revenue concentration or balance-sheet rule — see Red Flags). No price makes these PA+ until the capped condition changes.
 
 ### 1d. Sector Peer Comparison
@@ -251,7 +223,7 @@ Cluster concentration caps:
 | | Ticker | Score | EV/EBITDA | FCF Yield | ROIC | Base IV Upside | Bear MoS | Verdict |
 |--|--------|------:|:---------:|:---------:|:----:|:--------------:|:--------:|---------|
 | ⭐ | **PLTR** | 59.2 | 129.0x | 0.6% | 17.7% | -68% | -85% | Watch 🔵 |
-|  | **PSN** | 48.7 | 15.5x | 5.5% | 8.7% | +30% 🟢 | -36% | Low ⚪ |
+|  | **PSN** | 47.7 | 15.5x | 5.5% | 8.7% | +31% 🟢 | -35% | Ignore 🔴 |
 
 **Aerospace** (6 companies)
 
@@ -268,9 +240,9 @@ Cluster concentration caps:
 
 | | Ticker | Score | EV/EBITDA | FCF Yield | ROIC | Base IV Upside | Bear MoS | Verdict |
 |--|--------|------:|:---------:|:---------:|:----:|:--------------:|:--------:|---------|
-| ⭐ | **LDOS** | 78.6 | 9.2x | 6.1% | 17.4% | +57% 🟢 | 🛡️ +12% | SC ✅ |
-|  | **SAIC** | 60.2 | 11.8x | 7.1% | 9.8% | -28% | -52% | Watch 🔵 |
-|  | **ACN** | 60.0 | 10.5x | 7.3% | 23.4% | -11% | -30% | Watch 🔵 |
+| ⭐ | **LDOS** | 78.6 | 9.2x | 6.0% | 17.4% | +56% 🟢 | 🛡️ +12% | SC ✅ |
+|  | **SAIC** | 60.2 | 11.8x | 7.0% | 9.8% | -29% | -52% | Watch 🔵 |
+|  | **ACN** | 60.0 | 10.5x | 7.3% | 23.4% | -10% | -30% | Watch 🔵 |
 |  | **DELL** | 38.8 | 11.0x | -0.2% | 25.2% | — | — | Ignore 🔴 |
 
 **Consulting / Services** (2 companies)
@@ -284,7 +256,7 @@ Cluster concentration caps:
 
 | | Ticker | Score | EV/EBITDA | FCF Yield | ROIC | Base IV Upside | Bear MoS | Verdict |
 |--|--------|------:|:---------:|:---------:|:----:|:--------------:|:--------:|---------|
-| ⭐ | **OSK** | 62.9 | 9.0x | 7.0% | 10.8% | +31% 🟢 | 🛡️ +8% | Watch 🔵 |
+| ⭐ | **OSK** | 60.1 | 9.0x | 7.0% | 10.8% | +21% 🟢 | 🛡️ +1% | Watch 🔵 |
 |  | **ALSN** | 49.1 | 10.6x | 3.3% | 17.4% | -45% | -92% | Low ⚪ |
 |  | **OLN** | 37.0 | 10.1x | 21.2% | 0.6% | — | — | Ignore 🔴 |
 |  | **ESLT** | 35.8 | 31.8x | 1.1% | — | -78% | -85% | Ignore 🔴 |
@@ -300,7 +272,7 @@ Cluster concentration caps:
 
 | | Ticker | Score | EV/EBITDA | FCF Yield | ROIC | Base IV Upside | Bear MoS | Verdict |
 |--|--------|------:|:---------:|:---------:|:----:|:--------------:|:--------:|---------|
-| ⭐ | **GD** | 77.3 | 15.4x | 4.5% | 11.1% | +44% 🟢 | 🛡️ +10% | PA+ 🟡 |
+| ⭐ | **GD** | 75.5 | 15.4x | 4.5% | 11.1% | +44% 🟢 | 🛡️ +10% | PA+ 🟡 |
 |  | **HII** | 67.0 | 11.8x | 1.6% | 5.4% | +60% 🟢 | 🛡️ +27% | Watch 🔵 |
 
 **Space** (2 companies)
@@ -317,7 +289,7 @@ Cluster concentration caps:
 | ⭐ | **LMT** | 74.1 | 15.7x | 3.9% | 18.9% | -14% | -34% | PA+ 🟡 |
 |  | **NOC** | 72.2 | 12.9x | 3.8% | 10.2% | -32% | -46% | Expensive 🟠 |
 |  | **HON** | 65.0 | 9.6x | 9.3% | 13.7% | +22% 🟢 | 🛡️ +4% | Watch 🔵 |
-|  | **RTX** | 63.0 | 18.1x | 3.0% | 7.0% | -22% | -46% | Watch 🔵 |
+|  | **RTX** | 62.8 | 18.1x | 3.0% | 7.0% | -30% | -52% | Watch 🔵 |
 |  | **LHX** | 61.0 | 14.0x | 6.8% | 5.2% | -40% | -57% | Watch 🔵 |
 
 ---
@@ -328,38 +300,38 @@ Cluster concentration caps:
 
 | Ticker | Price | P/E | Fwd P/E | EV/EBITDA | FCF Yield | Div Yld | Share Δ YoY | D/E | Graham |
 |--------|------:|----:|--------:|----------:|----------:|--------:|------------:|----:|-------:|
-| LDOS | $140.38 | 12x | 12x | 9x | 6.1% | 1.3% | -2.2% ✅ | 1.3x | 82 |
-| GD | $374.55 | 22x | 20x | 15x | 4.5% | 1.7% | -1.4% | 0.3x | 61 |
-| LMT | $621.16 | 22x | 19x | 16x | 3.9% | 2.3% | -2.6% ✅ | 2.0x | 55 |
-| NOC | $585.03 | 18x | 20x | 13x | 3.8% | 1.7% | -2.9% ✅ | 0.9x | 60 |
-| HII | $311.81 | 17x | 15x | 12x | 1.6% | 1.8% | -2.5% ✅ | 0.5x | 64 |
-| TXT | $83.58 | 15x | 13x | 10x | 5.3% | 0.1% | -2.3% ✅ | 0.5x | 79 |
-| HON | $237.28 | 12x | 24x | 10x | 9.3% | 3.3% | — | 0.8x | 83 |
-| RTX | $205.55 | 33x | 25x | 18x | 3.0% | 1.4% | -1.8% | 0.6x | 38 |
-| OSK | $139.51 | 18x | 11x | 9x | 7.0% | 1.6% | -1.6% | 0.2x | 82 |
-| GE | $339.17 | 39x | 36x | 31x | 1.8% | 0.5% | -1.9% | 1.2x | 24 |
-| LHX | $269.10 | 25x | 20x | 14x | 6.8% | 1.9% | -3.2% ✅ | 0.5x | 65 |
-| SAIC | $170.20 | 19x | 15x | 12x | 7.1% | 1.0% | -3.1% ✅ | 1.9x | 67 |
-| ACN | $247.91 | 19x | 16x | 11x | 7.3% | 2.8% | -1.3% | 0.4x | 72 |
-| PLTR | $182.96 | 120x | 71x | 129x | 0.6% | 0.0% | +2.1% | 0.0x | 3 |
-| VVX | $80.36 | 26x | 12x | 10x | 6.1% | 0.0% | -0.8% | 0.9x | 61 |
-| KBR | $36.62 | 11x | 9x | 10x | 5.9% | 1.8% | -2.1% ✅ | 1.6x | 81 |
-| AVAV | $109.24 | — | 25x | 25x | -0.5% | 0.0% | +1.2% | 0.2x | 24 |
-| CACI | $697.87 | 29x | 18x | 16x | 4.0% | 0.0% | -1.5% | 1.1x | 44 |
-| ALSN | $131.56 | 19x | 11x | 11x | 3.3% | 0.9% | — | 2.0x | 51 |
-| PSN | $59.16 | 42x | 17x | 15x | 5.5% | 0.0% | +0.8% | 0.6x | 51 |
-| CI | $267.70 | 12x | 8x | 7x | 11.6% | 2.3% | — | 0.7x | 91 |
-| KTOS | $32.66 | 272x | 29x | 53x | -1.8% | 0.0% | +2.9% | 0.1x | 12 |
-| FLR | $52.09 | — | 16x | 12x | -4.4% | 0.0% | +0.5% | 0.4x | 35 |
-| AMTM | $24.78 | 18x | 8x | 9x | 7.3% | 0.0% | +46.3% 🔺 | 0.8x | 70 |
-| HUM | $434.24 | 42x | 23x | 13x | 6.3% | 0.8% | -1.9% | 0.7x | 51 |
-| BA | $172.25 | 18x | 83x | 82x | 3.5% | 0.0% | — | 7.4x | 25 |
-| DELL | $379.20 | 15x | 11x | 11x | -0.2% | 0.1% | — | — | 41 |
+| LDOS | $140.82 | 12x | 12x | 9x | 6.0% | 1.3% | -2.2% ✅ | 1.3x | 82 |
+| GD | $374.92 | 22x | 20x | 15x | 4.5% | 1.7% | -1.4% | 0.3x | 57 |
+| LMT | $620.85 | 22x | 19x | 16x | 3.9% | 2.3% | -2.6% ✅ | 2.0x | 55 |
+| NOC | $586.42 | 19x | 20x | 13x | 3.8% | 1.7% | -2.9% ✅ | 0.9x | 60 |
+| HII | $311.76 | 17x | 15x | 12x | 1.6% | 1.8% | -2.5% ✅ | 0.5x | 64 |
+| TXT | $83.65 | 15x | 13x | 10x | 5.3% | 0.1% | -2.3% ✅ | 0.5x | 79 |
+| HON | $237.49 | 12x | 24x | 10x | 9.3% | 3.3% | — | 0.8x | 83 |
+| RTX | $205.63 | 33x | 25x | 18x | 3.0% | 1.4% | -1.8% | 0.6x | 38 |
+| GE | $338.83 | 39x | 36x | 31x | 1.8% | 0.5% | -1.9% | 1.2x | 24 |
+| LHX | $269.58 | 25x | 20x | 14x | 6.8% | 1.9% | -3.2% ✅ | 0.5x | 65 |
+| SAIC | $172.40 | 20x | 15x | 12x | 7.0% | 1.0% | -3.1% ✅ | 1.9x | 67 |
+| OSK | $139.20 | 18x | 11x | 9x | 7.0% | 1.6% | -1.6% | 0.2x | 82 |
+| ACN | $246.68 | 18x | 16x | 11x | 7.3% | 2.8% | -1.3% | 0.4x | 72 |
+| PLTR | $183.07 | 120x | 71x | 129x | 0.6% | 0.0% | +2.1% | 0.0x | 3 |
+| VVX | $80.27 | 26x | 12x | 10x | 6.1% | 0.0% | -0.8% | 0.9x | 61 |
+| KBR | $36.86 | 11x | 9x | 10x | 5.8% | 1.8% | -2.1% ✅ | 1.6x | 81 |
+| AVAV | $108.96 | — | 25x | 25x | -0.5% | 0.0% | +1.2% | 0.2x | 24 |
+| CACI | $701.76 | 29x | 18x | 16x | 4.0% | 0.0% | -1.5% | 1.1x | 44 |
+| ALSN | $131.03 | 19x | 11x | 11x | 3.3% | 0.9% | — | 2.0x | 51 |
+| CI | $268.25 | 12x | 8x | 7x | 11.6% | 2.3% | — | 0.7x | 91 |
+| PSN | $58.86 | 42x | 17x | 15x | 5.5% | 0.0% | +0.8% | 0.6x | 51 |
+| KTOS | $32.61 | 272x | 29x | 53x | -1.8% | 0.0% | +2.9% | 0.1x | 12 |
+| FLR | $52.10 | — | 16x | 12x | -4.4% | 0.0% | +0.5% | 0.4x | 35 |
+| AMTM | $24.94 | 18x | 8x | 9x | 7.3% | 0.0% | +46.3% 🔺 | 0.8x | 70 |
+| HUM | $434.87 | 42x | 23x | 13x | 6.3% | 0.8% | -1.9% | 0.7x | 51 |
+| BA | $172.94 | 18x | 84x | 82x | 3.5% | 0.0% | — | 7.4x | 25 |
+| DELL | $379.55 | 15x | 11x | 11x | -0.2% | 0.1% | — | — | 41 |
 | OLN | $17.06 | — | 44x | 10x | 21.2% | 4.8% | — | 2.0x | 65 |
-| ESLT | $737.59 | 51x | 36x | 32x | 1.1% | 0.6% | — | 0.2x | 12 |
-| RKLB | $60.61 | — | 847x | -189x | -0.5% | 0.0% | +8.4% 🔺 | 0.0x | 2 |
-| VSAT | $76.73 | — | — | 11x | 2.0% | 0.0% | — | 1.5x | 28 |
-| LGO | $0.24 | — | 3x | -6x | -139.7% | 0.0% | — | 1.0x | 25 |
+| ESLT | $737.33 | 51x | 36x | 32x | 1.1% | 0.6% | — | 0.2x | 12 |
+| RKLB | $60.59 | — | 846x | -189x | -0.5% | 0.0% | +8.4% 🔺 | 0.0x | 2 |
+| VSAT | $76.27 | — | — | 11x | 2.0% | 0.0% | — | 1.5x | 28 |
+| LGO | $0.24 | — | 3x | -6x | -138.4% | 0.0% | — | 1.0x | 25 |
 
 ### 2b. DCF Intrinsic Value Estimates
 
@@ -370,37 +342,37 @@ Cluster concentration caps:
 
 | Ticker | Price | Bear IV | Base IV | Bull IV | Bear MoS | MoS (Base) | Reverse DCF | Discount Rate | DCF Verdict |
 |--------|------:|--------:|--------:|--------:|---------:|-----------:|------------:|--------------:|-------------|
-| LDOS | $140 | $157 | $220 | $347 | 🛡️ +12% | +57% | 1%/yr | 8.5% | Significantly Undervalued |
+| LDOS | $141 | $157 | $220 | $347 | 🛡️ +12% | +56% | 1%/yr | 8.5% | Significantly Undervalued |
 | GD | $375 | $412 | $541 | $793 | 🛡️ +10% | +44% | 2%/yr | 7.8% | Significantly Undervalued |
 | LMT | $621 | $409 | $533 | $778 | -34% | -14% | 8%/yr | 8.8% | Modestly Overvalued |
-| NOC | $585 | $317 | $398 | $599 | -46% | -32% | 10%/yr | 7.5% | Significantly Overvalued |
+| NOC | $586 | $317 | $398 | $599 | -46% | -32% | 10%/yr | 7.5% | Significantly Overvalued |
 | HII | $312 | $397 | $500 | $747 | 🛡️ +27% | +60% | 0%/yr | 7.2% | Significantly Undervalued |
 | TXT | $84 | $80 | $95 | $127 | -5% | +14% | 1%/yr | 9.5% | Modestly Undervalued |
 | HON | $237 | $247 | $289 | $426 | 🛡️ +4% | +22% | 0%/yr | 9.5% | Undervalued — Attractive Entry |
-| RTX | $206 | $110 | $160 | $240 | -46% | -22% | 10%/yr | 8.0% | Overvalued |
-| OSK | $140 | $151 | $183 | $223 | 🛡️ +8% | +31% | 2%/yr | 9.5% | Undervalued — Attractive Entry |
+| RTX | $206 | $98 | $143 | $214 | -52% | -30% | 12%/yr | 8.5% | Significantly Overvalued |
 | GE | $339 | $155 | $253 | $381 | -54% | -25% | 15%/yr | 8.5% | Overvalued |
-| LHX | $269 | $115 | $160 | $204 | -57% | -40% | 13%/yr | 8.0% | Significantly Overvalued |
-| SAIC | $170 | $82 | $123 | $165 | -52% | -28% | 8%/yr | 9.0% | Overvalued |
-| ACN | $248 | $173 | $221 | $359 | -30% | -11% | 8%/yr | 11.5% | Modestly Overvalued |
+| LHX | $270 | $115 | $160 | $204 | -57% | -40% | 13%/yr | 8.0% | Significantly Overvalued |
+| SAIC | $172 | $82 | $123 | $165 | -52% | -29% | 8%/yr | 9.0% | Overvalued |
+| OSK | $139 | $140 | $169 | $206 | 🛡️ +1% | +21% | 3%/yr | 10.0% | Undervalued — Attractive Entry |
+| ACN | $247 | $173 | $221 | $359 | -30% | -10% | 8%/yr | 11.5% | Modestly Overvalued |
 | PLTR | $183 | $27 | $58 | $73 | -85% | -68% | 46%/yr | 9.5% | Significantly Overvalued |
 | VVX | $80 | $16 | $31 | $44 | -80% | -62% | 19%/yr | 10.2% | Significantly Overvalued |
-| KBR | $37 | $15 | $22 | $30 | -59% | -39% | 10%/yr | 9.0% | Significantly Overvalued |
+| KBR | $37 | $15 | $22 | $30 | -60% | -40% | 10%/yr | 9.0% | Significantly Overvalued |
 | AVAV | $109 | $45 | $108 | $167 | -59% | -1% | 16%/yr | 8.5% | Modestly Overvalued |
-| CACI | $698 | $269 | $464 | $621 | -62% | -34% | 12%/yr | 8.5% | Significantly Overvalued |
-| ALSN | $132 | $9.82 | $72 | $127 | -92% | -45% | 23%/yr | 11.0% | Significantly Overvalued |
-| PSN | $59 | $38 | $77 | $178 | -36% | +30% | 8%/yr | 9.0% | Undervalued — Attractive Entry |
+| CACI | $702 | $269 | $464 | $621 | -62% | -34% | 12%/yr | 8.5% | Significantly Overvalued |
+| ALSN | $131 | $9.82 | $72 | $127 | -92% | -45% | 23%/yr | 11.0% | Significantly Overvalued |
 | CI | $268 | $238 | $317 | $399 | -11% | +18% | 5%/yr | 12.5% | Modestly Undervalued |
+| PSN | $59 | $38 | $77 | $178 | -35% | +31% | 8%/yr | 9.0% | Undervalued — Attractive Entry |
 | KTOS | $33 | $13 | $19 | $25 | -61% | -40% | 26%/yr | 8.5% | Significantly Overvalued |
 | FLR | $52 | $49 | $57 | $65 | -5% | +10% | 4%/yr | 10.2% | Fairly Valued |
 | AMTM | $25 | -$2.48 | $0.62 | $3.44 | — | -98% | 23%/yr | 10.0% | Significantly Overvalued |
-| HUM | $434 | $477 | $692 | $837 | +10% | +59% | 1%/yr | 12.5% | Significantly Undervalued |
-| BA | $172 | -$155 | -$171 | -$117 | — | — | — | 11.8% | Negative IV — capital destruct |
-| DELL | $379 | -$96 | -$111 | -$100 | — | — | — | 12.5% | Negative IV — capital destruct |
+| HUM | $435 | $477 | $692 | $837 | +10% | +59% | 1%/yr | 12.5% | Significantly Undervalued |
+| BA | $173 | -$149 | -$164 | -$112 | — | — | — | 12.2% | Negative IV — capital destruct |
+| DELL | $380 | -$96 | -$111 | -$100 | — | — | — | 12.5% | Negative IV — capital destruct |
 | OLN | $17 | -$7.39 | -$4.38 | $2.35 | — | — | 15%/yr | 13.2% | Negative IV — capital destruct |
-| ESLT | $738 | $107 | $160 | $199 | -85% | -78% | 37%/yr | 10.5% | Significantly Overvalued |
+| ESLT | $737 | $107 | $160 | $199 | -85% | -78% | 37%/yr | 10.5% | Significantly Overvalued |
 | RKLB | $61 | $3.05 | -$5.55 | -$2.75 | -95% | — | — | 12.5% | Negative IV — capital destruct |
-| VSAT | $77 | -$59 | -$68 | -$64 | — | — | — | 12.5% | Negative IV — capital destruct |
+| VSAT | $76 | -$59 | -$68 | -$64 | — | — | — | 12.5% | Negative IV — capital destruct |
 | LGO | $0.24 | -$4.13 | -$5.51 | -$3.72 | — | — | — | 14.0% | Negative IV — capital destruct |
 
 ### 2c. Rate & Terminal-Growth Sensitivity — PA+ Names
@@ -445,11 +417,14 @@ Cluster concentration caps:
 - 🚩 Current ratio below 1.0 (1.0) — potential liquidity stress
 - 🚩 Score capped at 65: DoD revenue is 18% (below 25% threshold). Commercial metrics drive this company's score rather than DoD exposure.
 
+**🔵 RTX — RTX Corporation (62.8)**
+- 🚩 DCF: 30% overvalued at current price. Reverse DCF implies 12%/yr growth priced in. No margin of safety — consider lower entry points or smaller position sizing.
+
 **🔵 GE — GE Aerospace (61.6)**
 - 🚩 Current ratio below 1.0 (1.0) — potential liquidity stress
 
 **🔵 LHX — L3Harris Technologies, Inc. (61.0)**
-- 🚩 ⚠️ DATA CHECK: FCF yield 6.8% vs. 3.4% implied by the 8.0% normalized FCF margin — the valuation multiples and the DCF disagree on cash generation by more than 2×. Check for a revenue base that predates an acquisition, a TTM cash-flow swing, or a stale market cap.
+- 🚩 ⚠️ DATA CHECK: FCF yield 6.8% vs. 3.3% implied by the 8.0% normalized FCF margin — the valuation multiples and the DCF disagree on cash generation by more than 2×. Check for a revenue base that predates an acquisition, a TTM cash-flow swing, or a stale market cap.
 - 🚩 DCF: 40% overvalued at current price. Reverse DCF implies 13%/yr growth priced in. No margin of safety — consider lower entry points or smaller position sizing.
 
 **🔵 ACN — Accenture plc (60.0)**
@@ -566,38 +541,38 @@ Cluster concentration caps:
 
 | Ticker | Price | 52W Low–High | Off High | 1Yr Rtn | Short % | Target | Upside | Analysts | Consensus | Next Earnings |
 |--------|------:|--------------|:--------:|:-------:|:-------:|-------:|-------:|:--------:|:---------:|:-------------:|
-| LDOS | $140.38 | $99–$205 | -32% | -31.4% | 3.4% | $154 | +10% | 15 | buy | — |
-| GD | $374.55 | $307–$400 | -6% | +8.7% | 1.0% | $418 | +12% | 22 | buy | — |
-| LMT | $621.16 | $445–$692 | -10% | +35.3% | 1.5% | $661 | +6% | 22 | buy | — |
-| NOC | $585.03 | $470–$774 | -24% | +2.3% | 1.6% | $638 | +9% | 25 | buy | — |
-| HII | $311.81 | $255–$460 | -32% | -3.0% | 4.2% | $358 | +15% | 12 | buy | — |
-| TXT | $83.58 | $72–$102 | -18% | +0.1% | 5.4% | $101 | +21% | 15 | buy | — |
-| HON | $237.28 | $197–$260 | -9% | +17.2% | 2.3% | $254 | +7% | 23 | buy | — |
-| RTX | $205.55 | $169–$227 | -9% | +18.9% | 1.1% | $228 | +11% | 24 | buy | — |
-| OSK | $139.51 | $117–$180 | -23% | +4.3% | 5.8% | $158 | +14% | 17 | buy | — |
-| GE | $339.17 | $269–$389 | -13% | +15.9% | 1.2% | $378 | +12% | 21 | buy | — |
-| LHX | $269.10 | $232–$379 | -29% | -5.0% | 2.5% | $333 | +24% | 22 | buy | — |
-| SAIC | $170.20 | $81–$177 | -4% | +47.4% | 5.8% | $133 | -22% | 9 | hold | — |
-| ACN | $247.91 | $118–$291 | -15% | -12.6% | 3.8% | $239 | -4% | 25 | buy | ⚠️2026-12-17 (13d) |
-| PLTR | $182.96 | $106–$213 | -14% | +3.3% | 2.5% | $223 | +22% | 31 | buy | — |
-| VVX | $80.36 | $52–$94 | -14% | +37.7% | 9.3% | $89 | +10% | 11 | hold | — |
-| KBR | $36.62 | $30–$45 | -19% | -19.2% | 8.3% | $45 | +22% | 7 | none | — |
-| AVAV | $109.24 | $84–$408 | -73% | -63.9% | 14.5% | $211 | +93% | 24 | buy | ⚠️2026-12-08 (4d) |
-| CACI | $697.87 | $435–$708 | -1% | +12.1% | 4.7% | $747 | +7% | 15 | strong_buy | — |
-| ALSN | $131.56 | $89–$138 | -4% | +40.0% | 3.7% | $143 | +8% | 10 | none | — |
-| PSN | $59.16 | $36–$87 | -32% | -33.4% | 14.0% | $61 | +4% | 11 | none | — |
-| CI | $267.70 | $258–$318 | -16% | +0.4% | 2.6% | $344 | +29% | 25 | buy | 2027-02-04 (62d) |
-| KTOS | $32.66 | $27–$134 | -76% | -59.7% | 5.8% | $72 | +122% | 26 | strong_buy | — |
-| FLR | $52.09 | $39–$58 | -11% | +11.1% | 14.8% | $59 | +14% | 8 | buy | — |
-| AMTM | $24.78 | $18–$38 | -35% | -16.6% | 8.8% | $31 | +24% | 12 | buy | — |
-| HUM | $434.24 | $163–$463 | -6% | +70.8% | 2.7% | $511 | +18% | 25 | buy | 2027-02-10 (68d) |
-| BA | $172.25 | $156–$254 | -32% | -14.3% | 0.0% | $233 | +35% | 27 | strong_buy | — |
-| DELL | $379.20 | $110–$596 | -36% | +157.0% | 3.5% | $476 | +26% | 25 | buy | — |
+| LDOS | $140.82 | $99–$205 | -31% | -31.4% | 3.4% | $154 | +9% | 15 | buy | — |
+| GD | $374.92 | $307–$400 | -6% | +8.7% | 1.0% | $418 | +12% | 22 | buy | — |
+| LMT | $620.85 | $445–$692 | -10% | +35.3% | 1.5% | $661 | +6% | 22 | buy | — |
+| NOC | $586.42 | $470–$774 | -24% | +2.3% | 1.6% | $638 | +9% | 25 | buy | — |
+| HII | $311.76 | $255–$460 | -32% | -3.0% | 4.2% | $358 | +15% | 12 | buy | — |
+| TXT | $83.65 | $72–$102 | -18% | +0.1% | 5.4% | $101 | +21% | 15 | buy | — |
+| HON | $237.49 | $197–$260 | -9% | +17.2% | 2.3% | $254 | +7% | 23 | buy | — |
+| RTX | $205.63 | $169–$227 | -9% | +18.9% | 1.1% | $228 | +11% | 24 | buy | — |
+| GE | $338.83 | $269–$389 | -13% | +15.9% | 1.2% | $378 | +12% | 21 | buy | — |
+| LHX | $269.58 | $232–$379 | -29% | -5.0% | 2.5% | $333 | +24% | 22 | buy | — |
+| SAIC | $172.40 | $81–$177 | -2% | +47.4% | 5.8% | $133 | -23% | 9 | hold | — |
+| OSK | $139.20 | $117–$180 | -23% | +4.3% | 5.8% | $158 | +14% | 17 | buy | — |
+| ACN | $246.68 | $118–$291 | -15% | -12.6% | 3.8% | $239 | -3% | 25 | buy | ⚠️2026-12-17 (13d) |
+| PLTR | $183.07 | $106–$213 | -14% | +3.3% | 2.5% | $223 | +22% | 31 | buy | — |
+| VVX | $80.27 | $52–$94 | -15% | +37.7% | 9.3% | $89 | +10% | 11 | hold | — |
+| KBR | $36.86 | $30–$45 | -19% | -19.2% | 8.3% | $45 | +22% | 7 | none | — |
+| AVAV | $108.96 | $84–$408 | -73% | -63.9% | 14.5% | $211 | +94% | 24 | buy | ⚠️2026-12-08 (4d) |
+| CACI | $701.76 | $435–$708 | -1% | +12.1% | 4.7% | $747 | +6% | 15 | strong_buy | — |
+| ALSN | $131.03 | $89–$138 | -5% | +40.0% | 3.7% | $143 | +9% | 10 | none | — |
+| CI | $268.25 | $258–$318 | -16% | +0.4% | 2.6% | $344 | +28% | 25 | buy | 2027-02-04 (62d) |
+| PSN | $58.86 | $36–$87 | -32% | -33.4% | 14.0% | $61 | +4% | 11 | none | — |
+| KTOS | $32.61 | $27–$134 | -76% | -59.7% | 5.8% | $72 | +122% | 26 | strong_buy | — |
+| FLR | $52.10 | $39–$58 | -11% | +11.1% | 14.8% | $59 | +14% | 8 | buy | — |
+| AMTM | $24.94 | $18–$38 | -35% | -16.6% | 8.8% | $31 | +23% | 12 | buy | — |
+| HUM | $434.87 | $163–$463 | -6% | +70.8% | 2.7% | $511 | +18% | 25 | buy | 2027-02-10 (68d) |
+| BA | $172.94 | $156–$254 | -32% | -14.3% | 0.0% | $233 | +35% | 27 | strong_buy | — |
+| DELL | $379.55 | $110–$596 | -36% | +157.0% | 3.5% | $476 | +26% | 25 | buy | — |
 | OLN | $17.06 | $15–$30 | -44% | -18.5% | 13.8% | $19 | +12% | 16 | hold | — |
-| ESLT | $737.59 | $470–$1,016 | -27% | +49.4% | 0.9% | $837 | +14% | 6 | hold | — |
-| RKLB | $60.61 | $42–$151 | -60% | +18.6% | 7.2% | $90 | +49% | 22 | buy | — |
-| VSAT | $76.73 | $32–$93 | -18% | +108.1% | 10.8% | $108 | +40% | 10 | buy | — |
-| LGO | $0.24 | $0.19–$1.93 | -88% | -76.9% | — | $0.95 | +296% | 2 | strong_buy | — |
+| ESLT | $737.33 | $470–$1,016 | -27% | +49.4% | 0.9% | $837 | +14% | 6 | hold | — |
+| RKLB | $60.59 | $42–$151 | -60% | +18.6% | 7.2% | $90 | +49% | 22 | buy | — |
+| VSAT | $76.27 | $32–$93 | -18% | +108.1% | 10.8% | $108 | +41% | 10 | buy | — |
+| LGO | $0.24 | $0.19–$1.93 | -87% | -76.9% | — | $0.95 | +292% | 2 | strong_buy | — |
 
 ---
 
@@ -611,41 +586,40 @@ for large primes) so material contracts may not yet be in consensus models.
 
 | Ticker | Score | Mkt Cap | DoD Rev% | Contract/Rev% | Sole Source | Bonus |
 |--------|------:|--------:|:--------:|:-------------:|:-----------:|------:|
-| **LDOS** | 78.6 | $17126M | 65% | 12.0% | ✅ | +6.0 |
-| **VVX** | 57.8 | $2519M | 95% | 3.5% | ✅ | +8.0 |
-| **AVAV** | 50.6 | $5552M | 63% | 42.7% | ✅ | +6.0 |
-| **KTOS** | 44.5 | $6150M | 68% | 3.7% | ✅ | +6.0 |
+| **LDOS** | 78.6 | $17180M | 65% | 12.0% | ✅ | +6.0 |
+| **VVX** | 57.8 | $2517M | 95% | 3.5% | ✅ | +8.0 |
+| **AVAV** | 50.6 | $5537M | 63% | 42.7% | ✅ | +6.0 |
+| **KTOS** | 44.5 | $6140M | 68% | 3.7% | ✅ | +6.0 |
 
 **LDOS** — Leidos Holdings, Inc.
-*Market cap $17126M — above ceiling but sole-source override applies. DoD revenue ~65% — strong government concentration. Contracts represent ~12.0% of annual revenue — highly material. Sole-source position implies pricing power, switching costs, and durable moat. Specialist tier bonus of +6.0 pts applied to final score.*
+*Market cap $17180M — above ceiling but sole-source override applies. DoD revenue ~65% — strong government concentration. Contracts represent ~12.0% of annual revenue — highly material. Sole-source position implies pricing power, switching costs, and durable moat. Specialist tier bonus of +6.0 pts applied to final score.*
 *Coverage: Large-mid cap; 15–20+ analysts. Well-followed but not as saturated as mega-cap primes.*
 
 **VVX** — V2X, Inc.
-*Market cap $2519M — squarely in mid-cap sweet spot. DoD revenue ~95% — strong government concentration. Contracts represent ~3.5% of annual revenue — meaningful signal. Sole-source position implies pricing power, switching costs, and durable moat. Specialist tier bonus of +8.0 pts applied to final score.*
+*Market cap $2517M — squarely in mid-cap sweet spot. DoD revenue ~95% — strong government concentration. Contracts represent ~3.5% of annual revenue — meaningful signal. Sole-source position implies pricing power, switching costs, and durable moat. Specialist tier bonus of +8.0 pts applied to final score.*
 *Coverage: Mid-cap; typically 8–15 analysts. Meaningful contract wins can move consensus estimates.*
 
 **AVAV** — AeroVironment, Inc.
-*Market cap $5552M — squarely in mid-cap sweet spot. DoD revenue ~63% — strong government concentration. Contracts represent ~42.7% of annual revenue — highly material. Sole-source position implies pricing power, switching costs, and durable moat. Specialist tier bonus of +6.0 pts applied to final score.*
+*Market cap $5537M — squarely in mid-cap sweet spot. DoD revenue ~63% — strong government concentration. Contracts represent ~42.7% of annual revenue — highly material. Sole-source position implies pricing power, switching costs, and durable moat. Specialist tier bonus of +6.0 pts applied to final score.*
 *Coverage: Mid-cap; typically 8–15 analysts. Meaningful contract wins can move consensus estimates.*
 
 **KTOS** — Kratos Defense & Security Solutions, Inc.
-*Market cap $6150M — squarely in mid-cap sweet spot. DoD revenue ~68% — strong government concentration. Contracts represent ~3.7% of annual revenue — meaningful signal. Sole-source position implies pricing power, switching costs, and durable moat. Specialist tier bonus of +6.0 pts applied to final score.*
+*Market cap $6140M — squarely in mid-cap sweet spot. DoD revenue ~68% — strong government concentration. Contracts represent ~3.7% of annual revenue — meaningful signal. Sole-source position implies pricing power, switching costs, and durable moat. Specialist tier bonus of +6.0 pts applied to final score.*
 *Coverage: Mid-cap; typically 8–15 analysts. Meaningful contract wins can move consensus estimates.*
 
 ### 🔍 Near-Tier
 
 | Ticker | Score | Mkt Cap | DoD Rev% | Contract/Rev% | Bonus |
 |--------|------:|--------:|:--------:|:-------------:|------:|
-| OSK | 62.9 | $8506M | 30% | 4.0% | +1.5 |
-| GE | 61.6 | $350565M | 42% | 2.8% | 0 |
-| SAIC | 60.2 | $7131M | 52% | 2.6% | +3.0 |
-| PLTR | 59.2 | $440842M | 38% | 10.8% | +3.0 |
-| KBR | 56.5 | $4618M | 55% | 1.6% | +3.0 |
-| CACI | 49.6 | $15501M | 79% | 1.9% | 0 |
-| ALSN | 49.1 | $10806M | — | 1.1% | 0 |
-| PSN | 48.7 | $6243M | 48% | 1.3% | +3.0 |
-| AMTM | 42.0 | $6067M | 70% | 0.4% | +3.0 |
-| RKLB | 30.1 | $40789M | 38% | 12.7% | +3.0 |
+| GE | 61.6 | $350131M | 42% | 2.8% | 0 |
+| SAIC | 60.2 | $7223M | 52% | 2.6% | +3.0 |
+| PLTR | 59.2 | $441107M | 38% | 10.8% | +3.0 |
+| KBR | 56.5 | $4648M | 55% | 1.6% | +3.0 |
+| CACI | 49.6 | $15587M | 79% | 1.9% | 0 |
+| ALSN | 49.1 | $10762M | — | 1.1% | 0 |
+| PSN | 47.7 | $6212M | 48% | 1.3% | +3.0 |
+| AMTM | 42.0 | $6106M | 70% | 0.4% | +3.0 |
+| RKLB | 30.1 | $40775M | 38% | 12.7% | +3.0 |
 
 ### 🏭 Large-Cap Primes (No Specialist Bonus)
 
@@ -660,18 +634,18 @@ within hours. They appear in the main rankings but receive no specialist bonus.
 
 | Ticker | DoD Rev% | Gov Rev% | Backlog/Rev | Moat | Sole Source | Window Value | Velocity (vs peers) | DoD Stability |
 |--------|:--------:|:--------:|:-----------:|:----:|:-----------:|:-------------:|:--------:|:-------------:|
-| LDOS | 65% | 87% | 2.8x | Narrow | Yes | $5.4B | ➡️ 0.6× | 74 |
-| GD | 55% | 70% | 2.8x | Wide | Yes | $27.1B | 📈 1.1× | 91 |
+| LDOS | 65% | 87% | 2.9x | Narrow | Yes | $5.4B | ➡️ 0.6× | 74 |
+| GD | 55% | 68% | 2.2x | Wide | Yes | $27.1B | 📈 1.1× | 86 |
 | LMT | 63% | 72% | 2.5x | Wide | Yes | $53.5B | 📈 1.4× | 84 |
-| NOC | 82% | 93% | 2.4x | Wide | Yes | $14.1B | ➡️ 0.5× | 89 |
-| HII | 95% | 97% | 4.1x | Wide | Yes | $7.5B | 📈 0.7× | 100 |
+| NOC | 82% | 93% | 2.3x | Wide | Yes | $14.1B | ➡️ 0.5× | 89 |
+| HII | 95% | 97% | 4.2x | Wide | Yes | $7.5B | 📈 0.7× | 100 |
 | TXT | 27% | 27% | 1.4x | Narrow | Yes | $3.0B | 📈 0.9× | 65 |
-| HON | 18% | 22% | 1.8x | Wide | Yes | $874M | 📉 0.2× | 63 |
-| RTX | 62% | 67% | 1.9x | Wide | Yes | $38.3B | 📈 0.8× | 84 |
-| OSK | 30% | 35% | 1.0x | Narrow | Yes | $1.5B | ➡️ 0.6× | 47 |
+| HON | 18% | 22% | 1.0x | Wide | Yes | $874M | 📉 0.2× | 58 |
+| RTX | 46% | 46% | 3.0x | Wide | Yes | $38.3B | 📈 1.1× | 83 |
 | GE | 42% | 43% | 5.5x | Wide | Yes | $2.4B | 📉 0.1× | 85 |
-| LHX | 78% | 80% | 2.0x | Narrow | Yes | $4.5B | 📉 0.3× | 89 |
+| LHX | 75% | 75% | 1.8x | Narrow | Yes | $4.5B | 📉 0.4× | 89 |
 | SAIC | 52% | 98% | 1.7x | Narrow | No | $1.7B | ➡️ 0.6× | 60 |
+| OSK | 20% | 20% | 1.0x | Narrow | Yes | $1.5B | 📈 0.9× | 41 |
 | ACN | 8% | 22% | 1.1x | Wide | Yes | $810M | 📉 0.2× | 39 |
 | PLTR | 38% | 55% | 1.1x | Narrow | Yes | $1.7B | 📈 0.8× | 51 |
 | VVX | 95% | 96% | 2.3x | No moat | Yes | $2.8B | 📈 0.7× | 78 |
@@ -679,15 +653,15 @@ within hours. They appear in the main rankings but receive no specialist bonus.
 | AVAV | 63% | 92% | 0.9x | Narrow | Yes | $791M | 📈 0.8× | 68 |
 | CACI | 79% | 98% | 3.3x | Narrow | No | $2.7B | ➡️ 0.4× | 56 |
 | ALSN | — | — | — | — | Yes | $60M | — | 35 |
-| PSN | 48% | 78% | 1.8x | Narrow | No | $581M | 📉 0.2× | 47 |
 | CI | 1% | 3% | 0.1x | Narrow | No | $573M | 📉 0.3× | 28 |
+| PSN | 48% | 78% | 1.4x | Narrow | No | $581M | 📉 0.2× | 42 |
 | KTOS | 68% | 68% | 1.3x | Narrow | Yes | $193M | 📉 0.2× | 68 |
-| FLR | 15% | 25% | 2.3x | Narrow | No | $2.1B | 📈 1.1× | 55 |
-| AMTM | 70% | 95% | 3.3x | No moat | No | $3.2B | ➡️ 0.4× | 56 |
+| FLR | 15% | 17% | 2.3x | Narrow | No | $2.1B | 📈 1.1× | 55 |
+| AMTM | 70% | 95% | 3.5x | No moat | No | $3.2B | ➡️ 0.4× | 56 |
 | HUM | 12% | 92% | 0.1x | Narrow | No | $4.8B | 📉 0.3× | 32 |
-| BA | 40% | 42% | 8.5x | Narrow | Yes | $22.0B | 📈 0.7× | 85 |
+| BA | 35% | 35% | 7.6x | Narrow | Yes | $22.0B | 📈 0.8× | 85 |
 | DELL | — | — | — | — | No | $1.7B | — | 24 |
-| OLN | 12% | 12% | 0.3x | Narrow | No | $329M | ➡️ 0.5× | 24 |
+| OLN | 12% | 13% | 0.3x | Narrow | No | $329M | ➡️ 0.5× | 24 |
 | ESLT | — | — | — | — | Yes | $482M | — | 35 |
 | RKLB | 38% | 62% | 2.8x | No moat | No | $112M | ➡️ 0.4× | 52 |
 | VSAT | 16% | 16% | 1.2x | Narrow | No | $75M | 📉 0.1× | 36 |
@@ -702,16 +676,16 @@ within hours. They appear in the main rankings but receive no specialist bonus.
 Detailed score breakdown, recent contracts, and investment analysis for each company.
 Companies listed highest-to-lowest score.
 
-*Deep dives omitted (`--deep-dives actionable`): VVX, KBR, AVAV, CACI, ALSN, PSN, CI, KTOS, FLR, AMTM, HUM, BA, DELL, OLN, ESLT, RKLB, VSAT, LGO. Run with `--deep-dives all` to include them.*
+*Deep dives omitted (`--deep-dives actionable`): VVX, KBR, AVAV, CACI, ALSN, CI, PSN, KTOS, FLR, AMTM, HUM, BA, DELL, OLN, ESLT, RKLB, VSAT, LGO. Run with `--deep-dives all` to include them.*
 
 ### 🟢 LDOS — Leidos Holdings, Inc.
 **Sector:** Cloud / IT Services &nbsp;|&nbsp; **Score: 78.6/100** &nbsp;|&nbsp; **Verdict: Strong Candidate**
 
-> **$140.38** | 52W $99–$205 | (-32% off high) | 1yr -31.4% | Street target $154 (+10% upside) | Consensus **buy** (15 analysts)
+> **$140.82** | 52W $99–$205 | (-31% off high) | 1yr -31.4% | Street target $154 (+9% upside) | Consensus **buy** (15 analysts)
 
-**Thesis:** $140 → base IV $220 (+57% upside) | Narrow-moat, 65% DoD revenue, 2.8× backlog | 🛡️ Bear case confirms MoS (+12%) | 3-yr return: +5% to +36%/yr.
+**Thesis:** $141 → base IV $220 (+56% upside) | Narrow-moat, 65% DoD revenue, 2.9× backlog | 🛡️ Bear case confirms MoS (+12%) | 3-yr return: +5% to +36%/yr.
 
-> **Revenue Visibility:** ✅ 2.8× backlog — ~2.8 years of revenue visibility. Strong.
+> **Revenue Visibility:** ✅ 2.9× backlog — ~2.9 years of revenue visibility. Strong.
 
 **Signal Strength: 9/10** ●●●●●●●●●○  *Maximum conviction — deploy full sizing*
 <sub>score ≥75 (+3) · bear MoS +12% (+3) · data A (+2) · volatile (8.0pt spread, +0) · no data flags (+1)</sub>
@@ -733,10 +707,10 @@ Companies listed highest-to-lowest score.
 #### Component Details
 
 - **Buffett (70):** Buffett Quality Score: 70/100. Narrow economic moat (+11) | ROIC 17.4% (+17) | FCF margin 8.4% (+8) | Operating margin 11.8% (+11) | Earnings stability 10 yrs (+10) | ROE 28.3% (+13)
-- **Graham (82):** Graham Value Score: 82/100. P/E 12.4x (+17) | Fwd P/E 11.9x (+10) | EV/EBITDA 9.2x (+15) | FCF yield 6.1% (+20) | P/B 3.3x (+5) | Earnings stability 10 yrs (+10) | Dividend yield 1.3% (+5)
-- **DoD (74):** DoD Stability Score: 74/100. DoD rev 65% (+20) | Backlog/Rev 2.8x (+16) | Sole-source work present (+13) | Long-duration contract visibility (+15) | Sector durability [Cloud / IT Services] (+10) | Multi-service customers (4 branches) (+0, stability credit)
+- **Graham (82):** Graham Value Score: 82/100. P/E 12.5x (+17) | Fwd P/E 11.9x (+10) | EV/EBITDA 9.2x (+15) | FCF yield 6.0% (+20) | P/B 3.3x (+5) | Earnings stability 10 yrs (+10) | Dividend yield 1.3% (+5)
+- **DoD (74):** DoD Stability Score: 74/100. DoD rev 65% (+20) | Backlog/Rev 2.9x (+16) | Sole-source work present (+13) | Long-duration contract visibility (+15) | Sector durability [Cloud / IT Services] (+10) | Multi-service customers (4 branches) (+0, stability credit)
 - **Management (68):** Management Quality Score: 68/100. ROIC 17.4% (+20) | Shares -2.2% YoY — modest buyback (+20) | FCF margin 8.4% (+19) | Insider ownership 0.6% (+4) | Net insider buying +0% of held shares 6m (+1) | Debt discipline (+4)
-- **Catalyst (84):** Contract Catalyst Score: 84/100. Best contract: DYNETICS, INC. $1234M (Delivery Order). Portfolio(6 contracts $2138M)/Revenue 12.0% (+18) | Funded ratio 100% (+20) | Sole-source award (+20) | Contract/Mkt Cap 12.49% (+20) | Near-term contract (ends 2029) (+6)
+- **Catalyst (84):** Contract Catalyst Score: 84/100. Best contract: DYNETICS, INC. $1234M (Delivery Order). Portfolio(6 contracts $2138M)/Revenue 12.0% (+18) | Funded ratio 100% (+20) | Sole-source award (+20) | Contract/Mkt Cap 12.45% (+20) | Near-term contract (ends 2029) (+6)
 - **Balance Sheet (53):** Balance Sheet Score: 53/100. Current ratio 1.6x (+20) | Debt/EBITDA 2.7x (+8) | Interest coverage 10.4x (+19) | Elevated net debt (+6)
 
 **Capital Allocation Quality:**
@@ -753,16 +727,16 @@ Companies listed highest-to-lowest score.
 
 | Scenario | Rev Growth Yr1–5 | IV/Share | MoS vs Price |
 |----------|:----------------:|:--------:|:------------:|
-| 🐻 Bear | 2%/yr | $157.16 | +12.0% |
-| 📊 Base | 6%/yr | $220.00 | +56.7% |
-| 🐂 Bull | 13%/yr | $346.91 | +147.1% |
-| 🧯 Stress (bear + margin −25%) | 2%/yr | $105.71 | -24.7% |
+| 🐻 Bear | 2%/yr | $157.16 | +11.6% |
+| 📊 Base | 6%/yr | $220.00 | +56.2% |
+| 🐂 Bull | 13%/yr | $346.91 | +146.3% |
+| 🧯 Stress (bear + margin −25%) | 2%/yr | $105.71 | -24.9% |
 
 *Scenarios vary revenue growth at the normalized FCF margin; the stress row also compresses that margin by 25% — what happens if growth AND margins disappoint.*
 
 *Reverse DCF: current price implies **0.6%/yr** growth for 10 years at 8.5% discount rate.*
 
-*Base intrinsic value estimate: $220.00/share (bear: $157.16 — bull: $346.91). Margin of safety at base case: +56.7%. Reverse DCF: the current market price implies ~0.6% annual growth for 10 years at a 8.5% discount rate.  Market appears to be pricing in near-stagnation — potentially pessimistic if business fundamentals are sound.*
+*Base intrinsic value estimate: $220.00/share (bear: $157.16 — bull: $346.91). Margin of safety at base case: +56.2%. Reverse DCF: the current market price implies ~0.6% annual growth for 10 years at a 8.5% discount rate.  Market appears to be pricing in near-stagnation — potentially pessimistic if business fundamentals are sound.*
 
 **DCF caveats:**
 - Growth anchored to actual data (3yr CAGR +6.1% / fwd +3.9% / TTM +3.6%) blended with sector defaults — bear/base/bull yr1–5: 2%/6%/13%.
@@ -774,15 +748,15 @@ Companies listed highest-to-lowest score.
 
 | Scenario | Target IV | 3-Yr Ann. Return | Verdict |
 |----------|----------:|:----------------:|---------|
-| 🐻 Bear | $157 | +5.1%/yr | Adequate |
-| 📊 Base | $220 | +17.5%/yr | Exceptional |
-| 🐂 Bull | $347 | +36.5%/yr | Exceptional |
+| 🐻 Bear | $157 | +5.0%/yr | Adequate |
+| 📊 Base | $220 | +17.3%/yr | Exceptional |
+| 🐂 Bull | $347 | +36.4%/yr | Exceptional |
 
-> **Risk/Reward:** Base upside **+57%** vs. bear downside **+12%** → R/R **∞** — ★★★ Asymmetric — even the pessimistic scenario pays you
+> **Risk/Reward:** Base upside **+56%** vs. bear downside **+12%** → R/R **∞** — ★★★ Asymmetric — even the pessimistic scenario pays you
 
 #### Key Signals
 
-> Market prices in only **1%/yr growth**; actual YoY revenue growth is +3.6%. The stock prices in near-stagnation — if the business merely sustains at 6%/yr (base case), intrinsic value is $220/share (+57% MoS).
+> Market prices in only **1%/yr growth**; actual YoY revenue growth is +3.6%. The stock prices in near-stagnation — if the business merely sustains at 6%/yr (base case), intrinsic value is $220/share (+56% MoS).
 > 🛡️ **Bear-case downside protection confirmed**: even in the downside scenario (2%/yr growth), intrinsic value exceeds the current price by 12%. This is the strongest class of entry signal.
 > Recommended weight: **6.0%** of portfolio — Full — bear case confirms MoS.
 
@@ -791,10 +765,10 @@ Companies listed highest-to-lowest score.
 | Check | Status | Detail |
 |-------|:------:|--------|
 | Earnings timing | — | Earnings date unavailable — verify before sizing |
-| Street consensus | ✅ | **buy** consensus (15 analysts) · target $154 (+10%) — Street aligned with our thesis |
-| Price positioning | ✅ | -32% off 52-week high · 39% from 52w low — significant pullback, not chasing |
+| Street consensus | ✅ | **buy** consensus (15 analysts) · target $154 (+9%) — Street aligned with our thesis |
+| Price positioning | ✅ | -31% off 52-week high · 40% from 52w low — significant pullback, not chasing |
 | Insider activity | ✅ | Insider activity neutral (+0% net, 6m) — no clear signal |
-| Macro rate check | ⚠️ | 10-yr yield 5.09% is **+0.59pp above DCF baseline** — rate-adjusted IVs are ~11.4% lower than shown. Bear IV at the live rate $138 < $140 — no bear-case shield at today's rates. |
+| Macro rate check | ⚠️ | 10-yr yield 5.07% is **+0.57pp above DCF baseline** — rate-adjusted IVs are ~10.9% lower than shown. Bear IV at the live rate $138 < $141 — no bear-case shield at today's rates. |
 | Data confidence | ✅ | Data completeness **100%** (grade A) — key metrics fully populated |
 
 **⚠️ Conditional Deploy** — 1 caution(s) flagged; 1 check(s) could not be run (earnings timing). Resolve or verify these manually before executing. If comfortable, proceed at **6.0%** (or reduce 50% until resolved).
@@ -817,7 +791,7 @@ Companies listed highest-to-lowest score.
 > ⚠️ **Quality deterioration**: Buffett Quality would have to fall from 70 to 28 (today: FCF margin 8.4%, ROIC 17.4%). That takes a broad decline — margins, ROIC and the earnings record together — not one weak quarter. Confirm a trend over two consecutive quarters before acting.
 > 📈 **Multiple expansion**: a price run-up without earnings growth would have to cut Graham Value from 82 to 29; no rally of up to 150% gets there on price alone.
 > 🏛️ **Government franchise erodes**: DoD Stability would have to fall from 74 to 21 — losing sole-source positions, long-dated awards, backlog cover or DoD revenue share (DoD revenue is 65% today). Watch recompete results and quarterly book-to-bill. DOGE / efficiency-driven budget cuts are the main tail risk here.
-> 📈 **Rate spike**: Bear MoS is currently 🛡️ +12%. A discount-rate rise of +0.50pp (10-yr ≈ 5.00%) would erase the bear-case downside protection. If yields approach this level, reduce to 75% sizing and re-run.
+> 📈 **Rate spike**: Bear MoS is currently 🛡️ +12%. A discount-rate rise of +0.49pp (10-yr ≈ 4.99%) would erase the bear-case downside protection. If yields approach this level, reduce to 75% sizing and re-run.
 
 > *Exit rule: if a scenario above materializes AND the PA+ verdict flips to Watchlist on the*
 > *next live run, execute the REDUCE signal from the Changes Since Last Run section.*
@@ -861,7 +835,7 @@ Companies listed highest-to-lowest score.
 
 #### Investment Analysis
 
-**Why it matters:** 6 contract(s) totaling $2138M. Strong government revenue durability (Cloud / IT Services). High-quality business characteristics. Sole-source contract position implies pricing power and switching costs. Backlog of 2.8x revenue provides multi-year visibility. Stock appears reasonably valued relative to earnings and cash flow.
+**Why it matters:** 6 contract(s) totaling $2138M. Strong government revenue durability (Cloud / IT Services). High-quality business characteristics. Sole-source contract position implies pricing power and switching costs. Backlog of 2.9x revenue provides multi-year visibility. Stock appears reasonably valued relative to earnings and cash flow.
 
 **Why it might not matter:** Stock is down 31% in the past year — market is pricing in meaningful headwinds; understand the bear case before building a position. Federal IT and services budget is under structural review (DOGE, efficiency mandates); contract durations may shorten and ceiling prices compress.
 
@@ -877,13 +851,13 @@ Companies listed highest-to-lowest score.
 ---
 
 ### 🟡 GD — General Dynamics Corporation
-**Sector:** Shipbuilding &nbsp;|&nbsp; **Score: 77.3/100** &nbsp;|&nbsp; **Verdict: Potentially Attractive**
+**Sector:** Shipbuilding &nbsp;|&nbsp; **Score: 75.5/100** &nbsp;|&nbsp; **Verdict: Potentially Attractive**
 
-> **$374.55** | 52W $307–$400 | (-6% off high) | 1yr +8.7% | Street target $418 (+12% upside) | Consensus **buy** (22 analysts)
+> **$374.92** | 52W $307–$400 | (-6% off high) | 1yr +8.7% | Street target $418 (+12% upside) | Consensus **buy** (22 analysts)
 
-**Thesis:** $375 → base IV $541 (+44% upside) | Wide-moat, 55% DoD revenue, 2.8× backlog | 🛡️ Bear case confirms MoS (+10%) | 3-yr return: +5% to +30%/yr.
+**Thesis:** $375 → base IV $541 (+44% upside) | Wide-moat, 55% DoD revenue, 2.2× backlog | 🛡️ Bear case confirms MoS (+10%) | 3-yr return: +5% to +30%/yr.
 
-> **Revenue Visibility:** ✅ 2.8× backlog — ~2.8 years of revenue visibility. Strong.
+> **Revenue Visibility:** ✅ 2.2× backlog — ~2.2 years of revenue visibility. Strong.
 
 **Signal Strength: 9/10** ●●●●●●●●●○  *Maximum conviction — deploy full sizing*
 <sub>score ≥75 (+3) · bear MoS +10% (+3) · data A (+2) · volatile (7.8pt spread, +0) · no data flags (+1)</sub>
@@ -893,22 +867,22 @@ Companies listed highest-to-lowest score.
 | Component | Score | Weight | Visual |
 |-----------|------:|-------:|--------|
 | Buffett Quality                |   75.0/100 |   25% | ███████████████░░░░░ |
-| Graham Value                   |   61.0/100 |   20% | ████████████░░░░░░░░ |
-| DoD Stability                  |   91.0/100 |   20% | ██████████████████░░ |
+| Graham Value                   |   57.0/100 |   20% | ███████████░░░░░░░░░ |
+| DoD Stability                  |   86.0/100 |   20% | █████████████████░░░ |
 | Management                     |   68.0/100 |   15% | ██████████████░░░░░░ |
 | Contract Catalyst              |  100.0/100 |   10% | ████████████████████ |
 | Balance Sheet                  |   79.0/100 |   10% | ████████████████░░░░ |
-| **FINAL (weighted)** | **77.3** | 100% | ███████████████░░░░░ |
+| **FINAL (weighted)** | **75.5** | 100% | ███████████████░░░░░ |
 
-*Weighted composite: Buffett(75×25%) + Graham(61×20%) + DoD(91×20%) + Mgmt(68×15%) + Catalyst(100×10%) + BS(79×10%) = 77.3*
+*Weighted composite: Buffett(75×25%) + Graham(57×20%) + DoD(86×20%) + Mgmt(68×15%) + Catalyst(100×10%) + BS(79×10%) = 75.5*
 
 #### Component Details
 
 - **Buffett (75):** Buffett Quality Score: 75/100. Wide economic moat (+20) | ROIC 11.1% (+10) | FCF margin 9.8% (+8) | Operating margin 10.4% (+11) | Earnings stability 20 yrs (+15) | ROE 18.0% (+11)
-- **Graham (61):** Graham Value Score: 61/100. P/E 21.9x (+10) | Fwd P/E 19.7x (+6) | EV/EBITDA 15.4x (+9) | FCF yield 4.5% (+16) | P/B 3.7x (+5) | Earnings stability 20 yrs (+10) | Dividend yield 1.7% (+5)
-- **DoD (91):** DoD Stability Score: 91/100. DoD rev 55% (+20) | Backlog/Rev 2.8x (+16) | Sole-source + critical sector (+20) | Long-duration contract visibility (+15) | Sector durability [Shipbuilding] (+20) | Multi-service customers (3 branches) (+0, stability credit)
+- **Graham (57):** Graham Value Score: 57/100. P/E 21.9x (+10) | Fwd P/E 19.8x (+6) | EV/EBITDA 15.4x (+9) | FCF yield 4.5% (+12) | P/B 3.7x (+5) | Earnings stability 20 yrs (+10) | Dividend yield 1.7% (+5)
+- **DoD (86):** DoD Stability Score: 86/100. DoD rev 55% (+20) | Backlog/Rev 2.2x (+11) | Sole-source + critical sector (+20) | Long-duration contract visibility (+15) | Sector durability [Shipbuilding] (+20) | Multi-service customers (3 branches) (+0, stability credit)
 - **Management (68):** Management Quality Score: 68/100. ROIC 11.1% (+15) | Shares ~flat YoY (+15) | FCF margin 9.8% (+19) | Insider ownership 0.6% (+4) | Net insider buying +13% of held shares 6m (+5) | Debt discipline (+10)
-- **Catalyst (100):** Contract Catalyst Score: 100/100. Best contract: ELECTRIC BOAT CORPORATION $7831M (Modification). Portfolio(36 contracts $22360M)/Revenue 39.6% (+25) | Funded ratio 100% (+20) | Sole-source award (+20) | Contract/Mkt Cap 22.09% (+20) | Long-duration (2035) contract (+15)
+- **Catalyst (100):** Contract Catalyst Score: 100/100. Best contract: ELECTRIC BOAT CORPORATION $7831M (Modification). Portfolio(36 contracts $22360M)/Revenue 39.6% (+25) | Funded ratio 100% (+20) | Sole-source award (+20) | Contract/Mkt Cap 22.07% (+20) | Long-duration (2035) contract (+15)
 - **Balance Sheet (79):** Balance Sheet Score: 79/100. Current ratio 1.4x (+14) | Debt/EBITDA 1.3x (+24) | Interest coverage 13.7x (+25) | Minimal net debt (+16)
 
 **Capital Allocation Quality:**
@@ -927,16 +901,16 @@ Companies listed highest-to-lowest score.
 
 | Scenario | Rev Growth Yr1–5 | IV/Share | MoS vs Price |
 |----------|:----------------:|:--------:|:------------:|
-| 🐻 Bear | 3%/yr | $411.86 | +10.0% |
-| 📊 Base | 8%/yr | $541.01 | +44.4% |
-| 🐂 Bull | 13%/yr | $792.90 | +111.7% |
-| 🧯 Stress (bear + margin −25%) | 3%/yr | $304.60 | -18.7% |
+| 🐻 Bear | 3%/yr | $411.86 | +9.9% |
+| 📊 Base | 8%/yr | $541.01 | +44.3% |
+| 🐂 Bull | 13%/yr | $792.90 | +111.5% |
+| 🧯 Stress (bear + margin −25%) | 3%/yr | $304.60 | -18.8% |
 
 *Scenarios vary revenue growth at the normalized FCF margin; the stress row also compresses that margin by 25% — what happens if growth AND margins disappoint.*
 
 *Reverse DCF: current price implies **1.7%/yr** growth for 10 years at 7.8% discount rate.*
 
-*Base intrinsic value estimate: $541.01/share (bear: $411.86 — bull: $792.90). Margin of safety at base case: +44.4%. Reverse DCF: the current market price implies ~1.7% annual growth for 10 years at a 7.8% discount rate.  Market appears to be pricing in near-stagnation — potentially pessimistic if business fundamentals are sound.*
+*Base intrinsic value estimate: $541.01/share (bear: $411.86 — bull: $792.90). Margin of safety at base case: +44.3%. Reverse DCF: the current market price implies ~1.7% annual growth for 10 years at a 7.8% discount rate.  Market appears to be pricing in near-stagnation — potentially pessimistic if business fundamentals are sound.*
 
 **DCF caveats:**
 - Growth anchored to actual data (3yr CAGR +10.1% / fwd +6.7% / TTM +12.9%) blended with sector defaults — bear/base/bull yr1–5: 3%/8%/13%.
@@ -950,7 +924,7 @@ Companies listed highest-to-lowest score.
 |----------|----------:|:----------------:|---------|
 | 🐻 Bear | $412 | +4.9%/yr | Thin |
 | 📊 Base | $541 | +14.7%/yr | Attractive |
-| 🐂 Bull | $793 | +30.1%/yr | Exceptional |
+| 🐂 Bull | $793 | +30.0%/yr | Exceptional |
 
 > **Risk/Reward:** Base upside **+44%** vs. bear downside **+10%** → R/R **∞** — ★★★ Asymmetric — even the pessimistic scenario pays you
 
@@ -968,30 +942,30 @@ Companies listed highest-to-lowest score.
 | Street consensus | ✅ | **buy** consensus (22 analysts) · target $418 (+12%) — Street aligned with our thesis |
 | Price positioning | ⚠️ | -6% off 52-week high · 73% from 52w low — near highs; consider waiting for a 5–10% pullback |
 | Insider activity | ✅ | Net insider **buying** (+13% of held shares, 6m) — management aligned with thesis |
-| Macro rate check | ⚠️ | 10-yr yield 5.09% is **+0.59pp above DCF baseline** — rate-adjusted IVs are ~11.4% lower than shown. Bear IV at the live rate $365 < $375 — no bear-case shield at today's rates. |
+| Macro rate check | ⚠️ | 10-yr yield 5.07% is **+0.57pp above DCF baseline** — rate-adjusted IVs are ~10.9% lower than shown. Bear IV at the live rate $366 < $375 — no bear-case shield at today's rates. |
 | Data confidence | ✅ | Data completeness **100%** (grade A) — key metrics fully populated |
 
 **⚠️ Conditional Deploy** — 2 caution(s) flagged; 1 check(s) could not be run (earnings timing). Resolve or verify these manually before executing. If comfortable, proceed at **6.0%** (or reduce 50% until resolved).
 
 #### What Would Change My Mind
 
-*Current score: **77.3** — needs to drop **9.3 pts** to fall below PA+ threshold (68).*
+*Current score: **75.5** — needs to drop **7.5 pts** to fall below PA+ threshold (68).*
 
 | Component | Raw Score | Weight | Drop Needed (alone) | Would Need to Reach | Fragility |
 |-----------|----------:|-------:|--------------------:|--------------------:|:---------:|
-| Buffett Quality | 75 | 25% | −37.2 pts | 38 | 🟢 Resilient |
-| Graham Value | 61 | 20% | −46.5 pts | 15 | 🟢 Resilient |
-| DoD Stability | 91 | 20% | −46.5 pts | 45 | 🟢 Resilient |
-| Management | 68 | 15% | −62.0 pts | 6 | 🟢 Resilient |
-| Contract Catalyst | 100 | 10% | −93.0 pts | 7 | 🟢 Resilient |
-| Balance Sheet | 79 | 10% | −93.0 pts | below 0 | ⚪ Can't flip alone |
+| Buffett Quality | 75 | 25% | −30.0 pts | 45 | 🟢 Resilient |
+| Graham Value | 57 | 20% | −37.5 pts | 20 | 🟢 Resilient |
+| DoD Stability | 86 | 20% | −37.5 pts | 48 | 🟢 Resilient |
+| Management | 68 | 15% | −50.0 pts | 18 | 🟢 Resilient |
+| Contract Catalyst | 100 | 10% | −75.0 pts | 25 | 🟢 Resilient |
+| Balance Sheet | 79 | 10% | −75.0 pts | 4 | 🟢 Resilient |
 
 **Thesis-break scenarios (in order of fragility):**
 
-> ⚠️ **Quality deterioration**: Buffett Quality would have to fall from 75 to 38 (today: FCF margin 9.8%, ROIC 11.1%). That takes a broad decline — margins, ROIC and the earnings record together — not one weak quarter. Confirm a trend over two consecutive quarters before acting.
-> 📈 **Multiple expansion**: a price run-up without earnings growth would have to cut Graham Value from 61 to 15; no rally of up to 150% gets there on price alone.
-> 🏛️ **Government franchise erodes**: DoD Stability would have to fall from 91 to 45 — losing sole-source positions, long-dated awards, backlog cover or DoD revenue share (DoD revenue is 55% today). Watch recompete results and quarterly book-to-bill.
-> 📈 **Rate spike**: Bear MoS is currently 🛡️ +10%. A discount-rate rise of +0.46pp (10-yr ≈ 4.96%) would erase the bear-case downside protection. If yields approach this level, reduce to 75% sizing and re-run.
+> ⚠️ **Quality deterioration**: Buffett Quality would have to fall from 75 to 45 (today: FCF margin 9.8%, ROIC 11.1%). That takes a broad decline — margins, ROIC and the earnings record together — not one weak quarter. Confirm a trend over two consecutive quarters before acting.
+> 📈 **Multiple expansion**: a price run-up without earnings growth would have to cut Graham Value from 57 to 20; no rally of up to 150% gets there on price alone.
+> 🏛️ **Government franchise erodes**: DoD Stability would have to fall from 86 to 48 — losing sole-source positions, long-dated awards, backlog cover or DoD revenue share (DoD revenue is 55% today). Watch recompete results and quarterly book-to-bill.
+> 📈 **Rate spike**: Bear MoS is currently 🛡️ +10%. A discount-rate rise of +0.45pp (10-yr ≈ 4.95%) would erase the bear-case downside protection. If yields approach this level, reduce to 75% sizing and re-run.
 
 > *Exit rule: if a scenario above materializes AND the PA+ verdict flips to Watchlist on the*
 > *next live run, execute the REDUCE signal from the Changes Since Last Run section.*
@@ -1186,7 +1160,7 @@ Companies listed highest-to-lowest score.
 
 #### Investment Analysis
 
-**Why it matters:** 36 contract(s) totaling $22360M. Strong government revenue durability (Shipbuilding). High-quality business characteristics. Sole-source contract position implies pricing power and switching costs. Backlog of 2.8x revenue provides multi-year visibility.
+**Why it matters:** 36 contract(s) totaling $22360M. Strong government revenue durability (Shipbuilding). High-quality business characteristics. Sole-source contract position implies pricing power and switching costs. Backlog of 2.2x revenue provides multi-year visibility.
 
 **Why it might not matter:** No major caveats identified at this time.
 
@@ -1204,7 +1178,7 @@ Companies listed highest-to-lowest score.
 ### 🟡 LMT — Lockheed Martin Corporation
 **Sector:** Traditional Defense Prime &nbsp;|&nbsp; **Score: 74.1/100** &nbsp;|&nbsp; **Verdict: Potentially Attractive**
 
-> **$621.16** | 52W $445–$692 | (-10% off high) | 1yr +35.3% | Street target $661 (+6% upside) | Consensus **buy** (22 analysts)
+> **$620.85** | 52W $445–$692 | (-10% off high) | 1yr +35.3% | Street target $661 (+6% upside) | Consensus **buy** (22 analysts)
 
 **Thesis:** $621 → base IV $533 (-14% downside) | Wide-moat, 63% DoD revenue, 2.5× backlog | Bear downside -34% — size carefully | 3-yr return: -11% to +10%/yr.
 
@@ -1230,10 +1204,10 @@ Companies listed highest-to-lowest score.
 #### Component Details
 
 - **Buffett (81):** Buffett Quality Score: 81/100. Wide economic moat (+20) | ROIC 18.9% (+17) | FCF margin 8.5% (+8) | Operating margin 10.8% (+11) | Earnings stability 25 yrs (+15) | ROE 80.2% (+10)
-- **Graham (55):** Graham Value Score: 55/100. P/E 22.1x (+10) | Fwd P/E 18.6x (+6) | EV/EBITDA 15.7x (+9) | FCF yield 3.9% (+12) | P/B 14.2x (+1) | Earnings stability 25 yrs (+10) | Dividend yield 2.3% (+7)
+- **Graham (55):** Graham Value Score: 55/100. P/E 22.0x (+10) | Fwd P/E 18.6x (+6) | EV/EBITDA 15.7x (+9) | FCF yield 3.9% (+12) | P/B 14.2x (+1) | Earnings stability 25 yrs (+10) | Dividend yield 2.3% (+7)
 - **DoD (84):** DoD Stability Score: 84/100. DoD rev 63% (+20) | Backlog/Rev 2.5x (+11) | Sole-source + critical sector (+20) | Long-duration contract visibility (+15) | Sector durability [Traditional Defense Prime] (+18) | Multi-service customers (6 branches) (+0, stability credit)
 - **Management (72):** Management Quality Score: 72/100. ROIC 18.9% (+25) | Shares -2.6% YoY — modest buyback (+20) | FCF margin 8.5% (+19) | Insider ownership 0.1% (+1) | Net insider selling -3% of held shares 6m (+0) | Debt discipline (+7)
-- **Catalyst (100):** Contract Catalyst Score: 100/100. Best contract: LOCKHEED MARTIN CORPORATION $4761M (New Award). Portfolio(78 contracts $42753M)/Revenue 54.0% (+25) | Funded ratio 100% (+20) | Sole-source award (+20) | Contract/Mkt Cap 29.79% (+20) | Long-duration (2030) contract (+15)
+- **Catalyst (100):** Contract Catalyst Score: 100/100. Best contract: LOCKHEED MARTIN CORPORATION $4761M (New Award). Portfolio(78 contracts $42753M)/Revenue 54.0% (+25) | Funded ratio 100% (+20) | Sole-source award (+20) | Contract/Mkt Cap 29.81% (+20) | Long-duration (2030) contract (+15)
 - **Balance Sheet (53):** Balance Sheet Score: 53/100. Current ratio 1.3x (+14) | Debt/EBITDA 2.1x (+16) | Interest coverage 6.3x (+12) | Moderate net debt (+11)
 
 **Capital Allocation Quality:**
@@ -1252,10 +1226,10 @@ Companies listed highest-to-lowest score.
 
 | Scenario | Rev Growth Yr1–5 | IV/Share | MoS vs Price |
 |----------|:----------------:|:--------:|:------------:|
-| 🐻 Bear | 2%/yr | $408.94 | -34.2% |
+| 🐻 Bear | 2%/yr | $408.94 | -34.1% |
 | 📊 Base | 6%/yr | $532.75 | -14.2% |
-| 🐂 Bull | 11%/yr | $778.25 | +25.3% |
-| 🧯 Stress (bear + margin −25%) | 2%/yr | $290.97 | -53.2% |
+| 🐂 Bull | 11%/yr | $778.25 | +25.4% |
+| 🧯 Stress (bear + margin −25%) | 2%/yr | $290.97 | -53.1% |
 
 *Scenarios vary revenue growth at the normalized FCF margin; the stress row also compresses that margin by 25% — what happens if growth AND margins disappoint.*
 
@@ -1292,7 +1266,7 @@ Companies listed highest-to-lowest score.
 | Street consensus | ✅ | **buy** consensus (22 analysts) · target $661 (+6%) — Street aligned with our thesis |
 | Price positioning | ✅ | -10% off 52-week high · 71% from 52w low — reasonable pullback, fair entry |
 | Insider activity | ✅ | Insider activity neutral (-3% net, 6m) — no clear signal |
-| Macro rate check | ⚠️ | 10-yr yield 5.09% is **+0.59pp above DCF baseline** — rate-adjusted IVs are ~11.4% lower than shown. Bear IV at the live rate $366 < $621 — no bear-case shield at today's rates. |
+| Macro rate check | ⚠️ | 10-yr yield 5.07% is **+0.57pp above DCF baseline** — rate-adjusted IVs are ~10.9% lower than shown. Bear IV at the live rate $367 < $621 — no bear-case shield at today's rates. |
 | Data confidence | ✅ | Data completeness **100%** (grade A) — key metrics fully populated |
 
 **⏳ Not Deployable at This Price** — the checks above are for reference; the price is at or above base-case intrinsic value, so the sizing framework allocates 0%.
@@ -1315,7 +1289,7 @@ Companies listed highest-to-lowest score.
 > ⚠️ **Quality deterioration**: Buffett Quality would have to fall from 81 to 57 (today: FCF margin 8.5%, ROIC 18.9%). That takes a broad decline — margins, ROIC and the earnings record together — not one weak quarter. Confirm a trend over two consecutive quarters before acting.
 > 📈 **Multiple expansion**: a rally to ~$1,416 (+128% from $621) with unchanged earnings would cut Graham Value from 55 to ~25 and flip the verdict to Watchlist. Don't chase momentum; set a maximum entry price.
 > 🏛️ **Government franchise erodes**: DoD Stability would have to fall from 84 to 54 — losing sole-source positions, long-dated awards, backlog cover or DoD revenue share (DoD revenue is 63% today). Watch recompete results and quarterly book-to-bill.
-> ⚠️ **Rate sensitivity**: Bear MoS is -34%. At current rates (5.09%), the bear case already implies capital loss. A further +50bps in 10-yr yield makes the bear IV meaningfully worse. Keep to 50% sizing until bear MoS improves.
+> ⚠️ **Rate sensitivity**: Bear MoS is -34%. At current rates (5.07%), the bear case already implies capital loss. A further +50bps in 10-yr yield makes the bear IV meaningfully worse. Keep to 50% sizing until bear MoS improves.
 
 > *Exit rule: if a scenario above materializes AND the PA+ verdict flips to Watchlist on the*
 > *next live run, execute the REDUCE signal from the Changes Since Last Run section.*
@@ -1743,7 +1717,7 @@ Companies listed highest-to-lowest score.
 ### 🟠 NOC — Northrop Grumman Corporation
 **Sector:** Traditional Defense Prime &nbsp;|&nbsp; **Score: 72.2/100** &nbsp;|&nbsp; **Verdict: High Quality But Expensive**
 
-> **$585.03** | 52W $470–$774 | (-24% off high) | 1yr +2.3% | Street target $638 (+9% upside) | Consensus **buy** (25 analysts)
+> **$586.42** | 52W $470–$774 | (-24% off high) | 1yr +2.3% | Street target $638 (+9% upside) | Consensus **buy** (25 analysts)
 
 #### Score Breakdown
 
@@ -1762,10 +1736,10 @@ Companies listed highest-to-lowest score.
 #### Component Details
 
 - **Buffett (77):** Buffett Quality Score: 77/100. Wide economic moat (+20) | ROIC 10.2% (+10) | FCF margin 7.0% (+8) | Operating margin 13.3% (+11) | Earnings stability 22 yrs (+15) | ROE 26.1% (+13)
-- **Graham (60):** Graham Value Score: 60/100. P/E 18.5x (+13) | Fwd P/E 19.5x (+6) | EV/EBITDA 12.9x (+12) | FCF yield 3.8% (+12) | P/B 4.4x (+2) | Earnings stability 22 yrs (+10) | Dividend yield 1.7% (+5)
-- **DoD (89):** DoD Stability Score: 89/100. DoD rev 82% (+25) | Backlog/Rev 2.4x (+11) | Sole-source + critical sector (+20) | Long-duration contract visibility (+15) | Sector durability [Traditional Defense Prime] (+18) | Multi-service customers (6 branches) (+0, stability credit)
+- **Graham (60):** Graham Value Score: 60/100. P/E 18.5x (+13) | Fwd P/E 19.6x (+6) | EV/EBITDA 12.9x (+12) | FCF yield 3.8% (+12) | P/B 4.5x (+2) | Earnings stability 22 yrs (+10) | Dividend yield 1.7% (+5)
+- **DoD (89):** DoD Stability Score: 89/100. DoD rev 82% (+25) | Backlog/Rev 2.3x (+11) | Sole-source + critical sector (+20) | Long-duration contract visibility (+15) | Sector durability [Traditional Defense Prime] (+18) | Multi-service customers (6 branches) (+0, stability credit)
 - **Management (57):** Management Quality Score: 57/100. ROIC 10.2% (+15) | Shares -2.9% YoY — modest buyback (+20) | FCF margin 7.0% (+13) | Insider ownership 0.3% (+1) | Net insider buying +0% of held shares 6m (+1) | Debt discipline (+7)
-- **Catalyst (91):** Contract Catalyst Score: 91/100. Best contract: NORTHROP GRUMMAN SYSTEMS CORP $3532M (Modification). Portfolio(33 contracts $9194M)/Revenue 21.1% (+25) | Funded ratio 100% (+20) | Sole-source award (+20) | Contract/Mkt Cap 11.06% (+20) | Near-term contract (ends 2029) (+6)
+- **Catalyst (91):** Contract Catalyst Score: 91/100. Best contract: NORTHROP GRUMMAN SYSTEMS CORP $3532M (Modification). Portfolio(33 contracts $9194M)/Revenue 21.1% (+25) | Funded ratio 100% (+20) | Sole-source award (+20) | Contract/Mkt Cap 11.04% (+20) | Near-term contract (ends 2029) (+6)
 - **Balance Sheet (55):** Balance Sheet Score: 55/100. Current ratio 1.2x (+14) | Debt/EBITDA 2.4x (+16) | Interest coverage 8.6x (+19) | Elevated net debt (+6)
 
 #### DCF Detail
@@ -1778,16 +1752,16 @@ Companies listed highest-to-lowest score.
 
 | Scenario | Rev Growth Yr1–5 | IV/Share | MoS vs Price |
 |----------|:----------------:|:--------:|:------------:|
-| 🐻 Bear | 2%/yr | $316.77 | -45.9% |
-| 📊 Base | 5%/yr | $398.45 | -31.9% |
-| 🐂 Bull | 10%/yr | $599.39 | +2.5% |
-| 🧯 Stress (bear + margin −25%) | 2%/yr | $213.55 | -63.5% |
+| 🐻 Bear | 2%/yr | $316.77 | -46.0% |
+| 📊 Base | 5%/yr | $398.45 | -32.1% |
+| 🐂 Bull | 10%/yr | $599.39 | +2.2% |
+| 🧯 Stress (bear + margin −25%) | 2%/yr | $213.55 | -63.6% |
 
 *Scenarios vary revenue growth at the normalized FCF margin; the stress row also compresses that margin by 25% — what happens if growth AND margins disappoint.*
 
 *Reverse DCF: current price implies **9.8%/yr** growth for 10 years at 7.5% discount rate.*
 
-*Base intrinsic value estimate: $398.45/share (bear: $316.77 — bull: $599.39). Margin of safety at base case: -31.9%. Reverse DCF: the current market price implies ~9.8% annual growth for 10 years at a 7.5% discount rate.  Bear case (2% growth) implies 46% downside — meaningful downside risk if thesis disappoints.*
+*Base intrinsic value estimate: $398.45/share (bear: $316.77 — bull: $599.39). Margin of safety at base case: -32.1%. Reverse DCF: the current market price implies ~9.8% annual growth for 10 years at a 7.5% discount rate.  Bear case (2% growth) implies 46% downside — meaningful downside risk if thesis disappoints.*
 
 **DCF caveats:**
 - Growth anchored to actual data (3yr CAGR +4.7% / fwd +5.7% / TTM +6.7%) blended with sector defaults — bear/base/bull yr1–5: 2%/5%/10%.
@@ -1969,7 +1943,7 @@ Companies listed highest-to-lowest score.
 
 #### Investment Analysis
 
-**Why it matters:** 33 contract(s) totaling $9194M. Strong government revenue durability (Traditional Defense Prime). High-quality business characteristics. Sole-source contract position implies pricing power and switching costs. Backlog of 2.4x revenue provides multi-year visibility.
+**Why it matters:** 33 contract(s) totaling $9194M. Strong government revenue durability (Traditional Defense Prime). High-quality business characteristics. Sole-source contract position implies pricing power and switching costs. Backlog of 2.3x revenue provides multi-year visibility.
 
 **Why it might not matter:** No major caveats identified at this time.
 
@@ -1990,7 +1964,7 @@ Companies listed highest-to-lowest score.
 ### 🔵 HII — Huntington Ingalls Industries, Inc.
 **Sector:** Shipbuilding &nbsp;|&nbsp; **Score: 67.0/100** &nbsp;|&nbsp; **Verdict: Watchlist**
 
-> **$311.81** | 52W $255–$460 | (-32% off high) | 1yr -3.0% | Street target $358 (+15% upside) | Consensus **buy** (12 analysts)
+> **$311.76** | 52W $255–$460 | (-32% off high) | 1yr -3.0% | Street target $358 (+15% upside) | Consensus **buy** (12 analysts)
 
 #### Score Breakdown
 
@@ -2010,9 +1984,9 @@ Companies listed highest-to-lowest score.
 
 - **Buffett (51):** Buffett Quality Score: 51/100. Wide economic moat (+20) | ROIC 5.4% (+3) | FCF margin 6.2% (+5) | Operating margin 6.8% (+5) | Earnings stability 12 yrs (+10) | ROE 14.0% (+8)
 - **Graham (64):** Graham Value Score: 64/100. P/E 16.8x (+13) | Fwd P/E 15.2x (+8) | EV/EBITDA 11.8x (+12) | FCF yield 1.6% (+7) | P/B 2.2x (+9) | Earnings stability 12 yrs (+10) | Dividend yield 1.8% (+5)
-- **DoD (100):** DoD Stability Score: 100/100. DoD rev 95% (+25) | Backlog/Rev 4.1x (+20) | Sole-source + critical sector (+20) | Long-duration contract visibility (+15) | Sector durability [Shipbuilding] (+20)
+- **DoD (100):** DoD Stability Score: 100/100. DoD rev 95% (+25) | Backlog/Rev 4.2x (+20) | Sole-source + critical sector (+20) | Long-duration contract visibility (+15) | Sector durability [Shipbuilding] (+20)
 - **Management (45):** Management Quality Score: 45/100. ROIC 5.4% (+3) | Shares -2.5% YoY — modest buyback (+20) | FCF margin 6.2% (+13) | Insider ownership 0.5% (+1) | Net insider buying +0% of held shares 6m (+1) | Debt discipline (+7)
-- **Catalyst (87):** Contract Catalyst Score: 87/100. Best contract: HUNTINGTON INGALLS INCORPORATED $1459M (Modification). Portfolio(11 contracts $5602M)/Revenue 41.4% (+25) | Funded ratio 100% (+20) | Contract modification (+7) | Contract/Mkt Cap 45.59% (+20) | Long-duration (2034) contract (+15)
+- **Catalyst (87):** Contract Catalyst Score: 87/100. Best contract: HUNTINGTON INGALLS INCORPORATED $1459M (Modification). Portfolio(11 contracts $5602M)/Revenue 41.4% (+25) | Funded ratio 100% (+20) | Contract modification (+7) | Contract/Mkt Cap 45.60% (+20) | Long-duration (2034) contract (+15)
 - **Balance Sheet (60):** Balance Sheet Score: 60/100. Current ratio 1.3x (+14) | Debt/EBITDA 2.4x (+16) | Interest coverage 8.4x (+19) | Moderate net debt (+11)
 
 #### DCF Detail
@@ -2028,7 +2002,7 @@ Companies listed highest-to-lowest score.
 |----------|:----------------:|:--------:|:------------:|
 | 🐻 Bear | 3%/yr | $396.99 | +27.3% |
 | 📊 Base | 7%/yr | $499.83 | +60.3% |
-| 🐂 Bull | 12%/yr | $747.48 | +139.7% |
+| 🐂 Bull | 12%/yr | $747.48 | +139.8% |
 | 🧯 Stress (bear + margin −25%) | 3%/yr | $281.61 | -9.7% |
 
 *Scenarios vary revenue growth at the normalized FCF margin; the stress row also compresses that margin by 25% — what happens if growth AND margins disappoint.*
@@ -2106,7 +2080,7 @@ Companies listed highest-to-lowest score.
 
 #### Investment Analysis
 
-**Why it matters:** 11 contract(s) totaling $5602M. Strong government revenue durability (Shipbuilding). Sole-source contract position implies pricing power and switching costs. Backlog of 4.1x revenue provides multi-year visibility.
+**Why it matters:** 11 contract(s) totaling $5602M. Strong government revenue durability (Shipbuilding). Sole-source contract position implies pricing power and switching costs. Backlog of 4.2x revenue provides multi-year visibility.
 
 **Why it might not matter:** No major caveats identified at this time.
 
@@ -2128,7 +2102,7 @@ Companies listed highest-to-lowest score.
 ### 🔵 TXT — Textron Inc.
 **Sector:** Aerospace &nbsp;|&nbsp; **Score: 66.3/100** &nbsp;|&nbsp; **Verdict: Watchlist**
 
-> **$83.58** | 52W $72–$102 | (-18% off high) | 1yr +0.1% | Street target $101 (+21% upside) | Consensus **buy** (15 analysts)
+> **$83.65** | 52W $72–$102 | (-18% off high) | 1yr +0.1% | Street target $101 (+21% upside) | Consensus **buy** (15 analysts)
 
 #### Score Breakdown
 
@@ -2147,10 +2121,10 @@ Companies listed highest-to-lowest score.
 #### Component Details
 
 - **Buffett (54):** Buffett Quality Score: 54/100. Narrow economic moat (+11) | ROIC 6.7% (+6) | FCF margin 8.0% (+8) | Operating margin 8.3% (+8) | Earnings stability 15 yrs (+13) | ROE 12.5% (+8)
-- **Graham (79):** Graham Value Score: 79/100. P/E 15.0x (+17) | Fwd P/E 12.7x (+10) | EV/EBITDA 9.9x (+15) | FCF yield 5.3% (+16) | P/B 1.7x (+9) | Earnings stability 15 yrs (+10) | Dividend yield 0.1% (+2)
+- **Graham (79):** Graham Value Score: 79/100. P/E 15.0x (+17) | Fwd P/E 12.8x (+10) | EV/EBITDA 9.9x (+15) | FCF yield 5.3% (+16) | P/B 1.7x (+9) | Earnings stability 15 yrs (+10) | Dividend yield 0.1% (+2)
 - **DoD (65):** DoD Stability Score: 65/100. DoD rev 27% (+8) | Backlog/Rev 1.4x (+6) | Sole-source + critical sector (+20) | Long-duration contract visibility (+15) | Sector durability [Aerospace] (+16)
 - **Management (58):** Management Quality Score: 58/100. ROIC 6.7% (+8) | Shares -2.3% YoY — modest buyback (+20) | FCF margin 8.0% (+19) | Insider ownership 0.7% (+4) | Debt discipline (+7)
-- **Catalyst (87):** Contract Catalyst Score: 87/100. Best contract: BELL TEXTRON INC $2003M (Modification). Portfolio(3 contracts $2335M)/Revenue 15.1% (+25) | Funded ratio 100% (+20) | Contract modification (+7) | Contract/Mkt Cap 16.49% (+20) | Long-duration (2031) contract (+15)
+- **Catalyst (87):** Contract Catalyst Score: 87/100. Best contract: BELL TEXTRON INC $2003M (Modification). Portfolio(3 contracts $2335M)/Revenue 15.1% (+25) | Funded ratio 100% (+20) | Contract modification (+7) | Contract/Mkt Cap 16.48% (+20) | Long-duration (2031) contract (+15)
 - **Balance Sheet (66):** Balance Sheet Score: 66/100. Current ratio 1.8x (+20) | Debt/EBITDA 2.5x (+16) | Interest coverage 10.0x (+19) | Moderate net debt (+11)
 
 #### DCF Detail
@@ -2163,15 +2137,15 @@ Companies listed highest-to-lowest score.
 | Scenario | Rev Growth Yr1–5 | IV/Share | MoS vs Price |
 |----------|:----------------:|:--------:|:------------:|
 | 🐻 Bear | 0%/yr | $79.60 | -4.8% |
-| 📊 Base | 3%/yr | $95.22 | +13.9% |
-| 🐂 Bull | 7%/yr | $127.42 | +52.5% |
+| 📊 Base | 3%/yr | $95.22 | +13.8% |
+| 🐂 Bull | 7%/yr | $127.42 | +52.3% |
 | 🧯 Stress (bear + margin −25%) | 0%/yr | $55.86 | -33.2% |
 
 *Scenarios vary revenue growth at the normalized FCF margin; the stress row also compresses that margin by 25% — what happens if growth AND margins disappoint.*
 
 *Reverse DCF: current price implies **1.1%/yr** growth for 10 years at 9.5% discount rate.*
 
-*Base intrinsic value estimate: $95.22/share (bear: $79.60 — bull: $127.42). Margin of safety at base case: +13.9%. Reverse DCF: the current market price implies ~1.1% annual growth for 10 years at a 9.5% discount rate.  Market appears to be pricing in near-stagnation — potentially pessimistic if business fundamentals are sound.*
+*Base intrinsic value estimate: $95.22/share (bear: $79.60 — bull: $127.42). Margin of safety at base case: +13.8%. Reverse DCF: the current market price implies ~1.1% annual growth for 10 years at a 9.5% discount rate.  Market appears to be pricing in near-stagnation — potentially pessimistic if business fundamentals are sound.*
 
 **DCF caveats:**
 - Growth anchored to actual data (3yr CAGR +4.8% / fwd -5.4% / TTM +4.1%) blended with sector defaults — bear/base/bull yr1–5: 0%/3%/7%.
@@ -2220,7 +2194,7 @@ Companies listed highest-to-lowest score.
 ### 🔵 HON — Honeywell International Inc.
 **Sector:** Traditional Defense Prime &nbsp;|&nbsp; **Score: 65.0/100** &nbsp;|&nbsp; **Verdict: Watchlist**
 
-> **$237.28** | 52W $197–$260 | (-9% off high) | 1yr +17.2% | Street target $254 (+7% upside) | Consensus **buy** (23 analysts)
+> **$237.49** | 52W $197–$260 | (-9% off high) | 1yr +17.2% | Street target $254 (+7% upside) | Consensus **buy** (23 analysts)
 
 #### Score Breakdown
 
@@ -2228,19 +2202,19 @@ Companies listed highest-to-lowest score.
 |-----------|------:|-------:|--------|
 | Buffett Quality                |   92.0/100 |   25% | ██████████████████░░ |
 | Graham Value                   |   83.0/100 |   20% | █████████████████░░░ |
-| DoD Stability                  |   63.0/100 |   20% | █████████████░░░░░░░ |
+| DoD Stability                  |   58.0/100 |   20% | ████████████░░░░░░░░ |
 | Management                     |   63.0/100 |   15% | █████████████░░░░░░░ |
 | Contract Catalyst              |   52.0/100 |   10% | ██████████░░░░░░░░░░ |
 | Balance Sheet                  |   34.0/100 |   10% | ███████░░░░░░░░░░░░░ |
 | **FINAL (weighted)** | **65.0** | 100% | █████████████░░░░░░░ |
 
-*Weighted composite: Buffett(92×25%) + Graham(83×20%) + DoD(63×20%) + Mgmt(63×15%) + Catalyst(52×10%) + BS(34×10%) = 65.0*
+*Weighted composite: Buffett(92×25%) + Graham(83×20%) + DoD(58×20%) + Mgmt(63×15%) + Catalyst(52×10%) + BS(34×10%) = 65.0*
 
 #### Component Details
 
 - **Buffett (92):** Buffett Quality Score: 92/100. Wide economic moat (+20) | ROIC 13.7% (+14) | FCF margin 18.0% (+13) | Operating margin 20.3% (+15) | Earnings stability 20 yrs (+15) | ROE 44.4% (+15)
 - **Graham (83):** Graham Value Score: 83/100. P/E 11.6x (+20) | Fwd P/E 24.0x (+3) | EV/EBITDA 9.6x (+15) | FCF yield 9.3% (+20) | P/B 3.4x (+5) | Earnings stability 20 yrs (+10) | Dividend yield 3.3% (+10)
-- **DoD (63):** DoD Stability Score: 63/100. DoD rev 18% (+8) | Backlog/Rev 1.8x (+11) | Sole-source + critical sector (+20) | Near-term contracts only (+6) | Sector durability [Traditional Defense Prime] (+18)
+- **DoD (58):** DoD Stability Score: 58/100. DoD rev 18% (+8) | Backlog/Rev 1.0x (+6) | Sole-source + critical sector (+20) | Near-term contracts only (+6) | Sector durability [Traditional Defense Prime] (+18)
 - **Management (63):** Management Quality Score: 63/100. ROIC 13.7% (+20) | Share count change N/A (+10) | FCF margin 18.0% (+25) | Insider ownership 0.1% (+1) | Net insider selling -109% of held shares 6m (+0) | Debt discipline (+7)
 - **Catalyst (52):** Contract Catalyst Score: 52/100. Best contract: HONEYWELL INTERNATIONAL INC. $160M (Delivery Order). Portfolio(3 contracts $336M)/Revenue 0.9% (+3) | Funded ratio 100% (+20) | Sole-source award (+20) | Contract/Mkt Cap 0.45% (+3) | Near-term contract (ends 2028) (+6)
 - **Balance Sheet (34):** Balance Sheet Score: 34/100. Current ratio 1.0x (+0) | Debt/EBITDA 1.9x (+16) | Interest coverage 5.1x (+12) | Elevated net debt (+6)
@@ -2255,16 +2229,16 @@ Companies listed highest-to-lowest score.
 
 | Scenario | Rev Growth Yr1–5 | IV/Share | MoS vs Price |
 |----------|:----------------:|:--------:|:------------:|
-| 🐻 Bear | 1%/yr | $247.02 | +4.1% |
-| 📊 Base | 3%/yr | $289.19 | +21.9% |
-| 🐂 Bull | 8%/yr | $425.93 | +79.5% |
-| 🧯 Stress (bear + margin −25%) | 1%/yr | $176.56 | -25.6% |
+| 🐻 Bear | 1%/yr | $247.02 | +4.0% |
+| 📊 Base | 3%/yr | $289.19 | +21.8% |
+| 🐂 Bull | 8%/yr | $425.93 | +79.3% |
+| 🧯 Stress (bear + margin −25%) | 1%/yr | $176.56 | -25.7% |
 
 *Scenarios vary revenue growth at the normalized FCF margin; the stress row also compresses that margin by 25% — what happens if growth AND margins disappoint.*
 
 *Reverse DCF: current price implies **0.0%/yr** growth for 10 years at 9.5% discount rate.*
 
-*Base intrinsic value estimate: $289.19/share (bear: $247.02 — bull: $425.93). Margin of safety at base case: +21.9%. Reverse DCF: the current market price implies ~0.0% annual growth for 10 years at a 9.5% discount rate.  Market appears to be pricing in near-stagnation — potentially pessimistic if business fundamentals are sound. ⚠ DCF uses total-company FCF — DoD revenue is only ~18% of the business. The +22% margin of safety reflects the entire enterprise (including commercial/government-other revenue), NOT the DoD contract thesis specifically. Treat as a total-company valuation check, not a DoD catalyst entry signal.*
+*Base intrinsic value estimate: $289.19/share (bear: $247.02 — bull: $425.93). Margin of safety at base case: +21.8%. Reverse DCF: the current market price implies ~0.0% annual growth for 10 years at a 9.5% discount rate.  Market appears to be pricing in near-stagnation — potentially pessimistic if business fundamentals are sound. ⚠ DCF uses total-company FCF — DoD revenue is only ~18% of the business. The +22% margin of safety reflects the entire enterprise (including commercial/government-other revenue), NOT the DoD contract thesis specifically. Treat as a total-company valuation check, not a DoD catalyst entry signal.*
 
 **DCF caveats:**
 - Growth anchored to actual data (3yr CAGR +1.8% / fwd -22.2% / TTM +1.3%) blended with sector defaults — bear/base/bull yr1–5: 1%/3%/8%.
@@ -2316,9 +2290,9 @@ Companies listed highest-to-lowest score.
 ---
 
 ### 🔵 RTX — RTX Corporation
-**Sector:** Traditional Defense Prime &nbsp;|&nbsp; **Score: 63.0/100** &nbsp;|&nbsp; **Verdict: Watchlist**
+**Sector:** Traditional Defense Prime &nbsp;|&nbsp; **Score: 62.8/100** &nbsp;|&nbsp; **Verdict: Watchlist**
 
-> **$205.55** | 52W $169–$227 | (-9% off high) | 1yr +18.9% | Street target $228 (+11% upside) | Consensus **buy** (24 analysts)
+> **$205.63** | 52W $169–$227 | (-9% off high) | 1yr +18.9% | Street target $228 (+11% upside) | Consensus **buy** (24 analysts)
 
 #### Score Breakdown
 
@@ -2326,43 +2300,42 @@ Companies listed highest-to-lowest score.
 |-----------|------:|-------:|--------|
 | Buffett Quality                |   71.0/100 |   25% | ██████████████░░░░░░ |
 | Graham Value                   |   38.0/100 |   20% | ████████░░░░░░░░░░░░ |
-| DoD Stability                  |   84.0/100 |   20% | █████████████████░░░ |
+| DoD Stability                  |   83.0/100 |   20% | █████████████████░░░ |
 | Management                     |   51.0/100 |   15% | ██████████░░░░░░░░░░ |
 | Contract Catalyst              |   91.0/100 |   10% | ██████████████████░░ |
 | Balance Sheet                  |   41.0/100 |   10% | ████████░░░░░░░░░░░░ |
-| **FINAL (weighted)** | **63.0** | 100% | █████████████░░░░░░░ |
+| **FINAL (weighted)** | **62.8** | 100% | █████████████░░░░░░░ |
 
-*Weighted composite: Buffett(71×25%) + Graham(38×20%) + DoD(84×20%) + Mgmt(51×15%) + Catalyst(91×10%) + BS(41×10%) = 63.0*
+*Weighted composite: Buffett(71×25%) + Graham(38×20%) + DoD(83×20%) + Mgmt(51×15%) + Catalyst(91×10%) + BS(41×10%) = 62.8*
 
 #### Component Details
 
 - **Buffett (71):** Buffett Quality Score: 71/100. Wide economic moat (+20) | ROIC 7.0% (+6) | FCF margin 10.0% (+11) | Operating margin 13.1% (+11) | Earnings stability 22 yrs (+15) | ROE 12.8% (+8)
 - **Graham (38):** Graham Value Score: 38/100. P/E 32.6x (+6) | Fwd P/E 25.4x (+3) | EV/EBITDA 18.1x (+5) | FCF yield 3.0% (+7) | P/B 4.0x (+2) | Earnings stability 22 yrs (+10) | Dividend yield 1.4% (+5)
-- **DoD (84):** DoD Stability Score: 84/100. DoD rev 62% (+20) | Backlog/Rev 1.9x (+11) | Sole-source + critical sector (+20) | Long-duration contract visibility (+15) | Sector durability [Traditional Defense Prime] (+18) | Multi-service customers (7 branches) (+0, stability credit)
+- **DoD (83):** DoD Stability Score: 83/100. DoD rev 46% (+14) | Backlog/Rev 3.0x (+16) | Sole-source + critical sector (+20) | Long-duration contract visibility (+15) | Sector durability [Traditional Defense Prime] (+18) | Multi-service customers (7 branches) (+0, stability credit)
 - **Management (51):** Management Quality Score: 51/100. ROIC 7.0% (+8) | Shares ~flat YoY (+15) | FCF margin 10.0% (+19) | Insider ownership 0.1% (+1) | Net insider buying +1% of held shares 6m (+1) | Debt discipline (+7)
-- **Catalyst (91):** Contract Catalyst Score: 91/100. Best contract: RTX CORPORATION $3811M (Modification). Portfolio(57 contracts $31497M)/Revenue 32.8% (+25) | Funded ratio 100% (+20) | Sole-source award (+20) | Contract/Mkt Cap 11.36% (+20) | Near-term contract (ends 2028) (+6)
+- **Catalyst (91):** Contract Catalyst Score: 91/100. Best contract: RTX CORPORATION $3811M (Modification). Portfolio(57 contracts $31497M)/Revenue 32.8% (+25) | Funded ratio 100% (+20) | Sole-source award (+20) | Contract/Mkt Cap 11.35% (+20) | Near-term contract (ends 2028) (+6)
 - **Balance Sheet (41):** Balance Sheet Score: 41/100. Current ratio 1.0x (+7) | Debt/EBITDA 2.3x (+16) | Interest coverage 5.8x (+12) | Elevated net debt (+6)
 
 #### DCF Detail
 
-*Discount rate: **8.0%***
-*⚠️ EVA spread: ROIC 7.0% − WACC 8.0% = **-1.0pp** — near breakeven; growth adds modest value.*
+*Discount rate: **8.5%***
+*⚠️ EVA spread: ROIC 7.0% − WACC 8.5% = **-1.5pp** — near breakeven; growth adds modest value.*
 
-- −0.5%: Solid DoD concentration (≥50%) → meaningful revenue stability
 - −0.5%: Wide economic moat → reduced competitive risk
 
 | Scenario | Rev Growth Yr1–5 | IV/Share | MoS vs Price |
 |----------|:----------------:|:--------:|:------------:|
-| 🐻 Bear | 2%/yr | $110.13 | -46.4% |
-| 📊 Base | 8%/yr | $160.08 | -22.1% |
-| 🐂 Bull | 12%/yr | $239.69 | +16.6% |
-| 🧯 Stress (bear + margin −25%) | 2%/yr | $77.10 | -62.5% |
+| 🐻 Bear | 2%/yr | $98.40 | -52.1% |
+| 📊 Base | 8%/yr | $143.16 | -30.4% |
+| 🐂 Bull | 12%/yr | $214.06 | +4.1% |
+| 🧯 Stress (bear + margin −25%) | 2%/yr | $68.29 | -66.8% |
 
 *Scenarios vary revenue growth at the normalized FCF margin; the stress row also compresses that margin by 25% — what happens if growth AND margins disappoint.*
 
-*Reverse DCF: current price implies **10.5%/yr** growth for 10 years at 8.0% discount rate.*
+*Reverse DCF: current price implies **12.1%/yr** growth for 10 years at 8.5% discount rate.*
 
-*Base intrinsic value estimate: $160.08/share (bear: $110.13 — bull: $239.69). Margin of safety at base case: -22.1%. Reverse DCF: the current market price implies ~10.5% annual growth for 10 years at a 8.0% discount rate.  Bear case (2% growth) implies 46% downside — meaningful downside risk if thesis disappoints.*
+*Base intrinsic value estimate: $143.16/share (bear: $98.40 — bull: $214.06). Margin of safety at base case: -30.4%. Reverse DCF: the current market price implies ~12.1% annual growth for 10 years at a 8.5% discount rate.  Achievable but requires consistent execution. Bear case (2% growth) implies 52% downside — meaningful downside risk if thesis disappoints.*
 
 **DCF caveats:**
 - Growth anchored to actual data (3yr CAGR +9.7% / fwd +8.9% / TTM +11.1%) blended with sector defaults — bear/base/bull yr1–5: 2%/8%/12%.
@@ -2665,9 +2638,9 @@ Companies listed highest-to-lowest score.
 
 #### Investment Analysis
 
-**Why it matters:** 57 contract(s) totaling $31497M. Strong government revenue durability (Traditional Defense Prime). High-quality business characteristics. Sole-source contract position implies pricing power and switching costs.
+**Why it matters:** 57 contract(s) totaling $31497M. Strong government revenue durability (Traditional Defense Prime). High-quality business characteristics. Sole-source contract position implies pricing power and switching costs. Backlog of 3.0x revenue provides multi-year visibility.
 
-**Why it might not matter:** Current valuation may already reflect visible contract pipeline.
+**Why it might not matter:** Large market cap means individual contracts rarely create meaningful investment signal. Current valuation may already reflect visible contract pipeline.
 
 **Key risks:**
 - See individual component flags for specific concerns
@@ -2679,103 +2652,15 @@ Companies listed highest-to-lowest score.
 - Review most recent DoD budget request for program funding continuity
 - Confirm actual task order funding vs IDIQ ceiling — check USAspending.gov
 
----
-
-### 🔵 OSK — Oshkosh Corporation
-**Sector:** Industrial Components &nbsp;|&nbsp; **Score: 62.9/100** &nbsp;|&nbsp; **Verdict: Watchlist**
-
-> **$139.51** | 52W $117–$180 | (-23% off high) | 1yr +4.3% | Street target $158 (+14% upside) | Consensus **buy** (17 analysts)
-
-#### Score Breakdown
-
-| Component | Score | Weight | Visual |
-|-----------|------:|-------:|--------|
-| Buffett Quality                |   49.0/100 |   25% | ██████████░░░░░░░░░░ |
-| Graham Value                   |   82.0/100 |   20% | ████████████████░░░░ |
-| DoD Stability                  |   47.0/100 |   20% | █████████░░░░░░░░░░░ |
-| Management                     |   58.0/100 |   15% | ████████████░░░░░░░░ |
-| Contract Catalyst              |   67.0/100 |   10% | █████████████░░░░░░░ |
-| Balance Sheet                  |   79.0/100 |   10% | ████████████████░░░░ |
-| **FINAL (weighted)** | **62.9** | 100% | █████████████░░░░░░░ |
-
-*Weighted composite: Buffett(49×25%) + Graham(82×20%) + DoD(47×20%) + Mgmt(58×15%) + Catalyst(67×10%) + BS(79×10%) = 62.9*
-
-#### Component Details
-
-- **Buffett (49):** Buffett Quality Score: 49/100. Narrow economic moat (+11) | ROIC 10.8% (+10) | FCF margin 6.0% (+5) | Operating margin 6.9% (+5) | Earnings stability 12 yrs (+10) | ROE 11.0% (+8)
-- **Graham (82):** Graham Value Score: 82/100. P/E 17.6x (+13) | Fwd P/E 11.0x (+10) | EV/EBITDA 9.0x (+15) | FCF yield 7.0% (+20) | P/B 1.9x (+9) | Earnings stability 12 yrs (+10) | Dividend yield 1.6% (+5)
-- **DoD (47):** DoD Stability Score: 47/100. DoD rev 30% (+14) | Backlog/Rev 1.0x (+6) | Sole-source work present (+13) | Near-term contracts only (+6) | Sector durability [Industrial Components] (+8)
-- **Management (58):** Management Quality Score: 58/100. ROIC 10.8% (+15) | Shares ~flat YoY (+15) | FCF margin 6.0% (+13) | Insider ownership 0.8% (+4) | Net insider buying +3% of held shares 6m (+1) | Debt discipline (+10)
-- **Catalyst (67):** Contract Catalyst Score: 67/100. Best contract: OSHKOSH DEFENSE LLC $258M (Delivery Order). Portfolio(3 contracts $436M)/Revenue 4.0% (+12) | Funded ratio 100% (+20) | Delivery Order — funded order on an existing vehicle (+9) | Contract/Mkt Cap 5.12% (+20) | Near-term contract (ends 2029) (+6)
-- **Balance Sheet (79):** Balance Sheet Score: 79/100. Current ratio 1.7x (+20) | Debt/EBITDA 1.1x (+24) | Interest coverage 8.2x (+19) | Minimal net debt (+16)
-
-#### DCF Detail
-
-*Discount rate: **9.5%***
-*✅ EVA spread: ROIC 10.8% − WACC 9.5% = **+1.3pp** — reinvestment creates value (positive spread).*
-
-- +0.5%: Below-average DoD concentration (30%) → lower revenue durability
-
-| Scenario | Rev Growth Yr1–5 | IV/Share | MoS vs Price |
-|----------|:----------------:|:--------:|:------------:|
-| 🐻 Bear | 3%/yr | $151.23 | +8.4% |
-| 📊 Base | 6%/yr | $182.59 | +30.9% |
-| 🐂 Bull | 9%/yr | $222.91 | +59.8% |
-| 🧯 Stress (bear + margin −25%) | 3%/yr | $111.20 | -20.3% |
-
-*Scenarios vary revenue growth at the normalized FCF margin; the stress row also compresses that margin by 25% — what happens if growth AND margins disappoint.*
-
-*Reverse DCF: current price implies **1.6%/yr** growth for 10 years at 9.5% discount rate.*
-
-*Base intrinsic value estimate: $182.59/share (bear: $151.23 — bull: $222.91). Margin of safety at base case: +30.9%. Reverse DCF: the current market price implies ~1.6% annual growth for 10 years at a 9.5% discount rate.  Market appears to be pricing in near-stagnation — potentially pessimistic if business fundamentals are sound.*
-
-**DCF caveats:**
-- Growth anchored to actual data (3yr CAGR +8.0% / fwd +6.5% / TTM +5.7%) blended with sector defaults — bear/base/bull yr1–5: 3%/6%/9%.
-- $543M net debt deducted from EV to compute equity intrinsic value per share.
-
-#### Contract Quality Scorecard
-
-> 3 contracts in sample — 33% sole-source (1/3) | pricing mix: 100% fixed-price / 0% cost-plus | avg $145M per award
-> ⚠️ High fixed-price rate (100%) — company bears cost overrun risk. Strong margin when execution is on-track; verify no active cost-overrun programs in the latest 10-K (see Section 3 Red Flags for program concentration signals).
-
-#### Recent DoD Contracts
-
-- **$258M** — Delivery Order
-  *Department of the Army*
-  M1078 A2 TRUCKS AND TRAILERS | PSC: COMBAT, ASSAULT, AND TACTICAL VEHICLES, WHEELED | NAICS: TRUCK TRAILER MANUFACTURING
-  Completion: 2029-02-28
-
-- **$107M** — Delivery Order — **SOLE SOURCE**
-  *Department of the Army*
-  FAMILY OF HEAVY TACTICAL VEHICLES (FHTV) V 5 YEAR FIXED PRICE W/ ECONOMIC PRICE ADJUSTMENT (FPEPA) REQUIREMENTS CONTRACT W/ CURVE PRICING. THIS IS A DELIVERY ORDER FOR 90 EA HEMTT CBTS NEW.
-  Completion: N/A
-
-- **$71M** — Delivery Order
-  *Department of the Navy*
-  NAVY MARINE EXPEDITIONARY SHIP INTERDICTION SYSTEM - CARRIER PRODUCTION - PROCUREMENT OF FISCAL YEAR 26 HARDWARE - CARRIERS/LEADER KITS | PSC: COMBAT, ASSAULT, AND TACTICAL VEHICLES, WHEELED | NAICS: ...
-  Completion: 2028-11-30
-
-#### Investment Analysis
-
-**Why it matters:** 3 contract(s) totaling $436M. Sole-source contract position implies pricing power and switching costs. Stock appears reasonably valued relative to earnings and cash flow.
-
-**Why it might not matter:** No major caveats identified at this time.
-
-**Key risks:**
-- See individual component flags for specific concerns
-
-**Verify next:**
-- Confirm fundamentals via latest 10-K/10-Q (data source: yfinance+overlay)
-- Verify government revenue % and backlog from most recent earnings call
-- Check for any contract protest activity (Government Accountability Office database)
-- Review most recent DoD budget request for program funding continuity
+**⚠️ Red flags:**
+- 🚩 DCF: 30% overvalued at current price. Reverse DCF implies 12%/yr growth priced in. No margin of safety — consider lower entry points or smaller position sizing.
 
 ---
 
 ### 🔵 GE — GE Aerospace
 **Sector:** Aerospace &nbsp;|&nbsp; **Score: 61.6/100** &nbsp;|&nbsp; **Verdict: Watchlist**
 
-> **$339.17** | 52W $269–$389 | (-13% off high) | 1yr +15.9% | Street target $378 (+12% upside) | Consensus **buy** (21 analysts)
+> **$338.83** | 52W $269–$389 | (-13% off high) | 1yr +15.9% | Street target $378 (+12% upside) | Consensus **buy** (21 analysts)
 
 #### Score Breakdown
 
@@ -2794,7 +2679,7 @@ Companies listed highest-to-lowest score.
 #### Component Details
 
 - **Buffett (79):** Buffett Quality Score: 79/100. Wide economic moat (+20) | ROIC 8.7% (+6) | FCF margin 18.0% (+13) | Operating margin 19.7% (+15) | Earnings stability 10 yrs (+10) | ROE 50.2% (+15)
-- **Graham (24):** Graham Value Score: 24/100. P/E 38.8x (+2) | Fwd P/E 36.5x (+1) | EV/EBITDA 31.0x (+2) | FCF yield 1.8% (+7) | P/B 20.0x (+0) | Earnings stability 10 yrs (+10) | Dividend yield 0.5% (+2)
+- **Graham (24):** Graham Value Score: 24/100. P/E 38.7x (+2) | Fwd P/E 36.4x (+1) | EV/EBITDA 31.0x (+2) | FCF yield 1.8% (+7) | P/B 20.0x (+0) | Earnings stability 10 yrs (+10) | Dividend yield 0.5% (+2)
 - **DoD (85):** DoD Stability Score: 85/100. DoD rev 42% (+14) | Backlog/Rev 5.5x (+20) | Sole-source + critical sector (+20) | Long-duration contract visibility (+15) | Sector durability [Aerospace] (+16) | Multi-service customers (3 branches) (+0, stability credit)
 - **Management (56):** Management Quality Score: 56/100. ROIC 8.7% (+8) | Shares ~flat YoY (+15) | FCF margin 18.0% (+25) | Insider ownership 0.3% (+1) | Net insider selling -0% of held shares 6m (+0) | Debt discipline (+7)
 - **Catalyst (65):** Contract Catalyst Score: 65/100. Best contract: GENERAL ELECTRIC COMPANY $497M (Modification). Portfolio(6 contracts $1448M)/Revenue 2.8% (+7) | Funded ratio 100% (+20) | Sole-source award (+20) | Contract/Mkt Cap 0.41% (+3) | Long-duration (2032) contract (+15)
@@ -2809,16 +2694,16 @@ Companies listed highest-to-lowest score.
 
 | Scenario | Rev Growth Yr1–5 | IV/Share | MoS vs Price |
 |----------|:----------------:|:--------:|:------------:|
-| 🐻 Bear | 3%/yr | $155.37 | -54.2% |
-| 📊 Base | 12%/yr | $253.15 | -25.4% |
-| 🐂 Bull | 17%/yr | $381.34 | +12.4% |
+| 🐻 Bear | 3%/yr | $155.37 | -54.1% |
+| 📊 Base | 12%/yr | $253.15 | -25.3% |
+| 🐂 Bull | 17%/yr | $381.34 | +12.5% |
 | 🧯 Stress (bear + margin −25%) | 3%/yr | $113.92 | -66.4% |
 
 *Scenarios vary revenue growth at the normalized FCF margin; the stress row also compresses that margin by 25% — what happens if growth AND margins disappoint.*
 
 *Reverse DCF: current price implies **14.9%/yr** growth for 10 years at 8.5% discount rate.*
 
-*Base intrinsic value estimate: $253.15/share (bear: $155.37 — bull: $381.34). Margin of safety at base case: -25.4%. Reverse DCF: the current market price implies ~14.9% annual growth for 10 years at a 8.5% discount rate.  Achievable but requires consistent execution. Bear case (3% growth) implies 54% downside — meaningful downside risk if thesis disappoints.*
+*Base intrinsic value estimate: $253.15/share (bear: $155.37 — bull: $381.34). Margin of safety at base case: -25.3%. Reverse DCF: the current market price implies ~14.9% annual growth for 10 years at a 8.5% discount rate.  Achievable but requires consistent execution. Bear case (3% growth) implies 54% downside — meaningful downside risk if thesis disappoints.*
 
 **DCF caveats:**
 - Growth anchored to actual data (3yr CAGR +16.3% / fwd +15.9% / TTM +15.9%) blended with sector defaults — bear/base/bull yr1–5: 3%/12%/17%.
@@ -2886,7 +2771,7 @@ Companies listed highest-to-lowest score.
 ### 🔵 LHX — L3Harris Technologies, Inc.
 **Sector:** Traditional Defense Prime &nbsp;|&nbsp; **Score: 61.0/100** &nbsp;|&nbsp; **Verdict: Watchlist**
 
-> **$269.10** | 52W $232–$379 | (-29% off high) | 1yr -5.0% | Street target $333 (+24% upside) | Consensus **buy** (22 analysts)
+> **$269.58** | 52W $232–$379 | (-29% off high) | 1yr -5.0% | Street target $333 (+24% upside) | Consensus **buy** (22 analysts)
 
 #### Score Breakdown
 
@@ -2906,9 +2791,9 @@ Companies listed highest-to-lowest score.
 
 - **Buffett (51):** Buffett Quality Score: 51/100. Narrow economic moat (+11) | ROIC 5.2% (+3) | FCF margin 8.0% (+8) | Operating margin 13.2% (+11) | Earnings stability 10 yrs (+10) | ROE 10.0% (+8)
 - **Graham (65):** Graham Value Score: 65/100. P/E 25.1x (+6) | Fwd P/E 19.7x (+6) | EV/EBITDA 14.0x (+9) | FCF yield 6.8% (+20) | P/B 2.5x (+9) | Earnings stability 10 yrs (+10) | Dividend yield 1.9% (+5)
-- **DoD (89):** DoD Stability Score: 89/100. DoD rev 78% (+25) | Backlog/Rev 2.0x (+11) | Sole-source + critical sector (+20) | Long-duration contract visibility (+15) | Sector durability [Traditional Defense Prime] (+18) | Multi-service customers (5 branches) (+0, stability credit)
+- **DoD (89):** DoD Stability Score: 89/100. DoD rev 75% (+25) | Backlog/Rev 1.8x (+11) | Sole-source + critical sector (+20) | Long-duration contract visibility (+15) | Sector durability [Traditional Defense Prime] (+18) | Multi-service customers (5 branches) (+0, stability credit)
 - **Management (50):** Management Quality Score: 50/100. ROIC 5.2% (+3) | Shares -3.2% YoY — modest buyback (+20) | FCF margin 8.0% (+19) | Insider ownership 0.5% (+1) | Debt discipline (+7)
-- **Catalyst (72):** Contract Catalyst Score: 72/100. Best contract: L3HARRIS GLOBAL COMMUNICATIONS, INC. $339M (Delivery Order). Portfolio(10 contracts $1292M)/Revenue 6.2% (+12) | Funded ratio 100% (+20) | Sole-source award (+20) | Contract/Mkt Cap 2.58% (+14) | Near-term contract (ends 2027) (+6)
+- **Catalyst (72):** Contract Catalyst Score: 72/100. Best contract: L3HARRIS GLOBAL COMMUNICATIONS, INC. $339M (Delivery Order). Portfolio(10 contracts $1292M)/Revenue 6.2% (+12) | Funded ratio 100% (+20) | Sole-source award (+20) | Contract/Mkt Cap 2.57% (+14) | Near-term contract (ends 2027) (+6)
 - **Balance Sheet (27):** Balance Sheet Score: 27/100. Current ratio 1.2x (+7) | Debt/EBITDA 2.6x (+8) | Interest coverage 4.2x (+6) | Elevated net debt (+6)
 
 #### DCF Detail
@@ -2920,16 +2805,16 @@ Companies listed highest-to-lowest score.
 
 | Scenario | Rev Growth Yr1–5 | IV/Share | MoS vs Price |
 |----------|:----------------:|:--------:|:------------:|
-| 🐻 Bear | 2%/yr | $115.11 | -57.2% |
-| 📊 Base | 6%/yr | $160.37 | -40.4% |
-| 🐂 Bull | 9%/yr | $203.91 | -24.2% |
+| 🐻 Bear | 2%/yr | $115.11 | -57.3% |
+| 📊 Base | 6%/yr | $160.37 | -40.5% |
+| 🐂 Bull | 9%/yr | $203.91 | -24.4% |
 | 🧯 Stress (bear + margin −25%) | 2%/yr | $75.63 | -71.9% |
 
 *Scenarios vary revenue growth at the normalized FCF margin; the stress row also compresses that margin by 25% — what happens if growth AND margins disappoint.*
 
 *Reverse DCF: current price implies **12.8%/yr** growth for 10 years at 8.0% discount rate.*
 
-*Base intrinsic value estimate: $160.37/share (bear: $115.11 — bull: $203.91). Margin of safety at base case: -40.4%. Reverse DCF: the current market price implies ~12.8% annual growth for 10 years at a 8.0% discount rate.  Achievable but requires consistent execution. Bear case (2% growth) implies 57% downside — meaningful downside risk if thesis disappoints.*
+*Base intrinsic value estimate: $160.37/share (bear: $115.11 — bull: $203.91). Margin of safety at base case: -40.5%. Reverse DCF: the current market price implies ~12.8% annual growth for 10 years at a 8.0% discount rate.  Achievable but requires consistent execution. Bear case (2% growth) implies 57% downside — meaningful downside risk if thesis disappoints.*
 
 **DCF caveats:**
 - Growth anchored to actual data (3yr CAGR +8.6% / fwd +7.5% / TTM +7.1%) blended with sector defaults — bear/base/bull yr1–5: 2%/6%/9%.
@@ -2997,7 +2882,7 @@ Companies listed highest-to-lowest score.
 
 #### Investment Analysis
 
-**Why it matters:** 10 contract(s) totaling $1292M. Strong government revenue durability (Traditional Defense Prime). Sole-source contract position implies pricing power and switching costs. Backlog of 2.0x revenue provides multi-year visibility.
+**Why it matters:** 10 contract(s) totaling $1292M. Strong government revenue durability (Traditional Defense Prime). Sole-source contract position implies pricing power and switching costs.
 
 **Why it might not matter:** No major caveats identified at this time.
 
@@ -3012,7 +2897,7 @@ Companies listed highest-to-lowest score.
 - Confirm actual task order funding vs IDIQ ceiling — check USAspending.gov
 
 **⚠️ Red flags:**
-- 🚩 ⚠️ DATA CHECK: FCF yield 6.8% vs. 3.4% implied by the 8.0% normalized FCF margin — the valuation multiples and the DCF disagree on cash generation by more than 2×. Check for a revenue base that predates an acquisition, a TTM cash-flow swing, or a stale market cap.
+- 🚩 ⚠️ DATA CHECK: FCF yield 6.8% vs. 3.3% implied by the 8.0% normalized FCF margin — the valuation multiples and the DCF disagree on cash generation by more than 2×. Check for a revenue base that predates an acquisition, a TTM cash-flow swing, or a stale market cap.
 - 🚩 DCF: 40% overvalued at current price. Reverse DCF implies 13%/yr growth priced in. No margin of safety — consider lower entry points or smaller position sizing.
 
 ---
@@ -3020,7 +2905,7 @@ Companies listed highest-to-lowest score.
 ### 🔵 SAIC — Science Applications International Corporation
 **Sector:** Cloud / IT Services &nbsp;|&nbsp; **Score: 60.2/100** &nbsp;|&nbsp; **Verdict: Watchlist**
 
-> **$170.20** | 52W $81–$177 | (-4% off high) | 1yr +47.4% | Street target $133 (-22% upside) | Consensus **hold** (9 analysts)
+> **$172.40** | 52W $81–$177 | (-2% off high) | 1yr +47.4% | Street target $133 (-23% upside) | Consensus **hold** (9 analysts)
 
 #### Score Breakdown
 
@@ -3039,10 +2924,10 @@ Companies listed highest-to-lowest score.
 #### Component Details
 
 - **Buffett (57):** Buffett Quality Score: 57/100. Narrow economic moat (+11) | ROIC 9.8% (+10) | FCF margin 5.8% (+5) | Operating margin 8.1% (+8) | Earnings stability 10 yrs (+10) | ROE 25.7% (+13)
-- **Graham (67):** Graham Value Score: 67/100. P/E 19.5x (+13) | Fwd P/E 14.8x (+8) | EV/EBITDA 11.8x (+12) | FCF yield 7.1% (+20) | P/B 5.0x (+2) | Earnings stability 10 yrs (+10) | Dividend yield 1.0% (+2)
+- **Graham (67):** Graham Value Score: 67/100. P/E 19.7x (+13) | Fwd P/E 15.0x (+8) | EV/EBITDA 11.8x (+12) | FCF yield 7.0% (+20) | P/B 5.0x (+2) | Earnings stability 10 yrs (+10) | Dividend yield 1.0% (+2)
 - **DoD (60):** DoD Stability Score: 60/100. DoD rev 52% (+20) | Backlog/Rev 1.7x (+11) | No sole-source identified (+4) | Long-duration contract visibility (+15) | Sector durability [Cloud / IT Services] (+10)
 - **Management (56):** Management Quality Score: 56/100. ROIC 9.8% (+15) | Shares -3.1% YoY — modest buyback (+20) | FCF margin 5.8% (+13) | Insider ownership 0.8% (+4) | Debt discipline (+4)
-- **Catalyst (63):** Contract Catalyst Score: 63/100. Best contract: SCIENCE APPLICATIONS INTERNATIONAL CORPORATION $110M (Modification). Portfolio(2 contracts $196M)/Revenue 2.6% (+7) | Funded ratio 100% (+20) | Contract modification (+7) | Contract/Mkt Cap 2.75% (+14) | Long-duration (2032) contract (+15)
+- **Catalyst (63):** Contract Catalyst Score: 63/100. Best contract: SCIENCE APPLICATIONS INTERNATIONAL CORPORATION $110M (Modification). Portfolio(2 contracts $196M)/Revenue 2.6% (+7) | Funded ratio 100% (+20) | Contract modification (+7) | Contract/Mkt Cap 2.71% (+14) | Long-duration (2032) contract (+15)
 - **Balance Sheet (29):** Balance Sheet Score: 29/100. Current ratio 1.2x (+14) | Debt/EBITDA 3.6x (+3) | Interest coverage 4.0x (+6) | Elevated net debt (+6)
 
 #### DCF Detail
@@ -3055,16 +2940,16 @@ Companies listed highest-to-lowest score.
 
 | Scenario | Rev Growth Yr1–5 | IV/Share | MoS vs Price |
 |----------|:----------------:|:--------:|:------------:|
-| 🐻 Bear | 0%/yr | $82.34 | -51.6% |
-| 📊 Base | 4%/yr | $122.54 | -28.0% |
-| 🐂 Bull | 8%/yr | $165.02 | -3.0% |
-| 🧯 Stress (bear + margin −25%) | 0%/yr | $46.37 | -72.8% |
+| 🐻 Bear | 0%/yr | $82.34 | -52.2% |
+| 📊 Base | 4%/yr | $122.54 | -28.9% |
+| 🐂 Bull | 8%/yr | $165.02 | -4.3% |
+| 🧯 Stress (bear + margin −25%) | 0%/yr | $46.37 | -73.1% |
 
 *Scenarios vary revenue growth at the normalized FCF margin; the stress row also compresses that margin by 25% — what happens if growth AND margins disappoint.*
 
-*Reverse DCF: current price implies **8.0%/yr** growth for 10 years at 9.0% discount rate.*
+*Reverse DCF: current price implies **8.2%/yr** growth for 10 years at 9.0% discount rate.*
 
-*Base intrinsic value estimate: $122.54/share (bear: $82.34 — bull: $165.02). Margin of safety at base case: -28.0%. Reverse DCF: the current market price implies ~8.0% annual growth for 10 years at a 9.0% discount rate.  Bear case (0% growth) implies 52% downside — meaningful downside risk if thesis disappoints.*
+*Base intrinsic value estimate: $122.54/share (bear: $82.34 — bull: $165.02). Margin of safety at base case: -28.9%. Reverse DCF: the current market price implies ~8.2% annual growth for 10 years at a 9.0% discount rate.  Bear case (0% growth) implies 52% downside — meaningful downside risk if thesis disappoints.*
 
 **DCF caveats:**
 - Growth anchored to actual data (3yr CAGR -2.0% / fwd +1.0% / TTM +6.3%) blended with sector defaults — bear/base/bull yr1–5: 0%/4%/8%.
@@ -3105,10 +2990,101 @@ Companies listed highest-to-lowest score.
 
 ---
 
+### 🔵 OSK — Oshkosh Corporation
+**Sector:** Industrial Components &nbsp;|&nbsp; **Score: 60.1/100** &nbsp;|&nbsp; **Verdict: Watchlist**
+
+> **$139.20** | 52W $117–$180 | (-23% off high) | 1yr +4.3% | Street target $158 (+14% upside) | Consensus **buy** (17 analysts)
+
+#### Score Breakdown
+
+| Component | Score | Weight | Visual |
+|-----------|------:|-------:|--------|
+| Buffett Quality                |   49.0/100 |   25% | ██████████░░░░░░░░░░ |
+| Graham Value                   |   82.0/100 |   20% | ████████████████░░░░ |
+| DoD Stability                  |   41.0/100 |   20% | ████████░░░░░░░░░░░░ |
+| Management                     |   58.0/100 |   15% | ████████████░░░░░░░░ |
+| Contract Catalyst              |   67.0/100 |   10% | █████████████░░░░░░░ |
+| Balance Sheet                  |   79.0/100 |   10% | ████████████████░░░░ |
+| **FINAL (weighted)** | **60.1** | 100% | ████████████░░░░░░░░ |
+
+*Weighted composite: Buffett(49×25%) + Graham(82×20%) + DoD(41×20%) + Mgmt(58×15%) + Catalyst(67×10%) + BS(79×10%) = 60.1*
+
+#### Component Details
+
+- **Buffett (49):** Buffett Quality Score: 49/100. Narrow economic moat (+11) | ROIC 10.8% (+10) | FCF margin 6.0% (+5) | Operating margin 6.9% (+5) | Earnings stability 12 yrs (+10) | ROE 11.0% (+8)
+- **Graham (82):** Graham Value Score: 82/100. P/E 17.6x (+13) | Fwd P/E 10.9x (+10) | EV/EBITDA 9.0x (+15) | FCF yield 7.0% (+20) | P/B 1.9x (+9) | Earnings stability 12 yrs (+10) | Dividend yield 1.6% (+5)
+- **DoD (41):** DoD Stability Score: 41/100. DoD rev 20% (+8) | Backlog/Rev 1.0x (+6) | Sole-source work present (+13) | Near-term contracts only (+6) | Sector durability [Industrial Components] (+8)
+- **Management (58):** Management Quality Score: 58/100. ROIC 10.8% (+15) | Shares ~flat YoY (+15) | FCF margin 6.0% (+13) | Insider ownership 0.8% (+4) | Net insider buying +3% of held shares 6m (+1) | Debt discipline (+10)
+- **Catalyst (67):** Contract Catalyst Score: 67/100. Best contract: OSHKOSH DEFENSE LLC $258M (Delivery Order). Portfolio(3 contracts $436M)/Revenue 4.0% (+12) | Funded ratio 100% (+20) | Delivery Order — funded order on an existing vehicle (+9) | Contract/Mkt Cap 5.14% (+20) | Near-term contract (ends 2029) (+6)
+- **Balance Sheet (79):** Balance Sheet Score: 79/100. Current ratio 1.7x (+20) | Debt/EBITDA 1.1x (+24) | Interest coverage 8.2x (+19) | Minimal net debt (+16)
+
+#### DCF Detail
+
+*Discount rate: **10.0%***
+*✅ EVA spread: ROIC 10.8% − WACC 10.0% = **+0.8pp** — reinvestment creates value (positive spread).*
+
+- +1.0%: Low DoD concentration (20%) — commercial revenue risk premium
+
+| Scenario | Rev Growth Yr1–5 | IV/Share | MoS vs Price |
+|----------|:----------------:|:--------:|:------------:|
+| 🐻 Bear | 3%/yr | $139.98 | +0.6% |
+| 📊 Base | 6%/yr | $168.72 | +21.2% |
+| 🐂 Bull | 9%/yr | $205.51 | +47.6% |
+| 🧯 Stress (bear + margin −25%) | 3%/yr | $102.76 | -26.2% |
+
+*Scenarios vary revenue growth at the normalized FCF margin; the stress row also compresses that margin by 25% — what happens if growth AND margins disappoint.*
+
+*Reverse DCF: current price implies **2.8%/yr** growth for 10 years at 10.0% discount rate.*
+
+*Base intrinsic value estimate: $168.72/share (bear: $139.98 — bull: $205.51). Margin of safety at base case: +21.2%. Reverse DCF: the current market price implies ~2.8% annual growth for 10 years at a 10.0% discount rate.  Market appears to be pricing in near-stagnation — potentially pessimistic if business fundamentals are sound.*
+
+**DCF caveats:**
+- Growth anchored to actual data (3yr CAGR +8.0% / fwd +6.5% / TTM +5.7%) blended with sector defaults — bear/base/bull yr1–5: 3%/6%/9%.
+- $543M net debt deducted from EV to compute equity intrinsic value per share.
+
+#### Contract Quality Scorecard
+
+> 3 contracts in sample — 33% sole-source (1/3) | pricing mix: 100% fixed-price / 0% cost-plus | avg $145M per award
+> ⚠️ High fixed-price rate (100%) — company bears cost overrun risk. Strong margin when execution is on-track; verify no active cost-overrun programs in the latest 10-K (see Section 3 Red Flags for program concentration signals).
+
+#### Recent DoD Contracts
+
+- **$258M** — Delivery Order
+  *Department of the Army*
+  M1078 A2 TRUCKS AND TRAILERS | PSC: COMBAT, ASSAULT, AND TACTICAL VEHICLES, WHEELED | NAICS: TRUCK TRAILER MANUFACTURING
+  Completion: 2029-02-28
+
+- **$107M** — Delivery Order — **SOLE SOURCE**
+  *Department of the Army*
+  FAMILY OF HEAVY TACTICAL VEHICLES (FHTV) V 5 YEAR FIXED PRICE W/ ECONOMIC PRICE ADJUSTMENT (FPEPA) REQUIREMENTS CONTRACT W/ CURVE PRICING. THIS IS A DELIVERY ORDER FOR 90 EA HEMTT CBTS NEW.
+  Completion: N/A
+
+- **$71M** — Delivery Order
+  *Department of the Navy*
+  NAVY MARINE EXPEDITIONARY SHIP INTERDICTION SYSTEM - CARRIER PRODUCTION - PROCUREMENT OF FISCAL YEAR 26 HARDWARE - CARRIERS/LEADER KITS | PSC: COMBAT, ASSAULT, AND TACTICAL VEHICLES, WHEELED | NAICS: ...
+  Completion: 2028-11-30
+
+#### Investment Analysis
+
+**Why it matters:** 3 contract(s) totaling $436M. Sole-source contract position implies pricing power and switching costs. Stock appears reasonably valued relative to earnings and cash flow.
+
+**Why it might not matter:** No major caveats identified at this time.
+
+**Key risks:**
+- See individual component flags for specific concerns
+
+**Verify next:**
+- Confirm fundamentals via latest 10-K/10-Q (data source: yfinance+overlay)
+- Verify government revenue % and backlog from most recent earnings call
+- Check for any contract protest activity (Government Accountability Office database)
+- Review most recent DoD budget request for program funding continuity
+
+---
+
 ### 🔵 ACN — Accenture plc
 **Sector:** Cloud / IT Services &nbsp;|&nbsp; **Score: 60.0/100** &nbsp;|&nbsp; **Verdict: Watchlist**
 
-> **$247.91** | 52W $118–$291 | (-15% off high) | 1yr -12.6% | Street target $239 (-4% upside) | Consensus **buy** (25 analysts) | Earnings 2026-12-17 (13d) ⚠️
+> **$246.68** | 52W $118–$291 | (-15% off high) | 1yr -12.6% | Street target $239 (-3% upside) | Consensus **buy** (25 analysts) | Earnings 2026-12-17 (13d) ⚠️
 
 #### Score Breakdown
 
@@ -3127,7 +3103,7 @@ Companies listed highest-to-lowest score.
 #### Component Details
 
 - **Buffett (92):** Buffett Quality Score: 92/100. Wide economic moat (+20) | ROIC 23.4% (+20) | FCF margin 12.4% (+11) | Operating margin 16.4% (+13) | Earnings stability 20 yrs (+15) | ROE 26.0% (+13)
-- **Graham (72):** Graham Value Score: 72/100. P/E 18.5x (+13) | Fwd P/E 15.6x (+8) | EV/EBITDA 10.5x (+12) | FCF yield 7.3% (+20) | P/B 4.7x (+2) | Earnings stability 20 yrs (+10) | Dividend yield 2.8% (+7)
+- **Graham (72):** Graham Value Score: 72/100. P/E 18.4x (+13) | Fwd P/E 15.5x (+8) | EV/EBITDA 10.5x (+12) | FCF yield 7.3% (+20) | P/B 4.7x (+2) | Earnings stability 20 yrs (+10) | Dividend yield 2.8% (+7)
 - **DoD (39):** DoD Stability Score: 39/100. DoD rev 8% (+4) | Backlog/Rev 1.1x (+6) | Sole-source work present (+13) | Near-term contracts only (+6) | Sector durability [Cloud / IT Services] (+10)
 - **Management (84):** Management Quality Score: 84/100. ROIC 23.4% (+25) | Shares ~flat YoY (+15) | FCF margin 12.4% (+25) | Insider ownership 0.1% (+1) | Net insider buying +39% of held shares 6m (+8) | Debt discipline (+10)
 - **Catalyst (48):** Contract Catalyst Score: 48/100. Best contract: ACCENTURE FEDERAL SERVICES LLC $65M (Modification). Portfolio(1 contracts $65M)/Revenue 0.1% (+1) | Funded ratio 100% (+20) | Sole-source award (+20) | Contract/Mkt Cap 0.04% (+1) | Near-term contract (ends 2027) (+6)
@@ -3143,22 +3119,22 @@ Companies listed highest-to-lowest score.
 
 | Scenario | Rev Growth Yr1–5 | IV/Share | MoS vs Price |
 |----------|:----------------:|:--------:|:------------:|
-| 🐻 Bear | 2%/yr | $172.91 | -30.3% |
-| 📊 Base | 6%/yr | $220.96 | -10.9% |
-| 🐂 Bull | 15%/yr | $359.25 | +44.9% |
-| 🧯 Stress (bear + margin −25%) | 2%/yr | $129.45 | -47.8% |
+| 🐻 Bear | 2%/yr | $172.91 | -29.9% |
+| 📊 Base | 6%/yr | $220.96 | -10.4% |
+| 🐂 Bull | 15%/yr | $359.25 | +45.6% |
+| 🧯 Stress (bear + margin −25%) | 2%/yr | $129.45 | -47.5% |
 
 *Scenarios vary revenue growth at the normalized FCF margin; the stress row also compresses that margin by 25% — what happens if growth AND margins disappoint.*
 
-*Reverse DCF: current price implies **8.3%/yr** growth for 10 years at 11.5% discount rate.*
+*Reverse DCF: current price implies **8.2%/yr** growth for 10 years at 11.5% discount rate.*
 
-*Base intrinsic value estimate: $220.96/share (bear: $172.91 — bull: $359.25). Margin of safety at base case: -10.9%. Reverse DCF: the current market price implies ~8.3% annual growth for 10 years at a 11.5% discount rate.  Bear case (2% growth) implies 30% downside — meaningful downside risk if thesis disappoints. ⚠ DCF uses total-company FCF — DoD revenue is only ~8% of the business. The -11% margin of safety reflects the entire enterprise (including commercial/government-other revenue), NOT the DoD contract thesis specifically. Treat as a total-company valuation check, not a DoD catalyst entry signal.*
+*Base intrinsic value estimate: $220.96/share (bear: $172.91 — bull: $359.25). Margin of safety at base case: -10.4%. Reverse DCF: the current market price implies ~8.2% annual growth for 10 years at a 11.5% discount rate.  Bear case (2% growth) implies 30% downside — meaningful downside risk if thesis disappoints. ⚠ DCF uses total-company FCF — DoD revenue is only ~8% of the business. The -10% margin of safety reflects the entire enterprise (including commercial/government-other revenue), NOT the DoD contract thesis specifically. Treat as a total-company valuation check, not a DoD catalyst entry signal.*
 
 **DCF caveats:**
 - Growth anchored to actual data (3yr CAGR +5.0% / fwd +4.7% / TTM +6.2%) blended with sector defaults — bear/base/bull yr1–5: 2%/6%/15%.
 - $559M net debt deducted from EV to compute equity intrinsic value per share.
 - Bear case shows significant downside. Position sizing discipline is important.
-- DCF uses total-company FCF — DoD revenue is only ~8% of the business. The -11% margin of safety reflects the entire enterprise (including commercial/government-other revenue), NOT the DoD contract thesis specifically. Treat as a total-company valuation check, not a DoD catalyst entry signal.
+- DCF uses total-company FCF — DoD revenue is only ~8% of the business. The -10% margin of safety reflects the entire enterprise (including commercial/government-other revenue), NOT the DoD contract thesis specifically. Treat as a total-company valuation check, not a DoD catalyst entry signal.
 
 #### Contract Quality Scorecard
 
@@ -3197,7 +3173,7 @@ Companies listed highest-to-lowest score.
 ### 🔵 PLTR — Palantir Technologies Inc.
 **Sector:** AI / Data / Software &nbsp;|&nbsp; **Score: 59.2/100** &nbsp;|&nbsp; **Verdict: Watchlist**
 
-> **$182.96** | 52W $106–$213 | (-14% off high) | 1yr +3.3% | Street target $223 (+22% upside) | Consensus **buy** (31 analysts)
+> **$183.07** | 52W $106–$213 | (-14% off high) | 1yr +3.3% | Street target $223 (+22% upside) | Consensus **buy** (31 analysts)
 
 #### Score Breakdown
 
@@ -3233,7 +3209,7 @@ Companies listed highest-to-lowest score.
 |----------|:----------------:|:--------:|:------------:|
 | 🐻 Bear | 10%/yr | $26.72 | -85.4% |
 | 📊 Base | 27%/yr | $58.07 | -68.3% |
-| 🐂 Bull | 30%/yr | $73.28 | -59.9% |
+| 🐂 Bull | 30%/yr | $73.28 | -60.0% |
 | 🧯 Stress (bear + margin −25%) | 10%/yr | $21.16 | -88.4% |
 
 *Scenarios vary revenue growth at the normalized FCF margin; the stress row also compresses that margin by 25% — what happens if growth AND margins disappoint.*
@@ -4297,12 +4273,12 @@ All contracts analyzed, sorted by value.
 > Only sectors with ≥2 companies are shown.
 
 #### AI / Data / Software
-*P/E median 81.2x | EV/EBITDA median 72.2x | FCF yield median 3.0%*
+*P/E median 81.1x | EV/EBITDA median 72.2x | FCF yield median 3.1%*
 
 | Ticker | P/E | vs Med | EV/EBITDA | vs Med | FCF Yield | vs Med | Score |
 |--------|----:|-------:|----------:|-------:|----------:|-------:|------:|
-| PLTR | 120x | +39.2x | 129x | +56.8x | 0.6% | -2.4% | 59.2 |
-| PSN | 42x | -39.2x | 15x | -56.7x | 5.5% | +2.5% | 48.7 |
+| PLTR | 120x | +39.3x | 129x | +56.8x | 0.6% | -2.5% | 59.2 |
+| PSN | 42x | -39.4x | 15x | -56.7x | 5.5% | +2.4% | 47.7 |
 
 #### Aerospace
 *P/E median 25.6x | EV/EBITDA median 28.1x | FCF yield median 2.6%*
@@ -4310,54 +4286,54 @@ All contracts analyzed, sorted by value.
 | Ticker | P/E | vs Med | EV/EBITDA | vs Med | FCF Yield | vs Med | Score |
 |--------|----:|-------:|----------:|-------:|----------:|-------:|------:|
 | TXT | 15x | -10.6x | 10x | -18.2x | 5.3% | +2.7% | 66.3 |
-| GE | 39x | +13.2x | 31x | +2.9x | 1.8% | -0.8% | 61.6 |
+| GE | 39x | +13.1x | 31x | +2.9x | 1.8% | -0.8% | 61.6 |
 | VVX | 26x | -0.0x | 10x | -17.7x | 6.1% | +3.5% | 57.8 |
 | AVAV | — | — | 25x | -2.9x | -0.5% | -3.1% | 50.6 |
-| KTOS | 272x | +246.6x | 53x | +24.6x | -1.8% | -4.4% | 44.5 |
+| KTOS | 272x | +246.2x | 53x | +24.6x | -1.8% | -4.4% | 44.5 |
 | BA | 18x | -7.8x | 82x | +53.8x | 3.5% | +0.9% | 39.0 |
 
 #### Cloud / IT Services
-*P/E median 16.7x | EV/EBITDA median 10.8x | FCF yield median 6.6%*
+*P/E median 16.7x | EV/EBITDA median 10.8x | FCF yield median 6.5%*
 
 | Ticker | P/E | vs Med | EV/EBITDA | vs Med | FCF Yield | vs Med | Score |
 |--------|----:|-------:|----------:|-------:|----------:|-------:|------:|
-| LDOS | 12x | -4.3x | 9x | -1.6x | 6.1% | -0.5% | 78.6 |
-| SAIC | 19x | +2.8x | 12x | +1.0x | 7.1% | +0.5% | 60.2 |
-| ACN | 19x | +1.8x | 11x | -0.3x | 7.3% | +0.7% | 60.0 |
-| DELL | 15x | -1.7x | 11x | +0.2x | -0.2% | -6.8% | 38.8 |
+| LDOS | 12x | -4.2x | 9x | -1.6x | 6.0% | -0.5% | 78.6 |
+| SAIC | 20x | +3.0x | 12x | +1.0x | 7.0% | +0.5% | 60.2 |
+| ACN | 18x | +1.7x | 11x | -0.3x | 7.3% | +0.8% | 60.0 |
+| DELL | 15x | -1.7x | 11x | +0.2x | -0.2% | -6.7% | 38.8 |
 
 #### Consulting / Services
-*P/E median 23.3x | EV/EBITDA median 12.7x | FCF yield median 5.7%*
+*P/E median 23.4x | EV/EBITDA median 12.7x | FCF yield median 5.6%*
 
 | Ticker | P/E | vs Med | EV/EBITDA | vs Med | FCF Yield | vs Med | Score |
 |--------|----:|-------:|----------:|-------:|----------:|-------:|------:|
-| CACI | 29x | +5.3x | 16x | +3.4x | 4.0% | -1.7% | 49.6 |
-| AMTM | 18x | -5.3x | 9x | -3.3x | 7.3% | +1.6% | 42.0 |
+| CACI | 29x | +5.4x | 16x | +3.4x | 4.0% | -1.6% | 49.6 |
+| AMTM | 18x | -5.3x | 9x | -3.3x | 7.3% | +1.7% | 42.0 |
 
 #### Industrial Components
-*P/E median 19.0x | EV/EBITDA median 10.3x | FCF yield median 5.1%*
+*P/E median 18.9x | EV/EBITDA median 10.3x | FCF yield median 5.1%*
 
 | Ticker | P/E | vs Med | EV/EBITDA | vs Med | FCF Yield | vs Med | Score |
 |--------|----:|-------:|----------:|-------:|----------:|-------:|------:|
-| OSK | 18x | -1.4x | 9x | -1.3x | 7.0% | +1.9% | 62.9 |
-| ALSN | 19x | -0.0x | 11x | +0.3x | 3.3% | -1.8% | 49.1 |
+| OSK | 18x | -1.3x | 9x | -1.3x | 7.0% | +1.9% | 60.1 |
+| ALSN | 19x | +0.0x | 11x | +0.3x | 3.3% | -1.8% | 49.1 |
 | OLN | — | — | 10x | -0.2x | 21.2% | +16.1% | 37.0 |
 | ESLT | 51x | +32.2x | 32x | +21.5x | 1.1% | -4.0% | 35.8 |
 
 #### Military Healthcare
-*P/E median 27.1x | EV/EBITDA median 10.4x | FCF yield median 9.0%*
+*P/E median 27.1x | EV/EBITDA median 10.4x | FCF yield median 8.9%*
 
 | Ticker | P/E | vs Med | EV/EBITDA | vs Med | FCF Yield | vs Med | Score |
 |--------|----:|-------:|----------:|-------:|----------:|-------:|------:|
-| CI | 12x | -15.3x | 7x | -2.9x | 11.6% | +2.6% | 48.3 |
-| HUM | 42x | +15.3x | 13x | +2.9x | 6.3% | -2.7% | 40.4 |
+| CI | 12x | -15.3x | 7x | -2.9x | 11.6% | +2.7% | 48.3 |
+| HUM | 42x | +15.3x | 13x | +2.9x | 6.3% | -2.6% | 40.4 |
 
 #### Shipbuilding
 *P/E median 19.3x | EV/EBITDA median 13.6x | FCF yield median 3.0%*
 
 | Ticker | P/E | vs Med | EV/EBITDA | vs Med | FCF Yield | vs Med | Score |
 |--------|----:|-------:|----------:|-------:|----------:|-------:|------:|
-| GD | 22x | +2.6x | 15x | +1.8x | 4.5% | +1.5% | 77.3 |
+| GD | 22x | +2.6x | 15x | +1.8x | 4.5% | +1.5% | 75.5 |
 | HII | 17x | -2.5x | 12x | -1.8x | 1.6% | -1.4% | 67.0 |
 
 #### Space
@@ -4369,15 +4345,15 @@ All contracts analyzed, sorted by value.
 | VSAT | — | — | 11x | +100.2x | 2.0% | +1.3% | 27.5 |
 
 #### Traditional Defense Prime
-*P/E median 22.1x | EV/EBITDA median 14.0x | FCF yield median 3.9%*
+*P/E median 22.0x | EV/EBITDA median 14.0x | FCF yield median 3.9%*
 
 | Ticker | P/E | vs Med | EV/EBITDA | vs Med | FCF Yield | vs Med | Score |
 |--------|----:|-------:|----------:|-------:|----------:|-------:|------:|
-| LMT | 22x | -0.0x | 16x | +1.7x | 3.9% | +0.0% | 74.1 |
-| NOC | 18x | -3.6x | 13x | -1.1x | 3.8% | -0.1% | 72.2 |
-| HON | 12x | -10.5x | 10x | -4.4x | 9.3% | +5.4% | 65.0 |
-| RTX | 33x | +10.5x | 18x | +4.1x | 3.0% | -0.9% | 63.0 |
-| LHX | 25x | +3.0x | 14x | +0.0x | 6.8% | +2.9% | 61.0 |
+| LMT | 22x | +0.0x | 16x | +1.7x | 3.9% | +0.0% | 74.1 |
+| NOC | 19x | -3.5x | 13x | -1.1x | 3.8% | -0.1% | 72.2 |
+| HON | 12x | -10.4x | 10x | -4.4x | 9.3% | +5.4% | 65.0 |
+| RTX | 33x | +10.6x | 18x | +4.1x | 3.0% | -0.9% | 62.8 |
+| LHX | 25x | +3.1x | 14x | +0.0x | 6.8% | +2.9% | 61.0 |
 
 ---
 
@@ -4399,29 +4375,29 @@ All contracts analyzed, sorted by value.
 | VSAT | 88% | ✅ B | P/E | 2026-10-25 (39d) |
 | PLTR | 94% | ✅ A | — | 2026-06-30 (156d) |
 | AVAV | 94% | ✅ A | P/E | 2026-10-25 (39d) |
-| FLR | 94% | ✅ A | P/E | 2026-07-24 (132d) |
-| BA | 94% | ✅ A | — | 2026-07-24 (132d) |
-| OLN | 94% | ✅ A | P/E | 2026-06-07 (179d) |
-| LDOS | 100% | ✅ A | — | 2026-10-25 (39d) |
-| GD | 100% | ✅ A | — | 2026-06-30 (156d) |
+| FLR | 94% | ✅ A | P/E | 2026-12-03 (0d) |
+| BA | 94% | ✅ A | — | 2026-12-03 (0d) |
+| OLN | 94% | ✅ A | P/E | 2026-12-03 (0d) |
+| LDOS | 100% | ✅ A | — | 2026-12-03 (0d) |
+| GD | 100% | ✅ A | — | 2026-12-03 (0d) |
 | LMT | 100% | ✅ A | — | 2026-10-25 (39d) |
-| NOC | 100% | ✅ A | — | 2026-06-30 (156d) |
-| HII | 100% | ✅ A | — | 2026-06-30 (156d) |
+| NOC | 100% | ✅ A | — | 2026-12-03 (0d) |
+| HII | 100% | ✅ A | — | 2026-12-03 (0d) |
 | TXT | 100% | ✅ A | — | 2026-10-25 (39d) |
-| HON | 100% | ✅ A | — | 2026-06-07 (179d) |
-| RTX | 100% | ✅ A | — | 2026-06-30 (156d) |
-| OSK | 100% | ✅ A | — | 2026-06-30 (156d) |
+| HON | 100% | ✅ A | — | 2026-12-03 (0d) |
+| RTX | 100% | ✅ A | — | 2026-12-03 (0d) |
 | GE | 100% | ✅ A | — | 2026-06-30 (156d) |
-| LHX | 100% | ✅ A | — | 2026-06-30 (156d) |
+| LHX | 100% | ✅ A | — | 2026-12-03 (0d) |
 | SAIC | 100% | ✅ A | — | 2026-10-25 (39d) |
+| OSK | 100% | ✅ A | — | 2026-12-03 (0d) |
 | ACN | 100% | ✅ A | — | 2026-06-30 (156d) |
 | VVX | 100% | ✅ A | — | 2026-10-25 (39d) |
 | KBR | 100% | ✅ A | — | 2026-10-25 (39d) |
-| CACI | 100% | ✅ A | — | 2026-10-25 (39d) |
-| PSN | 100% | ✅ A | — | 2026-06-30 (156d) |
+| CACI | 100% | ✅ A | — | 2026-12-03 (0d) |
 | CI | 100% | ✅ A | — | 2026-06-08 (178d) |
+| PSN | 100% | ✅ A | — | 2026-12-03 (0d) |
 | KTOS | 100% | ✅ A | — | 2026-10-25 (39d) |
-| AMTM | 100% | ✅ A | — | 2026-10-25 (39d) |
+| AMTM | 100% | ✅ A | — | 2026-12-03 (0d) |
 | HUM | 100% | ✅ A | — | 2026-06-30 (156d) |
 
 ### Score Stability (Multi-Run History)
@@ -4430,44 +4406,49 @@ All contracts analyzed, sorted by value.
 
 | Ticker | Runs | Score Range | Spread | Trend (last 3) | Stability |
 |--------|:----:|:-----------:|:------:|:--------------:|-----------|
-| VSAT | 5 | 28.4–40.6 | 12.2 pts | ▼ -8.6 | ❌ Very Low |
-| HON | 5 | 53.4–65.0 | 11.6 pts | ▲ +4.0 | ❌ Very Low |
-| VVX | 5 | 49.3–59.3 | 10.0 pts | ▲ +9.2 | ⚠️ Low |
-| LMT | 5 | 64.4–74.1 | 9.7 pts | ▲ +9.7 | ⚠️ Low |
-| FLR | 5 | 43.4–52.6 | 9.2 pts | ▼ -8.4 | ⚠️ Low |
-| LHX | 5 | 50.4–59.4 | 9.0 pts | ▲ +9.0 | ⚠️ Low |
-| PSN | 5 | 49.0–58.0 | 9.0 pts | ▼ -8.2 | ⚠️ Low |
-| LDOS | 5 | 70.6–78.6 | 8.0 pts | ▲ +3.4 | ⚠️ Low |
-| GD | 5 | 69.5–77.3 | 7.8 pts | ▲ +7.8 | ⚠️ Low |
-| NOC | 5 | 64.7–72.2 | 7.5 pts | ▲ +4.9 | ⚠️ Low |
-| RTX | 5 | 57.8–65.1 | 7.3 pts | ▲ +6.1 | ⚠️ Low |
-| AMTM | 5 | 40.7–47.2 | 6.5 pts | ▼ -4.6 | ⚠️ Low |
-| KBR | 5 | 56.0–62.3 | 6.3 pts | ▼ -4.8 | ⚠️ Low |
-| AVAV | 5 | 44.7–50.6 | 5.9 pts | ▲ +2.6 | ⚠️ Low |
-| HII | 5 | 61.3–67.1 | 5.8 pts | ▲ +3.5 | ⚠️ Low |
-| CACI | 5 | 53.9–59.5 | 5.6 pts | ▼ -4.2 | ⚠️ Low |
-| SAIC | 5 | 61.2–66.3 | 5.1 pts | ▼ -4.5 | ⚠️ Low |
-| TXT | 5 | 59.2–64.2 | 5.0 pts | ▲ +2.5 | 🟡 Moderate |
-| HUM | 5 | 39.4–43.7 | 4.3 pts | ▼ -2.9 | 🟡 Moderate |
-| OLN | 5 | 39.7–44.0 | 4.3 pts | → Stable | 🟡 Moderate |
-| PLTR | 5 | 54.6–58.8 | 4.2 pts | ▲ +3.3 | 🟡 Moderate |
-| CI | 5 | 49.7–52.5 | 2.8 pts | ▼ -2.2 | 🟡 Moderate |
-| OSK | 5 | 62.0–64.2 | 2.2 pts | → Stable | 🟡 Moderate |
-| BA | 5 | 36.6–38.1 | 1.5 pts | → Stable | ✅ High |
-| GE | 5 | 61.8–62.6 | 0.8 pts | → Stable | ✅ High |
-| ACN | 5 | 60.0–60.0 | 0.0 pts | → Stable | ✅ High |
+| VSAT | 6 | 27.5–40.6 | 13.1 pts | ▼ -8.9 | ❌ Very Low |
+| HON | 6 | 53.4–65.0 | 11.6 pts | ▲ +3.0 | ❌ Very Low |
+| LHX | 6 | 50.4–61.0 | 10.6 pts | ▲ +9.4 | ❌ Very Low |
+| FLR | 6 | 42.0–52.6 | 10.6 pts | ▼ -10.6 | ❌ Very Low |
+| VVX | 6 | 49.3–59.3 | 10.0 pts | ▲ +8.5 | ⚠️ Low |
+| CACI | 6 | 49.6–59.5 | 9.9 pts | ▼ -8.5 | ⚠️ Low |
+| LMT | 6 | 64.4–74.1 | 9.7 pts | ▲ +4.3 | ⚠️ Low |
+| PSN | 6 | 48.7–58.0 | 9.3 pts | ▼ -7.9 | ⚠️ Low |
+| LDOS | 6 | 70.6–78.6 | 8.0 pts | ▲ +3.4 | ⚠️ Low |
+| GD | 6 | 69.5–77.3 | 7.8 pts | ▲ +7.3 | ⚠️ Low |
+| NOC | 6 | 64.7–72.2 | 7.5 pts | ▲ +4.9 | ⚠️ Low |
+| RTX | 6 | 57.8–65.1 | 7.3 pts | ▲ +4.0 | ⚠️ Low |
+| TXT | 6 | 59.2–66.3 | 7.1 pts | ▲ +5.4 | ⚠️ Low |
+| OLN | 6 | 37.0–44.0 | 7.0 pts | ▼ -7.0 | ⚠️ Low |
+| AMTM | 6 | 40.7–47.2 | 6.5 pts | ▼ -3.3 | ⚠️ Low |
+| KBR | 6 | 56.0–62.3 | 6.3 pts | ▼ -5.8 | ⚠️ Low |
+| SAIC | 6 | 60.2–66.3 | 6.1 pts | ▼ -5.5 | ⚠️ Low |
+| AVAV | 6 | 44.7–50.6 | 5.9 pts | ▲ +2.6 | ⚠️ Low |
+| HII | 6 | 61.3–67.1 | 5.8 pts | ▲ +5.7 | ⚠️ Low |
+| PLTR | 6 | 54.6–59.2 | 4.6 pts | ▲ +3.7 | 🟡 Moderate |
+| HUM | 6 | 39.4–43.7 | 4.3 pts | ▼ -3.3 | 🟡 Moderate |
+| CI | 6 | 48.3–52.5 | 4.2 pts | ▼ -3.5 | 🟡 Moderate |
+| LGO | 2 | 23.4–27.4 | 4.0 pts | ▲ +4.0 | 🟡 Moderate |
+| ESLT | 2 | 31.8–35.8 | 4.0 pts | ▲ +4.0 | 🟡 Moderate |
+| BA | 6 | 36.6–39.0 | 2.4 pts | ▲ +1.9 | 🟡 Moderate |
+| OSK | 6 | 62.0–64.2 | 2.2 pts | → Stable | 🟡 Moderate |
+| GE | 6 | 61.6–62.6 | 1.0 pts | → Stable | ✅ High |
+| RKLB | 2 | 30.1–31.1 | 1.0 pts | → Stable | ✅ High |
+| KTOS | 2 | 44.5–45.0 | 0.5 pts | → Stable | ✅ High |
+| DELL | 2 | 38.6–38.8 | 0.2 pts | → Stable | ✅ High |
+| ACN | 6 | 60.0–60.0 | 0.0 pts | → Stable | ✅ High |
 
 ### Signal Track Record (live runs)
 
 > Every company that received an allocation (BUY / Start N%) in a live run, with the price when the signal opened and when it closed (allocation went to 0). This is the tool's own out-of-sample record — the weights have never been backtested. Returns are price-only, not risk-adjusted, and should be compared with a defense benchmark (e.g. ITA) over the same dates. Small samples prove nothing either way.
 
 - **Closed signals (realized):** none yet
-- **Open signals (marked to today's price):** 2 · mean +5.2% · median +5.2% · 100% positive
+- **Open signals (marked to today's price):** 2 · mean +5.4% · median +5.4% · 100% positive
 
 | Ticker | Opened | Open Price | Action | Status | Days | Return |
 |--------|--------|-----------:|--------|--------|-----:|-------:|
-| GD | 2026-10-25 | $349.36 | BUY | open | 39 | +7.2% |
-| LDOS | 2026-10-25 | $136.08 | BUY | open | 39 | +3.2% |
+| GD | 2026-10-25 | $349.36 | BUY | open | 39 | +7.3% |
+| LDOS | 2026-10-25 | $136.08 | BUY | open | 39 | +3.5% |
 
 ### Known Limitations
 
@@ -4528,4 +4509,4 @@ All figures require independent verification. Consult a licensed financial advis
 
 ---
 
-*DoD Contract Intelligence Agent v1.0 | 2026-12-03 10:43 PST*
+*DoD Contract Intelligence Agent v2.0.0 | 2026-12-03 11:13 PST*

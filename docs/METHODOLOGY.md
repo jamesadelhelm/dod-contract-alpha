@@ -28,6 +28,14 @@ plural "s"/"es" also matches. Each hit is one vote, except generic activity word
 …), which count half, so a platform keyword outvotes them. "AIRCRAFT MAINTENANCE AND
 LOGISTICS SUPPORT" is Aerospace.
 
+USAspending contracts also carry their product/service (PSC) and industry (NAICS) codes.
+A code that maps to a sector in `config.PSC_SECTOR_RULES` adds a strong vote: +3 for the
+PSC and +2 for the NAICS code. Generic codes such as "NATIONAL DEFENSE R&D SERVICES" match
+no rule and leave the decision to the keywords. Ties go to the sector with more specific
+(non-generic) evidence. When nothing matches, the awardee's name decides a few obvious
+cases (health → Military Healthcare, ship/marine → Shipbuilding, cyber → Cybersecurity);
+otherwise the sector is Unclear.
+
 A company's sector is the one with the most contract *value* across its awards, unless
 `TICKER_SECTOR_OVERRIDES` pins it. Sector drives the DCF growth and terminal rates, the
 DoD Stability sector points, and the risk clusters.

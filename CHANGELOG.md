@@ -11,6 +11,16 @@ All notable changes to the DoD Contract Intelligence Agent. Newest first.
   captured report runs render byte-for-byte identical before and after.
 - The version lives in one place (`src/__init__.py`). The report footer said "v1.0".
 
+### Documentation
+- The README opens with an image of a live run's terminal ranking and shows a screenshot
+  of the one-page brief. The ASCII pipeline box is now a table.
+- New `docs/README.md` indexes the guides and explains how to keep the ticker map and
+  curated data current.
+- METHODOLOGY's sector section covers the PSC/NAICS code votes.
+- Sample reports in `docs/examples/` regenerated with the refreshed data.
+- The executive summary says "LMT scores PA+ but trades…" for a single name instead of
+  "score … trade".
+
 ### Curated data refreshed from the latest 10-Ks (2026-12-03)
 Values come from stated 10-K sentences, recorded in each entry's `data_notes`. Backlog
 ratios use revenue from the same filing (SEC XBRL). Where a government share fell below
