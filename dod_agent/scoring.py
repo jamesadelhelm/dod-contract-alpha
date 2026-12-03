@@ -15,6 +15,7 @@ Scoring is fully deterministic and transparent.
 
 from __future__ import annotations
 
+import logging
 from typing import List, Optional, Tuple
 
 from dod_agent.config import OVERRIDE_RULES, SCORE_WEIGHTS, VERDICT_THRESHOLDS
@@ -30,6 +31,8 @@ from dod_agent.models import (
     SpecialistProfile,
     Verdict,
 )
+
+log = logging.getLogger(__name__)
 
 # ── Utility ───────────────────────────────────────────────────────────────────
 
@@ -1435,7 +1438,7 @@ def score_company(
             params=dcf_full.params,
         )
     except Exception as e:
-        print(f"  ⚠️  DCF failed for {ticker}: {e}")
+        log.warning(f"  ⚠️  DCF failed for {ticker}: {e}")
         dcf = None
 
     # ── Post-DCF overvaluation flag ───────────────────────────────────────────

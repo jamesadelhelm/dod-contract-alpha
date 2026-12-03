@@ -19,11 +19,14 @@ Usage:
 from __future__ import annotations
 
 import json
+import logging
 from datetime import datetime
 from typing import Dict, Optional
 
 from dod_agent.config import CURATED_GOV_REVENUE_PCT, MOCK_FUNDAMENTALS_PATH
 from dod_agent.models import CompanyFundamentals, MacroContext
+
+log = logging.getLogger(__name__)
 
 # ── Mock cache ────────────────────────────────────────────────────────────────
 _MOCK_CACHE: Dict[str, dict] = {}        # raw dicts from JSON
@@ -49,7 +52,7 @@ def get_fundamentals_from_yfinance(ticker: str) -> Optional[CompanyFundamentals]
     try:
         import yfinance as yf
     except ImportError:
-        print("[yfinance] Not installed. Run: pip install yfinance")
+        log.warning("[yfinance] Not installed. Run: pip install yfinance")
         return None
 
     try:
@@ -57,7 +60,7 @@ def get_fundamentals_from_yfinance(ticker: str) -> Optional[CompanyFundamentals]
         info  = stock.info or {}
 
         if not info or info.get("regularMarketPrice") is None and info.get("currentPrice") is None:
-            print(f"[yfinance] No data returned for {ticker}")
+            log.warning(f"[yfinance] No data returned for {ticker}")
             return None
 
         # ── Basic size ────────────────────────────────────────────────────────
@@ -317,7 +320,7 @@ def get_fundamentals_from_yfinance(ticker: str) -> Optional[CompanyFundamentals]
         return f_live
 
     except Exception as e:
-        print(f"[yfinance] Error fetching {ticker}: {e}")
+        log.warning(f"[yfinance] Error fetching {ticker}: {e}")
         return None
 
 
@@ -656,7 +659,7 @@ def get_fundamentals_or_stub(
             _LIVE_CACHE[ticker] = f
             return f
         # yfinance failed — fall through to mock
-        print(f"[fundamentals] yfinance failed for {ticker}, falling back to mock")
+        log.warning(f"[fundamentals] yfinance failed for {ticker}, falling back to mock")
 
     # Mock
     f = get_fundamentals(ticker)

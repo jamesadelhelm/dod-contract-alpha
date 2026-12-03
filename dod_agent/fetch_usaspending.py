@@ -16,10 +16,13 @@ Usage:
 from __future__ import annotations
 
 import datetime
+import logging
 import time
 from typing import Dict, List, Optional
 
 import requests
+
+log = logging.getLogger(__name__)
 
 BASE_URL = "https://api.usaspending.gov/api/v2"
 HEADERS = {
@@ -56,7 +59,7 @@ def _post(endpoint: str, payload: dict, timeout: int = 20) -> dict:
     for attempt in range(MAX_RETRIES + 1):
         if attempt:
             wait = RETRY_BACKOFF * 2 ** (attempt - 1)
-            print(f"[USAspending] {last_error} — retrying in {wait:.0f}s ({attempt}/{MAX_RETRIES})")
+            log.info(f"[USAspending] {last_error} — retrying in {wait:.0f}s ({attempt}/{MAX_RETRIES})")
             time.sleep(wait)
         try:
             time.sleep(REQUEST_DELAY)
@@ -88,7 +91,7 @@ def _get(endpoint: str, params: dict = None, timeout: int = 20) -> Optional[dict
         r.raise_for_status()
         return r.json()
     except Exception as e:
-        print(f"[USAspending] Error on {endpoint}: {e}")
+        log.warning(f"[USAspending] Error on {endpoint}: {e}")
         return None
 
 
@@ -181,7 +184,7 @@ def fetch_recent_dod_awards(
         except USAspendingUnavailable as e:
             if page == 1:
                 raise
-            print(f"[USAspending] ⚠️  Page {page} failed ({e}) — keeping {len(all_results)} awards from earlier pages")
+            log.warning(f"[USAspending] ⚠️  Page {page} failed ({e}) — keeping {len(all_results)} awards from earlier pages")
             break
         if not data:
             break
@@ -214,7 +217,7 @@ def fetch_recent_dod_awards(
                        if float(r.get("Award Amount") or 0) >= min_award_amount]
 
     window = "fiscal year to date" if days_back is None else f"last {days_back} days"
-    print(f"[USAspending] Fetched {len(all_results)} awards ({window})")
+    log.info(f"[USAspending] Fetched {len(all_results)} awards ({window})")
     return all_results
 
 
@@ -257,7 +260,7 @@ def fetch_recipient_awards(
     try:
         data = _post("/search/spending_by_award/", payload)
     except USAspendingUnavailable as e:
-        print(f"[USAspending] {e}")
+        log.info(f"[USAspending] {e}")
         return []
     return data.get("results", []) if data else []
 
@@ -396,7 +399,7 @@ def fetch_dod_transactions(start: datetime.date, end: datetime.date, limit: int 
         except USAspendingUnavailable as e:
             if page == 1:
                 raise
-            print(f"[USAspending] ⚠️  Page {page} failed ({e}) — keeping {len(rows)} transactions")
+            log.warning(f"[USAspending] ⚠️  Page {page} failed ({e}) — keeping {len(rows)} transactions")
             break
         results = data.get("results", [])
         rows.extend(results)
@@ -443,7 +446,7 @@ def fetch_award_metadata(award_ids: List[str], batch: int = 100) -> Dict[str, Di
         try:
             data = _post("/search/spending_by_award/", payload, timeout=60)
         except USAspendingUnavailable as e:
-            print(f"[USAspending] ⚠️  Award metadata lookup failed ({e}) — continuing without it")
+            log.warning(f"[USAspending] ⚠️  Award metadata lookup failed ({e}) — continuing without it")
             continue
         for r in data.get("results", []):
             meta[r.get("Award ID")] = r
@@ -537,7 +540,7 @@ def load_from_usaspending(days_back: Optional[int] = None, min_amount_millions: 
     days = days_back or DEFAULT_LOOKBACK_DAYS
     end = datetime.date.today()
     start = end - datetime.timedelta(days=days)
-    print(f"[USAspending] Fetching DoD contract obligations ({start} → {end}, ≥${min_amount_millions:.0f}M per award)")
+    log.info(f"[USAspending] Fetching DoD contract obligations ({start} → {end}, ≥${min_amount_millions:.0f}M per award)")
     rows = fetch_dod_transactions(start, end)
     if not rows:
         raise USAspendingUnavailable(
@@ -551,7 +554,7 @@ def load_from_usaspending(days_back: Optional[int] = None, min_amount_millions: 
     LAST_FETCH_META.clear()
     LAST_FETCH_META.update({"start": str(start), "end": str(end), "data_through": data_through,
                             "transactions": len(rows), "awards": len(contracts)})
-    print(f"[USAspending] {len(rows)} transactions → {len(contracts)} awards "
+    log.info(f"[USAspending] {len(rows)} transactions → {len(contracts)} awards "
           f"(data through {data_through or 'unknown'})")
     if not contracts:
         raise USAspendingUnavailable(f"no awards with ≥${min_amount_millions:.0f}M obligated in {start} → {end}")
@@ -577,7 +580,7 @@ def fetch_recipient_obligations(start: datetime.date, end: datetime.date, limit:
         try:
             data = _post("/search/spending_by_category/recipient/", {**payload, "page": page}, timeout=60)
         except USAspendingUnavailable as e:
-            print(f"[USAspending] ⚠️  Recipient totals page {page} failed ({e})")
+            log.warning(f"[USAspending] ⚠️  Recipient totals page {page} failed ({e})")
             break
         results = data.get("results", [])
         out.extend((r.get("name") or "", float(r.get("amount") or 0) / 1e6) for r in results)
@@ -623,7 +626,7 @@ def _save_detail_cache(cache: Dict[str, Dict]) -> None:
     try:
         _detail_cache_path().write_text(json.dumps(cache))
     except Exception as e:
-        print(f"[USAspending] ⚠️  Could not save award detail cache: {e}")
+        log.warning(f"[USAspending] ⚠️  Could not save award detail cache: {e}")
 
 
 def enrich_competition(contracts, max_per_ticker: int = 10, workers: int = 4) -> int:

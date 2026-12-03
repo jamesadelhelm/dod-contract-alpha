@@ -10,6 +10,13 @@ import pytest
 
 
 @pytest.fixture(autouse=True)
+def _console_logging():
+    """Tests see console output exactly as the CLI prints it (logger → stdout)."""
+    from dod_agent.console import configure_logging
+    configure_logging()
+
+
+@pytest.fixture(autouse=True)
 def _isolate_persisted_state(tmp_path, monkeypatch):
     from dod_agent import cli as main_module
     for attr, name in (("_LAST_SCORES_PATH", "last_scores.json"),

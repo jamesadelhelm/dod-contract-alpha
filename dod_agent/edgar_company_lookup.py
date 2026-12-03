@@ -21,6 +21,7 @@ from __future__ import annotations
 
 import difflib
 import json
+import logging
 import os
 import re
 from datetime import datetime, timedelta
@@ -28,6 +29,8 @@ from pathlib import Path
 from typing import Optional, Tuple
 
 import requests
+
+log = logging.getLogger(__name__)
 
 # ── Paths ─────────────────────────────────────────────────────────────────────
 _ROOT = Path(__file__).resolve().parent.parent
@@ -131,18 +134,18 @@ def _load_index() -> list[dict]:
     otherwise retry the download for every unresolved awardee.
     """
     if _is_stale(INDEX_PATH):
-        print("[EDGAR] Refreshing SEC company index...", flush=True)
+        log.info("[EDGAR] Refreshing SEC company index...")
         try:
             entries = _download_and_build_index()
             INDEX_PATH.write_text(json.dumps(entries, separators=(",", ":")))
-            print(f"[EDGAR] Indexed {len(entries)} public companies → {INDEX_PATH.name}")
+            log.info(f"[EDGAR] Indexed {len(entries)} public companies → {INDEX_PATH.name}")
             return entries
         except Exception as e:
             if INDEX_PATH.exists():
-                print(f"[EDGAR] Refresh failed ({e}); using the cached index from "
+                log.warning(f"[EDGAR] Refresh failed ({e}); using the cached index from "
                       f"{datetime.fromtimestamp(INDEX_PATH.stat().st_mtime):%Y-%m-%d}")
             else:
-                print(f"[EDGAR] Refresh failed ({e}) and no cached index — EDGAR fallback disabled this run")
+                log.warning(f"[EDGAR] Refresh failed ({e}) and no cached index — EDGAR fallback disabled this run")
                 return []
     return json.loads(INDEX_PATH.read_text())
 
@@ -274,7 +277,7 @@ def lookup_ticker_from_edgar(
 
     ticker  = best["ticker"]
     title   = best["title"]
-    print(f"[EDGAR] {awardee_name!r} → {ticker} ({title})  conf={best_score:.2f}")
+    log.info(f"[EDGAR] {awardee_name!r} → {ticker} ({title})  conf={best_score:.2f}")
 
     cache[key] = {"ticker": ticker, "company": title, "confidence": best_score, "source": "edgar"}
     _save_cache(cache)
@@ -290,7 +293,7 @@ def clear_resolve_cache() -> None:
     """Remove all cached lookups (e.g. to force re-resolution after a ticker-map update)."""
     if RESOLVE_CACHE_PATH.exists():
         RESOLVE_CACHE_PATH.unlink()
-        print("[EDGAR] Resolve cache cleared.")
+        log.info("[EDGAR] Resolve cache cleared.")
 
 
 def refresh_index() -> None:

@@ -15,6 +15,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import logging
 import os
 import sys
 from collections import defaultdict
@@ -23,12 +24,15 @@ from pathlib import Path
 
 from dod_agent import __version__
 from dod_agent.config import DATA_DIR, REPORTS_DIR, TICKER_SECTOR_OVERRIDES
+from dod_agent.console import configure_logging
 from dod_agent.export import write_csv, write_json
 from dod_agent.fundamentals import get_fundamentals_or_stub, get_macro_context
 from dod_agent.models import CompanyFundamentals, CompanyScore, Sector, Verdict
 from dod_agent.parse_contracts import load_and_enrich
 from dod_agent.report import ReportInputs, annotate_scores, assess_position, fmt_usd, generate_report, save_report
 from dod_agent.scoring import score_company
+
+log = logging.getLogger(__name__)
 
 _EPILOG = """\
 examples:
@@ -251,7 +255,7 @@ def _update_score_history(scores: list, fundamentals_map: dict) -> None:
             history[s.ticker] = ticker_history[-_HISTORY_MAX_ENTRIES:]
         _SCORE_HISTORY_PATH.write_text(json.dumps(history, indent=2))
     except Exception as e:
-        print(f"  ⚠️  Could not update score history ({_SCORE_HISTORY_PATH.name}): {e}")
+        log.warning(f"  ⚠️  Could not update score history ({_SCORE_HISTORY_PATH.name}): {e}")
 
 
 def _load_signal_log() -> dict:
@@ -259,7 +263,7 @@ def _load_signal_log() -> dict:
         if _SIGNAL_LOG_PATH.exists():
             return json.loads(_SIGNAL_LOG_PATH.read_text())
     except Exception as e:
-        print(f"  ⚠️  Could not read {_SIGNAL_LOG_PATH.name}: {e}")
+        log.warning(f"  ⚠️  Could not read {_SIGNAL_LOG_PATH.name}: {e}")
     return {}
 
 
@@ -271,7 +275,7 @@ def _update_signal_log(scores: list, fundamentals_map: dict) -> dict:
     try:
         _SIGNAL_LOG_PATH.write_text(json.dumps(log, indent=2))
     except Exception as e:
-        print(f"  ⚠️  Could not save {_SIGNAL_LOG_PATH.name}: {e}")
+        log.warning(f"  ⚠️  Could not save {_SIGNAL_LOG_PATH.name}: {e}")
     return log
 
 
@@ -329,7 +333,7 @@ def _save_last_scores(scores: list, fundamentals_map: dict, enrichment: str = "n
             }
         _LAST_SCORES_PATH.write_text(json.dumps(data, indent=2))
     except Exception as e:
-        print(f"  ⚠️  Could not save run snapshot ({_LAST_SCORES_PATH.name}): {e}")
+        log.warning(f"  ⚠️  Could not save run snapshot ({_LAST_SCORES_PATH.name}): {e}")
 
 
 def _load_portfolio(path: Path = None, explicit: bool = False) -> dict:
@@ -341,12 +345,12 @@ def _load_portfolio(path: Path = None, explicit: bool = False) -> dict:
     path = path or _PORTFOLIO_PATH
     if not path.exists():
         if explicit:
-            print(f"  ⚠️  Portfolio file not found: {path} (see data/portfolio_template.json)")
+            log.warning(f"  ⚠️  Portfolio file not found: {path} (see data/portfolio_template.json)")
         return {}
     try:
         raw = json.loads(path.read_text())
     except Exception as e:
-        print(f"  ⚠️  Could not read portfolio file {path}: {e}")
+        log.warning(f"  ⚠️  Could not read portfolio file {path}: {e}")
         return {}
     # Strip comment keys used in the template; normalize tickers
     return {k.upper(): v for k, v in raw.items() if not k.startswith("_comment") and isinstance(v, dict)}
@@ -378,9 +382,9 @@ _VERDICT_EMOJI = {
 
 def _print_ranking(scores: list, fundamentals_map: dict, last_scores: dict, tracking: bool) -> None:
     """Console ranking table. Plain ASCII markers in numeric columns keep them aligned."""
-    print(f"{'#':<3} {'Ticker':<7} {'Score':>5} {'Chg':>5} {'Price':>7} {'Data':>5} {'MoS':>5} "
+    log.info(f"{'#':<3} {'Ticker':<7} {'Score':>5} {'Chg':>5} {'Price':>7} {'Data':>5} {'MoS':>5} "
           f"{'Bear':>6} {'Sig':>5}  {'Action':<15} {'Verdict':<29} Sector")
-    print("-" * 125)
+    log.info("-" * 125)
     for i, s in enumerate(scores, 1):
         emoji = _VERDICT_EMOJI.get(s.verdict, " ")
         data_str = f"{s.data_completeness_pct:.0f}%" + ("!" if s.data_completeness_pct < 50 else "")
@@ -410,11 +414,11 @@ def _print_ranking(scores: list, fundamentals_map: dict, last_scores: dict, trac
         else:
             chg_str = "new"
         action = s.action + (f" {s.position_size_pct:.1f}%" if s.position_size_pct > 0 else "")
-        print(f"{i:<3} {s.ticker:<7} {s.final_score:>5.1f} {chg_str:>5} {price_str:>7} {data_str:>5} "
+        log.info(f"{i:<3} {s.ticker:<7} {s.final_score:>5.1f} {chg_str:>5} {price_str:>7} {data_str:>5} "
               f"{mos_str:>5} {bear_str:>6} {s.signal_strength:>2}/10  {action:<15} "
               f"{emoji} {s.verdict.value:<26} {s.sector.value}")
     if scores:
-        print("\nMoS/Bear = base/bear-case DCF margin of safety · S = bear-case shield (Tier 1) · "
+        log.info("\nMoS/Bear = base/bear-case DCF margin of safety · S = bear-case shield (Tier 1) · "
               "-+ = suppressed for Ignore-rated · Sig = Signal Strength · Data ! = <50% complete")
 
 
@@ -454,12 +458,12 @@ def _print_portfolio_review(portfolio: dict, scores: list, fundamentals_map: dic
     total_pnl          = 0.0
     any_alert          = False
 
-    print("\n" + "=" * 70)
-    print("  PORTFOLIO REVIEW")
-    print("=" * 70)
-    print(f"{'Ticker':<7} {'Shares':>6} {'Cost':>9} {'Now':>8} {'P&L $':>9} {'P&L%':>6} "
+    log.info("\n" + "=" * 70)
+    log.info("  PORTFOLIO REVIEW")
+    log.info("=" * 70)
+    log.info(f"{'Ticker':<7} {'Shares':>6} {'Cost':>9} {'Now':>8} {'P&L $':>9} {'P&L%':>6} "
           f"{'Score':>6} {'Bear':>6}  {'Thesis Status'}")
-    print("-" * 80)
+    log.info("-" * 80)
 
     review_rows = []
     for ticker, pos in portfolio.items():
@@ -504,20 +508,20 @@ def _print_portfolio_review(portfolio: dict, scores: list, fundamentals_map: dic
 
     for ticker, shares, cost, now_str, pnl_str, pnlp_str, score_str, bear_str, status in review_rows:
         cost_str = f"${cost:,.2f}"
-        print(f"{ticker:<7} {shares:>6} {cost_str:>9} {now_str:>8} {pnl_str:>9} {pnlp_str:>6} "
+        log.info(f"{ticker:<7} {shares:>6} {cost_str:>9} {now_str:>8} {pnl_str:>9} {pnlp_str:>6} "
               f"{score_str:>6} {bear_str:>6}  {status}")
 
-    print("-" * 80)
+    log.info("-" * 80)
     if total_cost_value > 0:
         total_pnl_pct = total_pnl / total_cost_value * 100
-        print(f"  Total cost: ${total_cost_value:,.0f} | "
+        log.info(f"  Total cost: ${total_cost_value:,.0f} | "
               f"Market value: ${total_market_value:,.0f} | "
               f"P&L: {_signed_dollars(total_pnl)} ({total_pnl_pct:+.1f}%)")
     if any_alert:
-        print("\n  ⚠️  ACTION REQUIRED: Position management signals above. See Changes Since Last Run in report.")
+        log.info("\n  ⚠️  ACTION REQUIRED: Position management signals above. See Changes Since Last Run in report.")
     else:
-        print("  ✅ All positions: thesis intact")
-    print("=" * 70 + "\n")
+        log.info("  ✅ All positions: thesis intact")
+    log.info("=" * 70 + "\n")
 
 
 class RunResult:
@@ -538,21 +542,21 @@ def run_pipeline(args) -> RunResult:
     """Fetch → resolve → score → print → persist → report, for one set of CLI args."""
     live = not args.no_live  # True by default; --no-live disables yfinance
 
-    print("=" * 60)
-    print("  DoD Contract Intelligence Agent")
-    print("=" * 60)
+    log.info("=" * 60)
+    log.info("  DoD Contract Intelligence Agent")
+    log.info("=" * 60)
     fundamentals_mode = "yfinance (live)" if live else "mock (offline)"
-    print(f"  Contracts: {args.source} | Fundamentals: {fundamentals_mode}")
+    log.info(f"  Contracts: {args.source} | Fundamentals: {fundamentals_mode}")
 
     # ── Step 1: Load and enrich contracts ────────────────────────────────────
-    print(f"\n[1/4] Loading contracts (source={args.source})...")
+    log.info(f"\n[1/4] Loading contracts (source={args.source})...")
     contracts, data_source_fallback = load_and_enrich(source=args.source, days_back=args.days)
-    print(f"      Loaded {len(contracts)} contracts.")
+    log.info(f"      Loaded {len(contracts)} contracts.")
     if data_source_fallback:
-        print(f"      ⚠️  {data_source_fallback}")
+        log.info(f"      ⚠️  {data_source_fallback}")
 
     # ── Step 2: Group by ticker ───────────────────────────────────────────────
-    print("[2/4] Grouping contracts by company...")
+    log.info("[2/4] Grouping contracts by company...")
     ticker_groups: dict[str, list] = defaultdict(list)
     private_contracts = []
 
@@ -562,10 +566,10 @@ def run_pipeline(args) -> RunResult:
         else:
             private_contracts.append(c)
 
-    print(f"      Public tickers: {len(ticker_groups)} | Private/unknown: {len(private_contracts)}")
+    log.info(f"      Public tickers: {len(ticker_groups)} | Private/unknown: {len(private_contracts)}")
 
     # ── Step 3: Score companies ───────────────────────────────────────────────
-    print(f"[3/4] Scoring {len(ticker_groups)} companies...")
+    log.info(f"[3/4] Scoring {len(ticker_groups)} companies...")
     scores: list[CompanyScore] = []
     names = {t: (cs[0].parent_company or t) for t, cs in ticker_groups.items()}
     fundamentals_map: dict[str, CompanyFundamentals] = _prefetch_fundamentals(names, live)
@@ -588,7 +592,7 @@ def run_pipeline(args) -> RunResult:
             except ValueError:
                 # Keep the voted sector, but say so — a silent typo here quietly
                 # changes the company's DCF growth and terminal assumptions.
-                print(f"  ⚠️  config.TICKER_SECTOR_OVERRIDES[{ticker.upper()!r}] = "
+                log.warning(f"  ⚠️  config.TICKER_SECTOR_OVERRIDES[{ticker.upper()!r}] = "
                       f"{TICKER_SECTOR_OVERRIDES[ticker.upper()]!r} is not a valid sector; "
                       f"using the keyword vote ({dominant_sector.value})")
 
@@ -600,23 +604,23 @@ def run_pipeline(args) -> RunResult:
         if args.edgar:
             try:
                 from dod_agent.edgar import fetch_edgar_data, overlay_edgar_into_fundamentals
-                print(f"  [EDGAR] Fetching 10-K for {ticker}...", end="", flush=True)
+                edgar_line = f"  [EDGAR] Fetching 10-K for {ticker}..."
                 edgar_result = fetch_edgar_data(ticker)
                 overlay_edgar_into_fundamentals(f, edgar_result)
                 conf = edgar_result.extraction_confidence
                 gov = f"{edgar_result.us_government_revenue_pct:.0f}%" if edgar_result.us_government_revenue_pct else "n/a"
                 dod = f"{edgar_result.dod_revenue_pct:.0f}%" if edgar_result.dod_revenue_pct else "n/a"
                 backlog = f"{edgar_result.backlog_to_revenue:.1f}x" if edgar_result.backlog_to_revenue else "n/a"
-                print(f" conf={conf} | gov={gov} | dod={dod} | backlog={backlog}")
+                log.info(f"{edgar_line} conf={conf} | gov={gov} | dod={dod} | backlog={backlog}")
             except Exception as e:
-                print(f" EDGAR failed: {e}")
+                log.warning(f"{edgar_line} EDGAR failed: {e}")
 
         # XBRL overlay — structured EDGAR data: 3yr normalized FCF + backlog for capital-intensive sectors
         if args.xbrl:
             try:
                 from dod_agent.edgar import fetch_xbrl_financials, overlay_xbrl_into_fundamentals
                 from dod_agent.models import Sector as _Sector
-                print(f"  [XBRL] {ticker}...", end="", flush=True)
+                xbrl_line = f"  [XBRL] {ticker}..."
                 xbrl = fetch_xbrl_financials(ticker)
                 if xbrl:
                     # Only use XBRL backlog for capital-intensive sectors where
@@ -636,11 +640,11 @@ def run_pipeline(args) -> RunResult:
                     svc_note = " (backlog suppressed for services)" if dominant_sector in _SERVICES_SECTORS else ""
                     raw_cagr = xbrl.get("rev_cagr_3yr")
                     cagr_note = " ⚠ spinoff/divestiture artifact — suppressed" if raw_cagr is not None and raw_cagr < -12 else ""
-                    print(f" backlog={b2r} fcf3yr={fcf3} cagr3yr={cagr}{svc_note}{cagr_note}")
+                    log.info(f"{xbrl_line} backlog={b2r} fcf3yr={fcf3} cagr3yr={cagr}{svc_note}{cagr_note}")
                 else:
-                    print(" no data")
+                    log.info(f"{xbrl_line} no data")
             except Exception as e:
-                print(f" XBRL failed: {e}")
+                log.warning(f"{xbrl_line} XBRL failed: {e}")
 
         score = score_company(
             ticker=ticker,
@@ -653,15 +657,15 @@ def run_pipeline(args) -> RunResult:
         scores.append(score)
 
     # ── Macro context ─────────────────────────────────────────────────────────
-    print("[3b/4] Fetching macro context (10-yr yield)...")
+    log.info("[3b/4] Fetching macro context (10-yr yield)...")
     macro_ctx = get_macro_context(live=live)
     if macro_ctx.ten_year_yield is not None:
         delta_str = f"{macro_ctx.rate_delta_pp:+.2f}pp vs DCF baseline" if macro_ctx.rate_delta_pp is not None else ""
-        print(f"       10-yr yield: {macro_ctx.ten_year_yield:.2f}% {delta_str}")
+        log.info(f"       10-yr yield: {macro_ctx.ten_year_yield:.2f}% {delta_str}")
     elif macro_ctx.fetch_error:
-        print(f"       10-yr yield: unavailable ({macro_ctx.fetch_error})")
+        log.info(f"       10-yr yield: unavailable ({macro_ctx.fetch_error})")
     else:
-        print("       10-yr yield: unavailable (offline mode)")
+        log.info("       10-yr yield: unavailable (offline mode)")
 
     # Sort by final score descending
     scores.sort(key=lambda s: s.final_score, reverse=True)
@@ -692,7 +696,7 @@ def run_pipeline(args) -> RunResult:
         scores = [s for s in scores if _above_cap_floor(s)]
         dropped = before - len(scores)
         if dropped:
-            print(f'Market cap filter (>=${args.min_market_cap:.0f}M) dropped {dropped} company/companies.')
+            log.info(f'Market cap filter (>=${args.min_market_cap:.0f}M) dropped {dropped} company/companies.')
     if args.min_liquidity > 0:
         before = len(scores)
         def _above_liquidity_floor(s):
@@ -704,41 +708,41 @@ def run_pipeline(args) -> RunResult:
         scores = [s for s in scores if _above_liquidity_floor(s)]
         dropped = before - len(scores)
         if dropped:
-            print(f'Liquidity filter (>${args.min_liquidity:.0f}M/day) dropped {dropped} company/companies.')
+            log.info(f'Liquidity filter (>${args.min_liquidity:.0f}M/day) dropped {dropped} company/companies.')
     if args.specialist_only:
         scores = [s for s in scores
                   if s.specialist and s.specialist.status.value in ('In Tier', 'Near Tier')]
-        print(f'Specialist filter applied — {len(scores)} companies remain.')
+        log.info(f'Specialist filter applied — {len(scores)} companies remain.')
 
     if args.tickers:
         wanted = set(args.tickers)
         scores = [s for s in scores if s.ticker in wanted]
         missing = sorted(wanted - {s.ticker for s in all_scores})
         if missing:
-            print(f"Note: no contracts in this run for {', '.join(missing)} — nothing to score for them.")
+            log.info(f"Note: no contracts in this run for {', '.join(missing)} — nothing to score for them.")
 
     if args.top:
         scores = scores[:args.top]
 
     # ── Step 4: Print summary ─────────────────────────────────────────────────
-    print("\n[4/4] Results\n")
+    log.info("\n[4/4] Results\n")
     _print_ranking(scores, fundamentals_map, last_scores, tracking)
     if not scores:
-        print("  (no companies matched — loosen the filters, or check the contract source above)")
+        log.info("  (no companies matched — loosen the filters, or check the contract source above)")
 
     # Material changes vs. the previous live run (computed before this run's
     # snapshot overwrites data/last_scores.json below).
     alerts = _check_material_changes(all_scores, last_scores, fundamentals_map) if tracking else []
     if alerts:
-        print("\n" + "=" * 60)
-        print("  MATERIAL CHANGES SINCE LAST RUN")
-        print("=" * 60)
+        log.info("\n" + "=" * 60)
+        log.info("  MATERIAL CHANGES SINCE LAST RUN")
+        log.info("=" * 60)
         for a in alerts:
-            print(f"  {a}")
-        print("=" * 60)
+            log.info(f"  {a}")
+        log.info("=" * 60)
 
     if not tracking:
-        print(f"\n(Chg column off — change tracking is disabled because {tracking_note}.)")
+        log.info(f"\n(Chg column off — change tracking is disabled because {tracking_note}.)")
 
     # Portfolio review — data/portfolio.json is picked up automatically; --portfolio PATH
     # points at another file. Checked against the full universe, not the display filter.
@@ -758,7 +762,7 @@ def run_pipeline(args) -> RunResult:
 
     unmatched_value = sum(c.contract_value for c in private_contracts if c.contract_value)
     n_priv = len(private_contracts)
-    print(f"\nPrivate/unmatched: {n_priv} contract{'s' if n_priv != 1 else ''} (${unmatched_value:,.0f}M unresolved)")
+    log.info(f"\nPrivate/unmatched: {n_priv} contract{'s' if n_priv != 1 else ''} (${unmatched_value:,.0f}M unresolved)")
 
     # ── JSON / CSV exports ────────────────────────────────────────────────────
     stamp = datetime.now().strftime('%Y%m%d_%H%M')
@@ -780,11 +784,11 @@ def run_pipeline(args) -> RunResult:
                         ("min_score", "top", "tickers", "specialist_only", "min_market_cap", "min_liquidity")},
         }
         write_json(json_path, scores, fundamentals_map, run_meta)
-        print(f"\nJSON scores saved → {json_path}")
+        log.info(f"\nJSON scores saved → {json_path}")
     if args.csv is not None:
         csv_path = args.csv or str(REPORTS_DIR / f"scores_{stamp}.csv")
         write_csv(csv_path, scores, fundamentals_map)
-        print(f"CSV ranking saved → {csv_path}")
+        log.info(f"CSV ranking saved → {csv_path}")
 
     # ── Markdown report ───────────────────────────────────────────────────────
     if not args.no_report:
@@ -815,9 +819,9 @@ def run_pipeline(args) -> RunResult:
             dod_obligations=_fetch_meta().get("obligations_by_ticker") if not data_source_fallback else None,
         ))
         save_report(report_content, output_path)
-        print(f"\nReport → {output_path}")
+        log.info(f"\nReport → {output_path}")
 
-    print("\nDone.\n")
+    log.info("\nDone.\n")
     return RunResult(scores, fundamentals_map, tracking, alerts,
                      report_path=output_path if not args.no_report else None,
                      fallback_note=data_source_fallback,
@@ -983,12 +987,14 @@ def _run_compare(paths) -> int:
 
 
 def _run_quiet(args) -> RunResult:
-    """Run the pipeline with its console output captured; print a compact summary."""
-    import contextlib
-    import io
-    buf = io.StringIO()
-    with contextlib.redirect_stdout(buf):
+    """Run the pipeline with progress hidden (warnings still show); print a compact summary."""
+    logger = logging.getLogger("dod_agent")
+    previous = logger.level
+    logger.setLevel(logging.WARNING)
+    try:
         result = run_pipeline(args)
+    finally:
+        logger.setLevel(previous)
     if result.fallback_note:
         print(f"⚠️  DATA SOURCE FALLBACK: {result.fallback_note}")
     actionable = [s for s in result.scores if s.position_size_pct > 0 or s.deployment_tier in ("wait", "unvalued")]
@@ -1082,6 +1088,7 @@ def _run_history(ticker: str) -> int:
 def cli(argv=None) -> int:
     """Console entry point (`python main.py …` or the installed `dod-agent …`)."""
     cli_args = parse_args(argv)
+    configure_logging()
     if cli_args.audit_curated:
         return _run_audit_curated(cli_args.tickers)
     if cli_args.history:
